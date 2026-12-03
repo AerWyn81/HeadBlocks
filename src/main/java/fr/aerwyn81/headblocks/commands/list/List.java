@@ -53,7 +53,8 @@ public class List implements Cmd {
                 .entriesCount(headLocations.size())
                 .currentPage(args);
 
-        String message = registry.getLanguageService().message("Chat.LineTitle");
+        String message = registry.getLanguageService().message("Chat.ListTitle")
+                .replace("%headCount%", String.valueOf(headLocations.size()));
         if (sender instanceof Player) {
             TextComponent titleComponent = new TextComponent(message);
             cpu.addTitleLine(titleComponent);
