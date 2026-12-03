@@ -10,7 +10,19 @@ npm install
 npm test
 ```
 
-`npm test` builds the plugin (`gradlew paperJar`), prepares a fresh server in `.work/<scenario>`, runs every `tests/**/*.test.mjs` and stops the server.
+`npm test` builds the plugin once (`gradlew paperJar`), then runs every `tests/**/*.test.mjs`. Each file starts its own fresh server in `.work/<scenario>` and stops it at the end.
+
+Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` after a build.
+
+## Scenarios
+
+| File                              | Covers                                                                         |
+|-----------------------------------|--------------------------------------------------------------------------------|
+| `head-count-after-reload.test.mjs` | `/hb stats` and `/hb list` counts after a `/hb reload`, then after a restart   |
+| `head-claim.test.mjs`             | Reward command read from the hunt file, finding a head, a second click, progress after a restart |
+| `head-removal.test.mjs`           | Breaking a head as an admin, the head staying removed after an immediate restart |
+
+Each scenario also checks that the console has no HeadBlocks error.
 
 | Variable         | Default  | Purpose                                                        |
 |------------------|----------|----------------------------------------------------------------|
@@ -25,27 +37,21 @@ Requirements: Node 22+, Java 25. The Paper jar is taken from the run-paper cache
 ## Write a scenario
 
 ```js
-const server = new TestServer('my-scenario');
-const bot = new TestBot(server);
-
-before(async () => {
-    await server.prepare();
-    await server.start();
-    await bot.join();
-    await bot.becomeAdmin();
-});
-
-after(async () => {
-    bot.quit();
-    await server.stop();
-});
+const {server, admin, player, restart} = scenario('my-scenario', {players: ['player']});
 
 test('...', async () => {
-    await bot.placeHeads(bot.groundSpots(3));
-    await bot.command('hb list', /HeadBlocks \(3\)/);
+    const spots = admin.groundSpots(3);
+    await admin.placeHeads(spots);
+    await player.claimHead(spots[0]);
+    await player.waitForMessage(/You found a new head! \(1\/3\)/);
+    await restart();
+    await admin.command('hb list', /HeadBlocks \(3\)/);
 });
 ```
 
-- `server.console(cmd)` runs a console command, `server.restart()` stops and starts the server, `server.errors()` lists the error lines of the console.
-- `bot.command(cmd, pattern)` sends a command and waits for a chat line matching `pattern`.
-- `bot.placeHeads(spots)` gives HeadBlocks heads to the bot and places one on top of each ground block.
+`scenario(name, {players})` starts a server with an op bot in creative (`admin`) and one regular bot per name in `players`, and stops everything after the file. `restart()` reconnects every bot.
+
+- `server.console(cmd)` runs a console command, `server.editYaml(path, edit)` edits a file of the plugin folder, `server.waitForLog(pattern, {since})` waits for a console line, `server.errors()` lists the error lines.
+- `bot.command(cmd, pattern)` sends a command and waits for a chat line matching `pattern`, `bot.waitForMessage(pattern, {since})` waits for a chat line.
+- `bot.placeHeads(spots)` gives HeadBlocks heads to the bot and places one on top of each ground block, `bot.claimHead(spot)` right clicks it, `bot.breakHead(spot)` breaks it while crouching.
+- `server.mark()` and `bot.mark()` return the current position in the console or the chat, to only look at what comes after.

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import YAML from 'yaml';
 import {Rcon} from './rcon.mjs';
 
 const E2E_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -194,6 +195,13 @@ export class TestServer extends EventEmitter {
             this.on('line', onLine);
             this.process.once('exit', onExit);
         });
+    }
+
+    editYaml(relativePath, edit) {
+        const file = path.join(this.pluginDir, relativePath);
+        const document = YAML.parseDocument(fs.readFileSync(file, 'utf8'));
+        edit(document);
+        fs.writeFileSync(file, document.toString());
     }
 
     errors(since = 0) {

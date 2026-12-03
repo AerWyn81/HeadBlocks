@@ -6,10 +6,12 @@
     "node": ">=22"
   },
   "scripts": {
+    "pretest": "node lib/build.mjs",
     "test": "node --test --test-concurrency=1 --test-timeout=600000 \"tests/**/*.test.mjs\""
   },
   "dependencies": {
     "mineflayer": "^4.39.0",
-    "vec3": "^0.1.10"
+    "vec3": "^0.1.10",
+    "yaml": "^2.9.1"
   }
 }

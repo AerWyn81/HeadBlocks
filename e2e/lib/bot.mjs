@@ -129,6 +129,28 @@ export class TestBot {
         return spots;
     }
 
+    async claimHead(ground) {
+        const head = this.bot.blockAt(ground.offset(0, 1, 0));
+        await this.bot.lookAt(head.position.offset(0.5, 0.5, 0.5), true);
+        await this.bot.activateBlock(head);
+    }
+
+    async breakHead(ground) {
+        const head = this.bot.blockAt(ground.offset(0, 1, 0));
+        await this.bot.lookAt(head.position.offset(0.5, 0.5, 0.5), true);
+        this.bot.setControlState('sneak', true);
+        await this.bot.waitForTicks(5);
+        try {
+            await this.bot.dig(head, true);
+        } finally {
+            this.bot.setControlState('sneak', false);
+        }
+    }
+
+    blockAbove(ground) {
+        return this.bot.blockAt(ground.offset(0, 1, 0));
+    }
+
     async placeHeads(spots) {
         await this.server.console(`give ${this.username} ${HEAD_ITEM} ${spots.length}`);
         await this.bot.waitForTicks(10);
