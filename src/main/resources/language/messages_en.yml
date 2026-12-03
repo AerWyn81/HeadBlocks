@@ -144,6 +144,7 @@ Messages:
   SpawnPointListLine: "&8- &e#%index% &7%world% &f%x% %y% %z%"
   SpawnPointsShown: "%prefix% &a%count% spawn point(s) highlighted for 15 seconds."
   HuntSelectReset: "%prefix% &aActive hunt reset to &edefault&a."
+  HuntSelectionDropped: "%prefix% &eYour active hunt &6%hunt% &eno longer exists after the reload: the heads you place now go to &6default&e."
   HuntActiveSelection: "%prefix% &7Your active hunt is: &e%displayName% &7(&e%hunt%&7)&e"
   HuntHeadTransferred: "%prefix% &aHead &e%head% &atransferred to hunt &e%displayName% &7(&e%hunt%&7)&a."
   HuntHeadNotFound: "%prefix% &cHead with UUID &e%uuid% &cnot found."

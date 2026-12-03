@@ -140,6 +140,7 @@ Messages:
   SpawnPointListLine: "&8- &e#%index% &7%world% &f%x% %y% %z%"
   SpawnPointsShown: "%prefix% &a%count% point(s) d'apparition mis en évidence pendant 15 secondes."
   HuntSelectReset: "%prefix% &aHunt active réinitialisée sur &edefault&a."
+  HuntSelectionDropped: "%prefix% &eVotre hunt active &6%hunt% &en'existe plus après le rechargement : les têtes que vous posez vont maintenant dans &6default&e."
   HuntActiveSelection: "%prefix% &7Votre hunt active est : &e%displayName% &7(&e%hunt%&7)&e"
   HuntHeadTransferred: "%prefix% &aTête &e%head% &atransférée vers la hunt &e%displayName% &7(&e%hunt%&7)&a."
   HuntHeadNotFound: "%prefix% &cTête avec l'UUID &e%uuid% &cnon trouvée."

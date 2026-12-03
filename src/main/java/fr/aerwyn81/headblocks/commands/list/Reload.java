@@ -11,6 +11,9 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 
 @HBAnnotations(command = "reload", permission = "headblocks.admin")
 public class Reload implements Cmd {
@@ -26,6 +29,12 @@ public class Reload implements Cmd {
         HeadBlocks.setReloadInProgress(true);
 
         plugin.reloadConfig();
+
+        var huntService = registry.getHuntService();
+        Map<Player, String> selections = new HashMap<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            selections.put(player, huntService.getSelectedHunt(player.getUniqueId()));
+        }
 
         registry.reload();
 
@@ -44,6 +53,13 @@ public class Reload implements Cmd {
         HeadBlocks.setReloadInProgress(false);
 
         sender.sendMessage(registry.getLanguageService().message("Messages.ReloadComplete"));
+
+        selections.forEach((player, huntId) -> {
+            if (!Objects.equals(huntId, huntService.getSelectedHunt(player.getUniqueId()))) {
+                player.sendMessage(registry.getLanguageService().message("Messages.HuntSelectionDropped")
+                        .replace("%hunt%", huntId));
+            }
+        });
     }
 
     @Override
