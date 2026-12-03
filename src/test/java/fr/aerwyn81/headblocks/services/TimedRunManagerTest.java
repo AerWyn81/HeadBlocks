@@ -3,6 +3,8 @@ package fr.aerwyn81.headblocks.services;
 import fr.aerwyn81.headblocks.data.TimedRunData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.UUID;
 
@@ -184,6 +186,14 @@ class TimedRunManagerTest {
         double[] offset = TimedRunManager.backwardOffset(270f);
         assertThat(offset[0]).isCloseTo(-1.0, within(1e-9));
         assertThat(offset[1]).isCloseTo(0.0, within(1e-9));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"44, 0, -1", "136, 0, 1", "226, -1, 0", "314, -1, 0", "60, 1, 0", "-60, -1, 0", "100, 1, 0", "200, 0, 1"})
+    void backwardOffset_diagonal_staysAFullBlockAwayOnOneAxis(float yaw, double x, double z) {
+        double[] offset = TimedRunManager.backwardOffset(yaw);
+        assertThat(offset[0]).isCloseTo(x, within(1e-9));
+        assertThat(offset[1]).isCloseTo(z, within(1e-9));
     }
 
     @Test

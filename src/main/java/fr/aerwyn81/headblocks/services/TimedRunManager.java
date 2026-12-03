@@ -64,7 +64,11 @@ public class TimedRunManager {
     // direction the player was facing when they started. Index 0 = X, index 1 = Z.
     public static double[] backwardOffset(float yaw) {
         double rad = Math.toRadians(yaw);
-        return new double[]{Math.sin(rad), -Math.cos(rad)};
+        double x = Math.sin(rad);
+        double z = -Math.cos(rad);
+        return Math.abs(x) > Math.abs(z)
+                ? new double[]{Math.signum(x), 0}
+                : new double[]{0, Math.signum(z)};
     }
 
     // One block off the plate on the approach side (so it does not re-trigger), facing the
