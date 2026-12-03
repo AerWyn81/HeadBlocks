@@ -158,8 +158,8 @@ export class TestServer extends EventEmitter {
         await this.start();
     }
 
-    console(command) {
-        return this.rcon.command(command);
+    async console(command) {
+        return (await this.rcon.command(command)).replace(/§[0-9a-fk-orx]/gi, '');
     }
 
     mark() {
