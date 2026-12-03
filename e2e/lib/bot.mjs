@@ -152,11 +152,27 @@ export class TestBot {
         }
     }
 
+    entityAt(ground, name) {
+        const spot = ground.offset(0.5, 1, 0.5);
+        return Object.values(this.bot.entities).find(entity => entity.name === name
+            && Math.abs(entity.position.x - spot.x) < 0.6 && Math.abs(entity.position.z - spot.z) < 0.6
+            && Math.abs(entity.position.y - spot.y) < 1);
+    }
+
+    async claimEntityHead(ground) {
+        const target = this.entityAt(ground, 'interaction');
+        if (!target) {
+            throw new Error(`No head entity at ${ground.offset(0, 1, 0)}`);
+        }
+        await this.bot.lookAt(target.position.offset(0, 0.5, 0), true);
+        await this.bot.activateEntity(target);
+    }
+
     blockAbove(ground) {
         return this.bot.blockAt(ground.offset(0, 1, 0));
     }
 
-    async placeHeads(spots) {
+    async placeHeads(spots, {expect = /HeadBlock placed/} = {}) {
         await this.server.console(`give ${this.username} ${HEAD_ITEM} ${spots.length}`);
         await this.bot.waitForTicks(10);
 
@@ -175,7 +191,7 @@ export class TestBot {
                 await this.bot.lookAt(ground.offset(0.5, 1, 0.5), true);
                 await this.bot.placeBlock(reference, vec3(0, 1, 0)).catch(() => {
                 });
-                await this.waitForMessage(/HeadBlock placed/, {since});
+                await this.waitForMessage(expect, {since});
             }
         } finally {
             this.bot.setControlState('sneak', false);

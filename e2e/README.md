@@ -27,6 +27,9 @@ Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` 
 | `timed-hunt.test.mjs`             | Start plate, run completed with the last head shown `N/N` before the run complete message, repeatable run, run out of time without starting again |
 | `requirements.test.mjs`           | Permission requirement: missing permission reported without reward, granted permission accepted |
 | `reset.test.mjs`                  | `/hb reset` and `/hb resetAll` taking effect right away and after a restart |
+| `scheduled-hunt.test.mjs`         | Date range: hunt not started yet, ended, then open right now |
+| `area-hunt.test.mjs`              | Cuboid area: head refused outside it after a reload, entry message, player sent back inside, `/hb leave` resetting the progress and freeing the player |
+| `display-rendering.test.mjs`      | `/hb hunt rendering` to display entities and back to blocks, finding an entity head, entities respawned once after a restart |
 | `ordered-hunt.test.mjs`           | Order set in the hunt file: heads refused before the previous ones, then found in their order |
 | `hunt-delete.test.mjs`            | Default hunt protected, `--keepHeads` moving heads and progress to the default hunt, heads removed from the world otherwise, after a restart too |
 | `spawn-first-wins.test.mjs`       | Trapped head breaking without counting and moving, `/hb spawn clear`, `add` and `reroll`, first player to the goal winning and closing the hunt |
