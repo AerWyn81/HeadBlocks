@@ -207,7 +207,6 @@ public class HeadClaimService {
                              HBHunt hunt, List<UUID> huntPlayerHeads) {
         HuntConfig huntConfig = hunt.getConfig();
 
-        hunt.notifyHeadFound(player, headLocation);
         registry.getAreaEnforcementService().onHeadFound(player, hunt, huntPlayerHeads.size());
 
         registry.getRewardService().giveReward(player, huntPlayerHeads, headLocation, huntConfig, hunt.getId());
@@ -247,6 +246,8 @@ public class HeadClaimService {
             Location loc = power == 0 ? clickedLocation.clone() : clickedLocation.clone().add(0, 0.5, 0);
             FireworkUtils.launchFirework(loc, isFlickering, colors, fadeColors, power, wallHead);
         }
+
+        hunt.notifyHeadFound(player, headLocation);
 
         Bukkit.getPluginManager().callEvent(
                 new HeadClickEvent(headLocation.getUuid(), player, clickedLocation, true, List.of(hunt.getId())));

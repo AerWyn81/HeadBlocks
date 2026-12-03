@@ -950,6 +950,20 @@ class OnPlayerInteractEventTest {
             }
 
             @Test
+            void newFind_notifiesTheBehaviorsAfterTheRewards() throws InternalException {
+                ArrayList<UUID> huntPlayerHeads = new ArrayList<>();
+                when(storageService.getHeadsPlayerForHunt(playerUuid, "default")).thenReturn(huntPlayerHeads);
+                when(activeHunt.evaluateBehaviors(player, headLocation)).thenReturn(BehaviorResult.allow());
+                when(rewardService.hasPlayerSlotsRequired(eq(player), any(), eq(huntConfig))).thenReturn(true);
+
+                triggerHandleHuntClick(new HashSet<>());
+
+                var order = inOrder(rewardService, activeHunt);
+                order.verify(rewardService).giveReward(eq(player), any(), eq(headLocation), eq(huntConfig), eq("default"));
+                order.verify(activeHunt).notifyHeadFound(player, headLocation);
+            }
+
+            @Test
             void newFind_withHeadRewards_executesHeadRewards() throws InternalException {
                 Reward headReward = mock(Reward.class);
                 when(headLocation.getRewards()).thenReturn(new ArrayList<>(List.of(headReward)));
