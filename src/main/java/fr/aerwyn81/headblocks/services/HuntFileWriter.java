@@ -4,6 +4,7 @@ import fr.aerwyn81.headblocks.utils.internal.LogUtil;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +14,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 class HuntFileWriter {
+    private static final int MOVE_ATTEMPTS = 5;
+    private static final long MOVE_RETRY_DELAY_MS = 20;
+
     private final Function<String, File> fileOf;
     private final Map<String, Long> revisions = new ConcurrentHashMap<>();
     private final Map<String, Long> writtenRevisions = new ConcurrentHashMap<>();
@@ -64,12 +68,29 @@ class HuntFileWriter {
         try {
             temp = Files.createTempFile(target.getParent(), file.getName(), ".tmp");
             Files.writeString(temp, content);
-            moveReplacing(temp, target);
+            moveReplacingWithRetries(temp, target);
             return true;
         } catch (Exception e) {
-            LogUtil.error("Cannot save hunt file {0}: {1}", file.getName(), e.getMessage());
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            LogUtil.error("Cannot save hunt file {0}: {1} {2}", file.getName(), e.getClass().getSimpleName(), e.getMessage());
             deleteQuietly(temp);
             return false;
+        }
+    }
+
+    private static void moveReplacingWithRetries(Path source, Path target) throws IOException, InterruptedException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                moveReplacing(source, target);
+                return;
+            } catch (AccessDeniedException e) {
+                if (attempt >= MOVE_ATTEMPTS) {
+                    throw e;
+                }
+                Thread.sleep(MOVE_RETRY_DELAY_MS * attempt);
+            }
         }
     }
 
