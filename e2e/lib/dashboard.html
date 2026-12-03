@@ -141,7 +141,12 @@
     const events = new EventSource('/events');
     events.onopen = () => { $('live').textContent = 'live'; $('live').classList.add('on'); };
     events.onmessage = message => { state = JSON.parse(message.data); render(); };
-    events.onerror = () => { $('live').textContent = 'disconnected'; $('live').classList.remove('on'); };
+    events.onerror = () => {
+      const finished = state && state.finishedAt != null;
+      $('live').textContent = finished ? 'run finished' : 'disconnected';
+      $('live').classList.remove('on');
+      if (finished) events.close();
+    };
   }
 
   connect();

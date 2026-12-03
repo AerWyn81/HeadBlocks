@@ -140,27 +140,46 @@ function openBrowser(url) {
     }
 }
 
-export default async function* dashboard(source) {
-    const server = startServer();
-
-    for await (const event of source) {
-        if (apply(event)) {
-            broadcast();
+export function dashboard({keepServing}) {
+    return async function* (source) {
+        if (process.env.CI || process.env.E2E_DASHBOARD === '0') {
+            for await (const event of source) {
+                void event;
+            }
+            return;
         }
-    }
 
-    state.finishedAt = Date.now();
-    for (const file of state.files.filter(file => file.status === 'waiting' || file.status === 'running')) {
-        file.status = 'failed';
-    }
-    broadcast();
+        const server = startServer();
 
-    if (!server.listening) {
-        return;
-    }
+        for await (const event of source) {
+            if (apply(event)) {
+                broadcast();
+            }
+        }
 
-    const failed = state.files.some(file => file.status === 'failed');
-    yield `\nE2E dashboard: run ${failed ? 'FAILED' : 'passed'}, still served at http://localhost:${PORT} (Ctrl+C to quit)\n`;
-    await new Promise(() => {
-    });
+        state.finishedAt = Date.now();
+        for (const file of state.files.filter(file => file.status === 'waiting' || file.status === 'running')) {
+            file.status = 'failed';
+        }
+        broadcast();
+
+        if (!server.listening) {
+            return;
+        }
+
+        if (!keepServing) {
+            for (const client of clients) {
+                client.end();
+            }
+            server.close();
+            return;
+        }
+
+        const failed = state.files.some(file => file.status === 'failed');
+        yield `\nE2E dashboard: run ${failed ? 'FAILED' : 'passed'}, still served at http://localhost:${PORT} (Ctrl+C to quit)\n`;
+        await new Promise(() => {
+        });
+    };
 }
+
+export default dashboard({keepServing: false});
