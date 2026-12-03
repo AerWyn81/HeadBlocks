@@ -1,3 +1,4 @@
+import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -113,13 +114,34 @@ function startServer() {
         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
         response.end(PAGE);
     });
-    server.listen(PORT, '127.0.0.1');
-    process.stderr.write(`\nE2E dashboard: http://localhost:${PORT}\n\n`);
+    const url = `http://localhost:${PORT}`;
+    server.on('error', error => {
+        process.stderr.write(`\nE2E dashboard unavailable (${error.code ?? error.message}), is another run still serving ${url}? The tests go on without it.\n\n`);
+    });
+    server.listen(PORT, '127.0.0.1', () => {
+        process.stderr.write(`\nE2E dashboard: ${url}\n\n`);
+        openBrowser(url);
+    });
     return server;
 }
 
+function openBrowser(url) {
+    if (process.env.CI || process.env.E2E_DASHBOARD_OPEN === '0') {
+        return;
+    }
+
+    const [command, args] = process.platform === 'win32'
+        ? ['cmd.exe', ['/d', '/c', 'start', '""', url]]
+        : [process.platform === 'darwin' ? 'open' : 'xdg-open', [url]];
+    try {
+        spawn(command, args, {detached: true, stdio: 'ignore', windowsVerbatimArguments: process.platform === 'win32'}).unref();
+    } catch {
+        process.stderr.write(`Open ${url} in your browser.\n`);
+    }
+}
+
 export default async function* dashboard(source) {
-    startServer();
+    const server = startServer();
 
     for await (const event of source) {
         if (apply(event)) {
@@ -132,6 +154,10 @@ export default async function* dashboard(source) {
         file.status = 'failed';
     }
     broadcast();
+
+    if (!server.listening) {
+        return;
+    }
 
     const failed = state.files.some(file => file.status === 'failed');
     yield `\nE2E dashboard: run ${failed ? 'FAILED' : 'passed'}, still served at http://localhost:${PORT} (Ctrl+C to quit)\n`;

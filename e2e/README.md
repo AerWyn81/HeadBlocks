@@ -12,7 +12,7 @@ npm test
 
 `npm test` builds the plugin once (`gradlew paperJar`), then runs every `tests/**/*.test.mjs`. Each file starts its own fresh server in `.work/<scenario>` and stops it at the end.
 
-`npm run test:ui` runs the same campaign with a live dashboard at http://localhost:4370 (`E2E_DASHBOARD_PORT` to change it): every scenario and test, the one running with its timer, failures with their error. It keeps serving the final result until Ctrl+C.
+`npm run test:ui` runs the same campaign with a live dashboard at http://localhost:4370 (`E2E_DASHBOARD_PORT` to change it), opened in your browser when it starts (not when `CI` is set, or with `E2E_DASHBOARD_OPEN=0`): every scenario and test, the one running with its timer, failures with their error. It keeps serving the final result until Ctrl+C.
 
 Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` after a build.
 
@@ -27,6 +27,9 @@ Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` 
 | `timed-hunt.test.mjs`             | Start plate, run completed with the last head shown `N/N` before the run complete message, repeatable run, run out of time without starting again |
 | `requirements.test.mjs`           | Permission requirement: missing permission reported without reward, granted permission accepted |
 | `reset.test.mjs`                  | `/hb reset` and `/hb resetAll` taking effect right away and after a restart |
+| `ordered-hunt.test.mjs`           | Order set in the hunt file: heads refused before the previous ones, then found in their order |
+| `hunt-delete.test.mjs`            | Default hunt protected, `--keepHeads` moving heads and progress to the default hunt, heads removed from the world otherwise, after a restart too |
+| `spawn-first-wins.test.mjs`       | Trapped head breaking without counting and moving, `/hb spawn clear`, `add` and `reroll`, first player to the goal winning and closing the hunt |
 | `spawn-hunt.test.mjs`             | Spawning heads on points: active heads, a found head moving elsewhere, same heads after a reload and a restart, goal reached |
 
 Each scenario also checks that the console has no HeadBlocks error.

@@ -197,6 +197,23 @@ export class TestServer extends EventEmitter {
         });
     }
 
+    readYaml(relativePath) {
+        const file = path.join(this.pluginDir, relativePath);
+        return fs.existsSync(file) ? YAML.parse(fs.readFileSync(file, 'utf8')) : null;
+    }
+
+    async waitForYaml(relativePath, predicate, {timeout = 15_000} = {}) {
+        const deadline = Date.now() + timeout;
+        while (Date.now() < deadline) {
+            const content = this.readYaml(relativePath);
+            if (content && predicate(content)) {
+                return content;
+            }
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+        throw new Error(`Timed out waiting for ${relativePath} to match`);
+    }
+
     editYaml(relativePath, edit) {
         const file = path.join(this.pluginDir, relativePath);
         const document = YAML.parseDocument(fs.readFileSync(file, 'utf8'));
