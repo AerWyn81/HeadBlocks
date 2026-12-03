@@ -1,0 +1,157 @@
+import mineflayer from 'mineflayer';
+import vec3 from 'vec3';
+import {BOT_VERSION, SERVER_PORT} from './server.mjs';
+
+const HEAD_TEXTURE = 'eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOWQ5Y2M1OGFkMjVhMWFiMTZkMzZiYjVkNmQ0OTNjOGY1ODk4YzJiZjMwMmI2NGUzMjU5MjFjNDFjMzU4NjcifX19';
+const HEAD_ITEM = 'minecraft:player_head['
+    + 'minecraft:custom_data={PublicBukkitValues:{"headblocks:hb_head":""}},'
+    + `minecraft:profile={properties:[{name:"textures",value:"${HEAD_TEXTURE}"}]}]`;
+
+function plainText(node) {
+    if (node === null || node === undefined) {
+        return '';
+    }
+    if (typeof node === 'string' || typeof node === 'number') {
+        return String(node);
+    }
+    if (Array.isArray(node)) {
+        return node.map(plainText).join('');
+    }
+    if (node.translate !== undefined && node.text === undefined) {
+        return '';
+    }
+    return (node.text ?? node[''] ?? '') + (node.extra ?? []).map(plainText).join('');
+}
+
+export class TestBot {
+    constructor(server, username = 'HBTester') {
+        this.server = server;
+        this.username = username;
+        this.messages = [];
+    }
+
+    async join() {
+        this.messages = [];
+        this.bot = mineflayer.createBot({
+            host: '127.0.0.1',
+            port: SERVER_PORT,
+            username: this.username,
+            version: BOT_VERSION,
+            auth: 'offline',
+            hideErrors: false,
+        });
+        this.bot.on('message', message => {
+            const text = plainText(message.json) || message.toString();
+            this.messages.push(text);
+            this.bot.emit('hb:message', text);
+            if (process.env.E2E_VERBOSE) {
+                console.log(`[chat] ${text}`);
+            }
+            if (process.env.E2E_VERBOSE === 'raw') {
+                console.log(`[raw] ${JSON.stringify(message.json)}`);
+            }
+        });
+
+        await new Promise((resolve, reject) => {
+            this.bot.once('spawn', resolve);
+            this.bot.once('kicked', reason => reject(new Error(`Bot kicked: ${JSON.stringify(reason)}`)));
+            this.bot.once('error', reject);
+        });
+        await this.bot.waitForTicks(20);
+    }
+
+    async becomeAdmin() {
+        await this.server.console(`op ${this.username}`);
+        await this.server.console(`gamemode creative ${this.username}`);
+        await this.bot.waitForTicks(10);
+    }
+
+    quit() {
+        this.bot?.quit();
+    }
+
+    async disconnected() {
+        if (!this.bot) {
+            return;
+        }
+        await new Promise(resolve => {
+            if (!this.bot._client.socket || this.bot._client.socket.destroyed) {
+                resolve();
+                return;
+            }
+            this.bot.once('end', resolve);
+        });
+    }
+
+    mark() {
+        return this.messages.length;
+    }
+
+    async command(command, expected, {timeout = 10_000} = {}) {
+        const since = this.mark();
+        this.bot.chat(`/${command}`);
+        return expected ? this.waitForMessage(expected, {since, timeout}) : undefined;
+    }
+
+    waitForMessage(pattern, {since = 0, timeout = 10_000} = {}) {
+        const found = this.messages.slice(since).find(message => pattern.test(message));
+        if (found) {
+            return Promise.resolve(found);
+        }
+
+        return new Promise((resolve, reject) => {
+            const onMessage = message => {
+                if (pattern.test(message)) {
+                    cleanup();
+                    resolve(message);
+                }
+            };
+            const timer = setTimeout(() => {
+                cleanup();
+                reject(new Error(`Timed out waiting for chat ${pattern}. Last messages:\n${this.messages.slice(since).join('\n')}`));
+            }, timeout);
+            const cleanup = () => {
+                clearTimeout(timer);
+                this.bot.off('hb:message', onMessage);
+            };
+            this.bot.on('hb:message', onMessage);
+        });
+    }
+
+    groundSpots(count, row = 2) {
+        const origin = this.bot.entity.position.floored();
+        const spots = [];
+        for (let i = 0; spots.length < count; i++) {
+            const dx = (i % 7) - 3;
+            const dz = row + Math.floor(i / 7);
+            spots.push(origin.offset(dx, -1, dz));
+        }
+        return spots;
+    }
+
+    async placeHeads(spots) {
+        await this.server.console(`give ${this.username} ${HEAD_ITEM} ${spots.length}`);
+        await this.bot.waitForTicks(10);
+
+        const item = this.bot.inventory.items().find(stack => stack.name === 'player_head');
+        if (!item) {
+            throw new Error('The HeadBlocks head item was not given');
+        }
+        await this.bot.equip(item, 'hand');
+
+        this.bot.setControlState('sneak', true);
+        await this.bot.waitForTicks(5);
+        try {
+            for (const ground of spots) {
+                const since = this.mark();
+                const reference = this.bot.blockAt(ground);
+                await this.bot.lookAt(ground.offset(0.5, 1, 0.5), true);
+                await this.bot.placeBlock(reference, vec3(0, 1, 0)).catch(() => {
+                });
+                await this.waitForMessage(/HeadBlock placed/, {since});
+            }
+        } finally {
+            this.bot.setControlState('sneak', false);
+        }
+    }
+}
