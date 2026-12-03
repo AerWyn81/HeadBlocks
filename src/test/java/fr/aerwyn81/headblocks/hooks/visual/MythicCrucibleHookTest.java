@@ -8,10 +8,12 @@ import io.lumine.mythiccrucible.api.MythicCrucibleProvider;
 import io.lumine.mythiccrucible.api.furniture.Furniture;
 import io.lumine.mythiccrucible.api.furniture.FurnitureItemContext;
 import io.lumine.mythiccrucible.api.items.CrucibleItem;
+import io.lumine.mythiccrucible.events.MythicCrucibleLoadedEvent;
 import io.lumine.mythiccrucible.events.MythicCrucibleReloadedEvent;
 import io.lumine.mythiccrucible.events.MythicFurnitureRemoveEvent;
 import io.lumine.mythiccrucible.events.MythicFurnitureRotateEvent;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -23,6 +25,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
@@ -63,6 +66,7 @@ class MythicCrucibleHookTest {
         when(frame.getUniqueId()).thenReturn(UUID.randomUUID());
         when(handle.getItemFrame()).thenReturn(frame);
         when(handle.getFurnitureData()).thenReturn(context);
+        when(api.getItemNames()).thenReturn(java.util.List.of("Chair"));
         when(api.isFurnitureItem("Chair")).thenReturn(true);
         when(api.placeFurnitureResult("Chair", block, 270)).thenReturn(FurniturePlacementResult.SUCCESS);
         when(api.getFurniture(block)).thenReturn(Optional.of(handle));
@@ -202,6 +206,141 @@ class MythicCrucibleHookTest {
             });
             hook.despawn(entities);
             verify(context).remove(handle, null, false, false);
+        }
+    }
+
+    @Test
+    void readiness_waitsForTheItemsToBeLoaded() throws Exception {
+        var manager = mock(PluginManager.class);
+        var plugin = mock(Plugin.class);
+        var reload = mock(Runnable.class);
+        when(api.getItemNames()).thenReturn(java.util.List.of());
+        try (var provider = mockStatic(MythicCrucibleProvider.class);
+             var bukkit = mockStatic(Bukkit.class)) {
+            provider.when(MythicCrucibleProvider::get).thenReturn(api);
+            bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+            assertThat(hook.isReady()).isFalse();
+
+            hook.register(plugin, reload);
+            var captured = ArgumentCaptor.forClass(Listener.class);
+            verify(manager).registerEvents(captured.capture(), eq(plugin));
+            dispatch(captured.getValue(), "onLoaded", new MythicCrucibleLoadedEvent(plugin));
+
+            verify(reload).run();
+            assertThat(hook.isReady()).isTrue();
+        }
+    }
+
+    @Test
+    void interactions_areIgnoredUntilCrucibleIsReady() throws Exception {
+        var manager = mock(PluginManager.class);
+        var plugin = mock(Plugin.class);
+        var interactions = mock(HeadEntityInteractions.class);
+        try (var provider = mockStatic(MythicCrucibleProvider.class);
+             var bukkit = mockStatic(Bukkit.class)) {
+            provider.when(MythicCrucibleProvider::get).thenThrow(new IllegalStateException("not enabled"));
+            bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+            hook.listenInteractions(plugin, interactions);
+            var captured = ArgumentCaptor.forClass(Listener.class);
+            verify(manager).registerEvents(captured.capture(), eq(plugin));
+
+            var click = new PlayerInteractEntityEvent(mock(Player.class), frame, EquipmentSlot.HAND);
+            assertThatNoException().isThrownBy(() -> dispatch(captured.getValue(), "onInteractEntity", click));
+            assertThat(click.isCancelled()).isFalse();
+
+            var blockClick = mock(PlayerInteractEvent.class);
+            when(blockClick.getClickedBlock()).thenReturn(block);
+            assertThatNoException().isThrownBy(() -> dispatch(captured.getValue(), "onInteractBlock", blockClick));
+            verify(blockClick, never()).setCancelled(anyBoolean());
+        }
+    }
+
+    @Test
+    void furniture_leftOverAtTheSpot_isRemovedBeforePlacingAgain() {
+        var leftover = mock(Furniture.class);
+        var leftoverContext = mock(FurnitureItemContext.class);
+        var leftoverFrame = mock(Entity.class);
+        when(leftoverFrame.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(leftover.getItemFrame()).thenReturn(leftoverFrame);
+        when(leftover.getFurnitureData()).thenReturn(leftoverContext);
+        when(api.getFurnitureItemId(block)).thenReturn(Optional.of("Chair"));
+        when(api.getFurniture(block)).thenReturn(Optional.of(leftover), Optional.of(handle));
+        try (var provider = mockStatic(MythicCrucibleProvider.class)) {
+            provider.when(MythicCrucibleProvider::get).thenReturn(api);
+
+            hook.spawn(anchor, content, settings);
+
+            var order = inOrder(leftoverContext, api);
+            order.verify(leftoverContext).remove(leftover, null, false, false);
+            order.verify(api).placeFurnitureResult("Chair", block, 270);
+        }
+    }
+
+    @Test
+    void furniture_untrackedLeftover_isRemovedByBlock() {
+        when(api.getFurnitureItemId(block)).thenReturn(Optional.of("Chair"));
+        when(api.getFurniture(block)).thenReturn(Optional.empty(), Optional.of(handle));
+        try (var provider = mockStatic(MythicCrucibleProvider.class)) {
+            provider.when(MythicCrucibleProvider::get).thenReturn(api);
+
+            hook.spawn(anchor, content, settings);
+
+            verify(api).removeFurniture(block, null, false, false);
+        }
+    }
+
+    @Test
+    void furniture_otherFurnitureAtTheSpot_isKept() {
+        when(api.getFurnitureItemId(block)).thenReturn(Optional.of("Table"));
+        try (var provider = mockStatic(MythicCrucibleProvider.class)) {
+            provider.when(MythicCrucibleProvider::get).thenReturn(api);
+
+            hook.spawn(anchor, content, settings);
+
+            verify(api, never()).removeFurniture(any(), any(), anyBoolean(), anyBoolean());
+            verify(context, never()).remove(any(), any(), anyBoolean(), anyBoolean());
+        }
+    }
+
+    @Test
+    void chunkUnload_removesTheFurnitureOfItsHeadsOnly() throws Exception {
+        var manager = mock(PluginManager.class);
+        var plugin = mock(Plugin.class);
+        var interactions = mock(HeadEntityInteractions.class);
+        when(interactions.isHead(frame)).thenReturn(true);
+        when(block.getWorld()).thenReturn(world);
+        when(block.getX()).thenReturn(1);
+        when(block.getZ()).thenReturn(3);
+        var chunk = mock(Chunk.class);
+        when(chunk.getWorld()).thenReturn(world);
+        var otherChunk = mock(Chunk.class);
+        when(otherChunk.getWorld()).thenReturn(world);
+        when(otherChunk.getX()).thenReturn(5);
+        try (var provider = mockStatic(MythicCrucibleProvider.class);
+             var bukkit = mockStatic(Bukkit.class)) {
+            provider.when(MythicCrucibleProvider::get).thenReturn(api);
+            bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+            hook.listenInteractions(plugin, interactions);
+            var captured = ArgumentCaptor.forClass(Listener.class);
+            verify(manager).registerEvents(captured.capture(), eq(plugin));
+            var listener = captured.getValue();
+
+            hook.spawn(anchor, content, settings);
+            when(context.remove(handle, null, false, false)).thenAnswer(invocation -> {
+                var cleanup = new MythicFurnitureRemoveEvent(null, context, handle);
+                dispatch(listener, "onRemove", cleanup);
+                assertThat(cleanup.isCancelled()).isFalse();
+                return true;
+            });
+
+            dispatch(listener, "onChunkUnload", new ChunkUnloadEvent(otherChunk));
+            verify(context, never()).remove(any(), any(), anyBoolean(), anyBoolean());
+
+            dispatch(listener, "onChunkUnload", new ChunkUnloadEvent(chunk));
+            verify(context).remove(handle, null, false, false);
+
+            dispatch(listener, "onChunkUnload", new ChunkUnloadEvent(chunk));
+            verify(context, times(1)).remove(any(), any(), anyBoolean(), anyBoolean());
         }
     }
 

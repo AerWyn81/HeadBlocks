@@ -48,18 +48,18 @@ heads:
 
 When the plugin is installed, its contents can be hidden too:
 
-| Format                      | Plugin      | Content                                        |
-|-----------------------------|-------------|------------------------------------------------|
-| `nexo:<id>`                 | Nexo        | Custom item, or furniture placed by Nexo       |
-| `itemsadder:<namespace:id>` | ItemsAdder  | Custom item, or furniture placed by ItemsAdder |
-| `oraxen:<id>`               | Oraxen      | Custom item, or furniture shown as in Oraxen   |
+| Format                      | Plugin         | Content                                                      |
+|-----------------------------|----------------|--------------------------------------------------------------|
+| `nexo:<id>`                 | Nexo           | Custom item, or furniture placed by Nexo                     |
+| `itemsadder:<namespace:id>` | ItemsAdder     | Custom item, or furniture placed by ItemsAdder               |
+| `oraxen:<id>`               | Oraxen         | Custom item, or furniture shown as in Oraxen                 |
 | `mythiccrucible:<id>`       | MythicCrucible | Custom item, or furniture placed by MythicCrucible (5.13.1+) |
-| `mythicmobs:<mob>`          | MythicMobs  | A MythicMobs mob without AI (`level` option)   |
-| `modelengine:<model>`       | ModelEngine | A 3D model                                     |
-| `bettermodel:<model>`       | BetterModel | A 3D model                                     |
-| `citizens:<skin>`           | Citizens    | An NPC wearing the skin of a player            |
-| `fancynpcs:<skin>`          | FancyNpcs   | An NPC wearing the skin of a player            |
-| `znpcs:<skin>`              | ZNPCsPlus   | An NPC wearing the skin of a player            |
+| `mythicmobs:<mob>`          | MythicMobs     | A MythicMobs mob without AI (`level` option)                 |
+| `modelengine:<model>`       | ModelEngine    | A 3D model                                                   |
+| `bettermodel:<model>`       | BetterModel    | A 3D model                                                   |
+| `citizens:<skin>`           | Citizens       | An NPC wearing the skin of a player                          |
+| `fancynpcs:<skin>`          | FancyNpcs      | An NPC wearing the skin of a player                          |
+| `znpcs:<skin>`              | ZNPCsPlus      | An NPC wearing the skin of a player                          |
 
 - NPCs accept `name` (shown above them, hidden by default), `type` (another entity type than a player) and, for Citizens and FancyNpcs, `look=true` to look at nearby players.
 - Models and NPCs accept `width` and `height` to size the zone players click.

@@ -4,6 +4,7 @@ import fr.aerwyn81.headblocks.data.head.visual.HeadContent;
 import fr.aerwyn81.headblocks.visual.RenderSettings;
 import io.lumine.mythic.bukkit.BukkitAdapter;
 import io.lumine.mythiccrucible.api.MythicCrucibleProvider;
+import io.lumine.mythiccrucible.events.MythicCrucibleLoadedEvent;
 import io.lumine.mythiccrucible.events.MythicCrucibleReloadedEvent;
 import io.lumine.mythiccrucible.events.MythicFurnitureRemoveEvent;
 import io.lumine.mythiccrucible.events.MythicFurnitureRotateEvent;
@@ -18,15 +19,22 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 import java.util.List;
+import java.util.Objects;
 
 public class MythicCrucibleHook extends ItemProviderHook {
 
     private final MythicCrucibleFurnitureRenderer furniture = new MythicCrucibleFurnitureRenderer();
+    private volatile boolean loaded;
+
+    public MythicCrucibleHook() {
+        Objects.requireNonNull(MythicCrucibleProvider.class);
+    }
 
     @Override
     public String prefix() {
@@ -40,9 +48,13 @@ public class MythicCrucibleHook extends ItemProviderHook {
 
     @Override
     public boolean isReady() {
-        try {
-            MythicCrucibleProvider.get();
+        if (loaded) {
             return true;
+        }
+
+        try {
+            loaded = !MythicCrucibleProvider.get().getItemNames().isEmpty();
+            return loaded;
         } catch (IllegalStateException e) {
             return false;
         }
@@ -52,7 +64,14 @@ public class MythicCrucibleHook extends ItemProviderHook {
     public void register(Plugin plugin, Runnable onReload) {
         Bukkit.getPluginManager().registerEvents(new Listener() {
             @EventHandler
+            public void onLoaded(MythicCrucibleLoadedEvent e) {
+                loaded = true;
+                onReload.run();
+            }
+
+            @EventHandler
             public void onReloaded(MythicCrucibleReloadedEvent e) {
+                loaded = true;
                 onReload.run();
             }
         }, plugin);
@@ -72,6 +91,9 @@ public class MythicCrucibleHook extends ItemProviderHook {
             }
 
             private void interactEntity(PlayerInteractEntityEvent e, boolean claimDirect) {
+                if (!isReady()) {
+                    return;
+                }
                 MythicCrucibleProvider.get().getFurniture(e.getRightClicked()).ifPresent(handle -> {
                     var frame = handle.getItemFrame();
                     if (interactions.isHead(frame)) {
@@ -86,7 +108,7 @@ public class MythicCrucibleHook extends ItemProviderHook {
 
             @EventHandler(priority = EventPriority.LOW)
             public void onInteractBlock(PlayerInteractEvent e) {
-                if (e.getClickedBlock() == null) {
+                if (e.getClickedBlock() == null || !isReady()) {
                     return;
                 }
                 MythicCrucibleProvider.get().getFurniture(e.getClickedBlock()).ifPresent(handle -> {
@@ -113,6 +135,13 @@ public class MythicCrucibleHook extends ItemProviderHook {
                     if (e.getBreaker() instanceof Player player) {
                         interactions.attack(player, frame);
                     }
+                }
+            }
+
+            @EventHandler(priority = EventPriority.LOWEST)
+            public void onChunkUnload(ChunkUnloadEvent e) {
+                if (isReady()) {
+                    furniture.unloadChunk(e.getChunk());
                 }
             }
 
