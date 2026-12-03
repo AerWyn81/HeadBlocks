@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -52,31 +51,6 @@ class HuntFileWriterTest {
         writer.write("hunt", "content", revision);
 
         assertThat(writer.hasUnsavedChanges("hunt")).isTrue();
-    }
-
-    @Test
-    void write_fileBrieflyHeldOpen_isSavedOnceReleased() throws Exception {
-        var writer = writerIn(dir);
-        var file = dir.resolve("hunt.yml");
-        Files.writeString(file, "old");
-        var revision = writer.markChanged("hunt");
-
-        var reader = new FileInputStream(file.toFile());
-        var release = new Thread(() -> {
-            try {
-                Thread.sleep(30);
-                reader.close();
-            } catch (Exception ignored) {
-                // ignored: the test only needs the file released
-            }
-        });
-        release.start();
-
-        writer.write("hunt", "new", revision);
-        release.join();
-
-        assertThat(Files.readString(file)).isEqualTo("new");
-        assertThat(writer.hasUnsavedChanges("hunt")).isFalse();
     }
 
     @Test

@@ -40,7 +40,6 @@
 - When a timed run ran out of time, a player looking diagonally was sent back onto the start plate, which started a new run right away.
 - `/hb reset` and `/hb resetAll` (with or without `--head`) only took effect on heads after a restart: the player still got "already clicked" on the heads they had found.
 - `/hb reload` reset the hunt selected with `/hb hunt select` to `default`: heads placed afterwards silently went to the default hunt, skipping the area check of the selected one.
-- On Windows, saving a hunt file could fail with an error when another program briefly held the file open (antivirus, backup, indexer). The save is now retried.
 
 ### ⚠️ Breaking Changes
 
