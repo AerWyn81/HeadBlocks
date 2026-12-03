@@ -38,6 +38,7 @@
 - A head placed or removed just before the server stopped could be missing from its hunt file on the next start, while still counted in the database.
 - The last head of a repeatable timed run showed `0/N` instead of `N/N`, after the run complete message. The behaviors of a hunt now react to a found head after its rewards and messages, so a `FIRST_WINS` spawn hunt also announces its winner after the winning head's message.
 - When a timed run ran out of time, a player looking diagonally was sent back onto the start plate, which started a new run right away.
+- `/hb reset` and `/hb resetAll` (with or without `--head`) only took effect on heads after a restart: the player still got "already clicked" on the heads they had found.
 
 ### ⚠️ Breaking Changes
 

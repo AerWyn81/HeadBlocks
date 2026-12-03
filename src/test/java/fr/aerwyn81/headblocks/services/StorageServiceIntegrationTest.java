@@ -105,6 +105,33 @@ class StorageServiceIntegrationTest {
         }
 
         @Test
+        void resetPlayer_clearsTheProgressCachedPerHunt() throws InternalException {
+            UUID player = UUID.randomUUID();
+            UUID head = UUID.randomUUID();
+            when(database.getHeadsPlayerForHunt(player, "default"))
+                    .thenReturn(new ArrayList<>(List.of(head)), new ArrayList<>());
+            when(database.getHeadsPlayer(player)).thenReturn(new ArrayList<>());
+            assertThat(service.getHeadsPlayerForHunt(player, "default")).containsExactly(head);
+
+            service.resetPlayer(player);
+
+            assertThat(service.getHeadsPlayerForHunt(player, "default")).isEmpty();
+        }
+
+        @Test
+        void resetPlayerHead_clearsTheProgressCachedPerHunt() throws InternalException {
+            UUID player = UUID.randomUUID();
+            UUID head = UUID.randomUUID();
+            when(database.getHeadsPlayerForHunt(player, "default"))
+                    .thenReturn(new ArrayList<>(List.of(head)), new ArrayList<>());
+            assertThat(service.getHeadsPlayerForHunt(player, "default")).containsExactly(head);
+
+            service.resetPlayerHead(player, head);
+
+            assertThat(service.getHeadsPlayerForHunt(player, "default")).isEmpty();
+        }
+
+        @Test
         void addHead_thenResetSingleHead_onlyThatHeadRemoved() throws InternalException {
             UUID player = UUID.randomUUID();
             UUID head1 = UUID.randomUUID();

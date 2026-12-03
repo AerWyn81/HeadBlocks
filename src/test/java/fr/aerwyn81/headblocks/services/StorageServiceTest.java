@@ -386,6 +386,8 @@ class StorageServiceTest {
         verify(database).getHeadsPlayer(player);
         verify(storage).setCachedPlayerHeads(eq(player), argThat(Set::isEmpty));
         verify(storage).clearCachedTopPlayers();
+        verify(storage).clearAllCachedHuntDataForPlayer(player);
+        verify(storage).clearAllCachedTopPlayersForHunt();
     }
 
     // --- addHeadForHunt ---
@@ -620,6 +622,8 @@ class StorageServiceTest {
         verify(storage).resetPlayerHead(player, head);
         verify(database).resetPlayerHead(player, head);
         verify(storage).clearCachedTopPlayers();
+        verify(storage).clearAllCachedHuntDataForPlayer(player);
+        verify(storage).clearAllCachedTopPlayersForHunt();
     }
 
     // --- createOrUpdateHead ---

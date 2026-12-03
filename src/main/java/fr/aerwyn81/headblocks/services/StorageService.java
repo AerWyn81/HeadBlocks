@@ -443,6 +443,8 @@ public class StorageService {
         database.resetPlayer(playerUuid);
 
         invalidateCachePlayer(playerUuid);
+        storage.clearAllCachedHuntDataForPlayer(playerUuid);
+        storage.clearAllCachedTopPlayersForHunt();
     }
 
     public void resetPlayerHead(UUID playerUuid, UUID headUuid) throws InternalException {
@@ -458,6 +460,8 @@ public class StorageService {
             }
 
             storage.clearCachedTopPlayers();
+            storage.clearAllCachedHuntDataForPlayer(playerUuid);
+            storage.clearAllCachedTopPlayersForHunt();
         } catch (InternalException ex) {
             LogUtil.error("Error while invalidating cache for player {0} and head {1}: {2}", playerUuid, headUuid, ex.getMessage());
         }
