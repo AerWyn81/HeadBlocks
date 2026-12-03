@@ -39,6 +39,8 @@
 - The last head of a repeatable timed run showed `0/N` instead of `N/N`, after the run complete message. The behaviors of a hunt now react to a found head after its rewards and messages, so a `FIRST_WINS` spawn hunt also announces its winner after the winning head's message.
 - When a timed run ran out of time, a player looking diagonally was sent back onto the start plate, which started a new run right away.
 - `/hb reset` and `/hb resetAll` (with or without `--head`) only took effect on heads after a restart: the player still got "already clicked" on the heads they had found.
+- `/hb reload` reset the hunt selected with `/hb hunt select` to `default`: heads placed afterwards silently went to the default hunt, skipping the area check of the selected one.
+- On Windows, saving a hunt file could fail with an error when another program briefly held the file open (antivirus, backup, indexer). The save is now retried.
 
 ### ⚠️ Breaking Changes
 
