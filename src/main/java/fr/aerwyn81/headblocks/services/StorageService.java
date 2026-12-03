@@ -499,7 +499,9 @@ public class StorageService {
     public void createOrUpdateHead(UUID headUuid, String texture) throws InternalException {
         database.createNewHead(headUuid, texture, serverIdentifier);
 
-        storage.addCachedHead(headUuid);
+        if (!storage.getCachedHeads().isEmpty()) {
+            storage.addCachedHead(headUuid);
+        }
     }
 
     public void createSpawnHead(UUID headUuid, String texture, double points) throws InternalException {

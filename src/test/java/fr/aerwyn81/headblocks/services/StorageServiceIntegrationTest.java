@@ -436,9 +436,8 @@ class StorageServiceIntegrationTest {
             service.addHead(player2, headToRemove);
             service.addHead(player2, headToKeep);
 
-            // Also add to heads cache
-            service.createOrUpdateHead(headToRemove, "texture1");
-            service.createOrUpdateHead(headToKeep, "texture2");
+            when(database.getHeads()).thenReturn(new ArrayList<>(List.of(headToRemove, headToKeep)));
+            service.getHeads();
 
             // Remove one head
             service.removeHead(headToRemove, true);
@@ -520,23 +519,32 @@ class StorageServiceIntegrationTest {
             UUID head2 = UUID.randomUUID();
             UUID head3 = UUID.randomUUID();
 
-            // Step 1: Create heads — each goes into cache
-            service.createOrUpdateHead(head1, "tex1");
+            when(database.getHeads()).thenReturn(new ArrayList<>(List.of(head1)));
+            service.getHeads();
+
             service.createOrUpdateHead(head2, "tex2");
             service.createOrUpdateHead(head3, "tex3");
 
-            // Step 2: getHeads from cache (non-empty → no DB call)
             var heads = service.getHeads();
             assertThat(heads).containsExactlyInAnyOrder(head1, head2, head3);
-            verify(database, never()).getHeads();
+            verify(database, times(1)).getHeads();
 
-            // Step 3: Remove one head
             service.removeHead(head2, true);
 
-            // Step 4: Cache updated without DB call
             var headsAfter = service.getHeads();
             assertThat(headsAfter).containsExactlyInAnyOrder(head1, head3);
-            verify(database, never()).getHeads();
+            verify(database, times(1)).getHeads();
+        }
+
+        @Test
+        void createHead_beforeCacheLoaded_keepsExistingDbHeadsVisible() throws InternalException {
+            UUID existing = UUID.randomUUID();
+            UUID created = UUID.randomUUID();
+
+            service.createOrUpdateHead(created, "tex");
+
+            when(database.getHeads()).thenReturn(new ArrayList<>(List.of(existing, created)));
+            assertThat(service.getHeads()).containsExactlyInAnyOrder(existing, created);
         }
 
         @Test

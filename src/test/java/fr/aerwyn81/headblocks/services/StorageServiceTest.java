@@ -627,11 +627,25 @@ class StorageServiceTest {
     @Test
     void createOrUpdateHead_delegatesAndAddsCachedHead() throws InternalException {
         UUID head = UUID.randomUUID();
+        when(storage.getCachedHeads()).thenReturn(Set.of(UUID.randomUUID()));
 
         service.createOrUpdateHead(head, "textureABC");
 
         verify(database).createNewHead(eq(head), eq("textureABC"), anyString());
         verify(storage).addCachedHead(head);
+    }
+
+    @Test
+    void createOrUpdateHead_cacheNotLoaded_doesNotSeedPartialCache() throws InternalException {
+        UUID existing = UUID.randomUUID();
+        UUID head = UUID.randomUUID();
+        when(storage.getCachedHeads()).thenReturn(Collections.emptySet());
+        when(database.getHeads()).thenReturn(new ArrayList<>(List.of(existing, head)));
+
+        service.createOrUpdateHead(head, "textureABC");
+
+        verify(storage, never()).addCachedHead(head);
+        assertThat(service.getHeads()).containsExactly(existing, head);
     }
 
     // --- Spawn heads ---
