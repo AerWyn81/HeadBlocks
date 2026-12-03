@@ -191,6 +191,25 @@ class HBHuntServiceTest {
     }
 
     @Test
+    void initialize_keepsTheSelectionOfAHuntThatStillExists() {
+        UUID onKept = UUID.randomUUID();
+        UUID onRemoved = UUID.randomUUID();
+        huntService.registerHunt(new HBHunt(configService, "kept", "Kept", HuntState.ACTIVE, 1, "D"));
+        huntService.registerHunt(new HBHunt(configService, "removed", "Removed", HuntState.ACTIVE, 1, "D"));
+        huntService.setSelectedHunt(onKept, "kept");
+        huntService.setSelectedHunt(onRemoved, "removed");
+        when(huntConfigService.loadHunts()).thenReturn(new ArrayList<>(List.of(
+                new HBHunt(configService, "kept", "Kept", HuntState.ACTIVE, 1, "D"))));
+
+        huntService.initialize();
+
+        assertThat(huntService.getSelectedHunt(onKept)).isEqualTo("kept");
+        assertThat(huntService.getSelectedHunt(onRemoved)).isEqualTo("default");
+        huntService.registerHunt(new HBHunt(configService, "removed", "Removed", HuntState.ACTIVE, 1, "D"));
+        assertThat(huntService.getSelectedHunt(onRemoved)).isEqualTo("default");
+    }
+
+    @Test
     void getSelectedHunt_huntNoLongerRegistered_fallsBackToDefault() {
         UUID player = UUID.randomUUID();
         huntService.setSelectedHunt(player, "gone");

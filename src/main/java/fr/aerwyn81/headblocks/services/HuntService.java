@@ -36,7 +36,6 @@ public class HuntService {
 
     public void initialize() {
         huntsById.clear();
-        selectedHunt.clear();
 
         List<HBHunt> fileHunts = huntConfigService.loadHunts();
 
@@ -49,6 +48,7 @@ public class HuntService {
         for (HBHunt hunt : fileHunts) {
             huntsById.put(hunt.getId(), hunt);
         }
+        selectedHunt.values().removeIf(huntId -> !huntsById.containsKey(huntId));
 
         syncHuntsWithDb();
 
