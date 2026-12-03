@@ -22,6 +22,9 @@ Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` 
 | `head-claim.test.mjs`             | Reward command read from the hunt file, finding a head, a second click, progress after a restart |
 | `head-removal.test.mjs`           | Breaking a head as an admin, the head staying removed after an immediate restart |
 | `multi-hunt.test.mjs`             | Hunt created from the console, heads placed in the selected hunt, progress per hunt, disabled hunt, `/hb hunt reset` of one hunt, progress of every hunt after a restart |
+| `timed-hunt.test.mjs`             | Start plate, run completed with the last head shown `N/N` before the run complete message, repeatable run, run out of time without starting again |
+| `requirements.test.mjs`           | Permission requirement: missing permission reported without reward, granted permission accepted |
+| `reset.test.mjs`                  | `/hb reset` and `/hb resetAll` taking effect right away and after a restart |
 | `spawn-hunt.test.mjs`             | Spawning heads on points: active heads, a found head moving elsewhere, same heads after a reload and a restart, goal reached |
 
 Each scenario also checks that the console has no HeadBlocks error.
