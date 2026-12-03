@@ -31,7 +31,8 @@ test('a hunt with heads', async () => {
 
     spots = admin.groundSpots(2);
     await admin.placeHeads(spots);
-    await server.waitForYaml('hunts/event.yml', yaml => Object.keys(yaml.locations ?? {}).length === 2);
+    await server.flushHuntFiles();
+    assert.equal(Object.keys(server.readYaml('hunts/event.yml').locations ?? {}).length, 2);
 });
 
 test('a hunt that has not started yet refuses its heads', async () => {

@@ -18,7 +18,9 @@ test('an ordered hunt with three heads', async () => {
 
     spots = admin.groundSpots(3);
     await admin.placeHeads(spots);
-    const hunt = await server.waitForYaml('hunts/ordered.yml', yaml => Object.keys(yaml.locations ?? {}).length === 3);
+    await server.flushHuntFiles();
+    const hunt = server.readYaml('hunts/ordered.yml');
+    assert.equal(Object.keys(hunt.locations ?? {}).length, 3);
 
     server.editYaml('hunts/ordered.yml', yaml => {
         yaml.setIn(['behaviors'], yaml.createNode({ordered: {}}));

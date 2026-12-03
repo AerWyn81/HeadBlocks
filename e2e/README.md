@@ -12,8 +12,7 @@ npm test
 
 `npm test` builds the plugin once (`gradlew paperJar`), then runs every `tests/**/*.test.mjs`. Each file starts its own fresh server in `.work/<scenario>` and stops it at the end.
 
-`npm run test:ui` runs the same campaign with a live dashboard at http://localhost:4370 (`E2E_DASHBOARD_PORT` to change it), opened in your browser when it starts (not when `CI` is set, or with `E2E_DASHBOARD_OPEN=0`): every scenario and test, the one running with its timer, failures with their error. It keeps serving the final result until Ctrl+C.
-
+`npm test` also serves a live dashboard at http://localhost:4370 (`E2E_DASHBOARD_PORT` to change it) and opens it in your browser: every scenario and test, the one running with its timer, failures with their error. The page keeps the final result when the run ends. `npm run test:ui` keeps serving it until Ctrl+C. Set `E2E_DASHBOARD=0` to run without it, `E2E_DASHBOARD_OPEN=0` to not open the browser; with `CI` set there is no dashboard.
 Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` after a build.
 
 ## Scenarios
@@ -66,7 +65,8 @@ test('...', async () => {
 
 The server uses the default `config.yml`: finding the first head also triggers the `tieredRewards` level 1 (a message and a diamond), on top of the hunt messages and commands.
 
-- `server.console(cmd)` runs a console command, `server.editYaml(path, edit)` edits a file of the plugin folder, `server.waitForLog(pattern, {since})` waits for a console line, `server.errors()` lists the error lines.
+- Never read or edit a hunt file while the plugin may still be writing it: on Windows an open file cannot be replaced, so the plugin save fails. Call `server.flushHuntFiles()` first (a `/hb reload`, which writes every pending save before answering), or edit the file before placing heads.
+- `server.console(cmd)` runs a console command, `server.readYaml(path)` and `server.editYaml(path, edit)` read and edit a file of the plugin folder, `server.waitForLog(pattern, {since})` waits for a console line, `server.errors()` lists the error lines.
 - `bot.command(cmd, pattern)` sends a command and waits for a chat line matching `pattern`, `bot.waitForMessage(pattern, {since})` waits for a chat line.
 - `bot.placeHeads(spots)` gives HeadBlocks heads to the bot and places one on top of each ground block, `bot.claimHead(spot)` right clicks it, `bot.breakHead(spot)` breaks it while crouching.
 - `server.mark()` and `bot.mark()` return the current position in the console or the chat, to only look at what comes after.

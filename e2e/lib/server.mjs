@@ -202,16 +202,11 @@ export class TestServer extends EventEmitter {
         return fs.existsSync(file) ? YAML.parse(fs.readFileSync(file, 'utf8')) : null;
     }
 
-    async waitForYaml(relativePath, predicate, {timeout = 15_000} = {}) {
-        const deadline = Date.now() + timeout;
-        while (Date.now() < deadline) {
-            const content = this.readYaml(relativePath);
-            if (content && predicate(content)) {
-                return content;
-            }
-            await new Promise(resolve => setTimeout(resolve, 250));
+    async flushHuntFiles() {
+        const reply = await this.console('hb reload');
+        if (!/successfully reloaded/.test(reply)) {
+            throw new Error(`hb reload did not complete: ${reply}`);
         }
-        throw new Error(`Timed out waiting for ${relativePath} to match`);
     }
 
     editYaml(relativePath, edit) {

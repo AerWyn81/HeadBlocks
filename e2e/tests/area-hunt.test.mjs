@@ -29,7 +29,8 @@ test('a hunt confined to an area', async () => {
 
     spots = admin.groundSpots(2);
     await admin.placeHeads(spots);
-    await server.waitForYaml('hunts/arena.yml', yaml => Object.keys(yaml.locations ?? {}).length === 2);
+    await server.flushHuntFiles();
+    assert.equal(Object.keys(server.readYaml('hunts/arena.yml').locations ?? {}).length, 2);
 
     server.editYaml('hunts/arena.yml', yaml => {
         yaml.setIn(['requirements'], yaml.createNode({
