@@ -164,6 +164,7 @@ public class ServiceRegistry {
         guiService.clearCache();
         TimedRunManager.clearAll();
         AreaRunManager.clearAll();
+        huntConfigService.flush();
     }
 
     // --- Getters ---

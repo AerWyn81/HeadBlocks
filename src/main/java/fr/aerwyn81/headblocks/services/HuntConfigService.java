@@ -82,6 +82,9 @@ public class HuntConfigService {
 
     private final Map<String, YamlConfiguration> yamlCache = new ConcurrentHashMap<>();
     private final Set<String> savePendingHunts = ConcurrentHashMap.newKeySet();
+    private final Map<String, Long> revisions = new ConcurrentHashMap<>();
+    private final Map<String, Long> writtenRevisions = new ConcurrentHashMap<>();
+    private final Object writeLock = new Object();
 
     // --- Constructor ---
 
@@ -100,7 +103,7 @@ public class HuntConfigService {
     public void initialize() {
         // A reload must read the hunt files back from disk, so the cache is dropped here. Pending
         // location writes are flushed first: invalidating alone would discard them.
-        flushPendingSaves();
+        flush();
         invalidateAllYamlCaches();
 
         huntsDir = new File(pluginProvider.getDataFolder(), "hunts");
@@ -113,22 +116,45 @@ public class HuntConfigService {
         }
     }
 
-    private void flushPendingSaves() {
-        for (String huntId : savePendingHunts) {
-            YamlConfiguration yaml = yamlCache.get(huntId);
-            if (yaml == null) {
-                continue;
-            }
+    public void flush() {
+        for (var entry : yamlCache.entrySet()) {
+            String huntId = entry.getKey();
+            YamlConfiguration yaml = entry.getValue();
 
             String content;
+            long revision;
             synchronized (yaml) {
+                revision = revisionOf(huntId);
+                if (revision <= writtenRevisions.getOrDefault(huntId, 0L)) {
+                    continue;
+                }
                 content = yaml.saveToString();
             }
 
-            writeAtomically(new File(huntsDir, huntId + ".yml"), content);
+            write(huntId, content, revision);
         }
 
         savePendingHunts.clear();
+    }
+
+    private long touch(String huntId) {
+        return revisions.merge(huntId, 1L, Long::sum);
+    }
+
+    private long revisionOf(String huntId) {
+        return revisions.getOrDefault(huntId, 0L);
+    }
+
+    private void write(String huntId, String content, long revision) {
+        synchronized (writeLock) {
+            if (revision <= writtenRevisions.getOrDefault(huntId, 0L)) {
+                return;
+            }
+
+            if (writeAtomically(new File(huntsDir, huntId + ".yml"), content)) {
+                writtenRevisions.put(huntId, revision);
+            }
+        }
     }
 
     public List<HBHunt> loadHunts() {
@@ -226,6 +252,7 @@ public class HuntConfigService {
     public void saveHunt(HBHunt hunt) {
         YamlConfiguration yaml = getOrCreateHuntYaml(hunt.getId());
         String content;
+        long revision;
 
         synchronized (yaml) {
             yaml.set("id", hunt.getId());
@@ -238,10 +265,11 @@ public class HuntConfigService {
             saveRequirements(yaml, hunt.getRequirements());
             saveHuntConfig(yaml, hunt.getConfig());
 
+            revision = touch(hunt.getId());
             content = yaml.saveToString();
         }
 
-        writeAtomically(new File(huntsDir, hunt.getId() + ".yml"), content);
+        write(hunt.getId(), content, revision);
     }
 
     public boolean huntFileExists(String huntId) {
@@ -251,6 +279,8 @@ public class HuntConfigService {
     public void deleteHuntFile(String huntId) {
         yamlCache.remove(huntId);
         savePendingHunts.remove(huntId);
+        revisions.remove(huntId);
+        writtenRevisions.remove(huntId);
 
         File file = new File(huntsDir, huntId + ".yml");
         try {
@@ -473,6 +503,7 @@ public class HuntConfigService {
 
         synchronized (yaml) {
             headLocation.saveInConfig(yaml);
+            touch(huntId);
         }
 
         debouncedSave(huntId, yaml);
@@ -486,6 +517,7 @@ public class HuntConfigService {
 
         synchronized (yaml) {
             yaml.set("locations." + headUuid, null);
+            touch(huntId);
         }
 
         debouncedSave(huntId, yaml);
@@ -533,16 +565,21 @@ public class HuntConfigService {
             }
 
             String content;
+            long revision;
             synchronized (yaml) {
+                revision = revisionOf(huntId);
                 content = yaml.saveToString();
             }
 
-            File file = new File(huntsDir, huntId + ".yml");
-            scheduler.runTaskAsync(() -> writeAtomically(file, content));
+            scheduler.runTaskAsync(() -> {
+                if (yamlCache.get(huntId) == yaml) {
+                    write(huntId, content, revision);
+                }
+            });
         }, 1L);
     }
 
-    private void writeAtomically(File file, String content) {
+    private boolean writeAtomically(File file, String content) {
         Path target = file.toPath();
         Path temp = null;
 
@@ -551,9 +588,11 @@ public class HuntConfigService {
             Files.writeString(temp, content);
 
             moveReplacing(temp, target);
+            return true;
         } catch (Exception e) {
             LogUtil.error("Cannot save hunt file {0}: {1}", file.getName(), e.getMessage());
             deleteQuietly(temp);
+            return false;
         }
     }
 

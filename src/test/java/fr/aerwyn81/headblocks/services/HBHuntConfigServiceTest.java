@@ -1242,6 +1242,61 @@ class HBHuntConfigServiceTest {
         }
 
         @Test
+        void flush_writesALocationWhoseDebouncedSaveNeverRan() {
+            HBHunt hunt = new HBHunt(configService, "flush-pending", "Flush", HuntState.ACTIVE, 1, "CHEST");
+            huntConfigService.saveHunt(hunt);
+            UUID headUuid = UUID.randomUUID();
+            huntConfigService.saveLocationInHunt("flush-pending", new HeadLocation("h", headUuid, "flush-pending", "world",
+                    1.5, 64.0, 2.5, -1, false, false, new ArrayList<>()));
+
+            huntConfigService.flush();
+
+            var saved = YamlConfiguration.loadConfiguration(new File(tempDir.toFile(), "hunts/flush-pending.yml"));
+            assertThat(saved.contains("locations." + headUuid)).isTrue();
+        }
+
+        @Test
+        void flush_isNotOverwrittenByAnOlderAsyncWrite() {
+            HBHunt hunt = new HBHunt(configService, "flush-race", "Flush", HuntState.ACTIVE, 1, "CHEST");
+            huntConfigService.saveHunt(hunt);
+            ArgumentCaptor<Runnable> debounced = ArgumentCaptor.forClass(Runnable.class);
+            ArgumentCaptor<Runnable> async = ArgumentCaptor.forClass(Runnable.class);
+            doReturn(null).when(scheduler).runTaskLater(debounced.capture(), anyLong());
+            doReturn(null).when(scheduler).runTaskAsync(async.capture());
+
+            UUID first = UUID.randomUUID();
+            huntConfigService.saveLocationInHunt("flush-race", new HeadLocation("a", first, "flush-race", "world",
+                    1.5, 64.0, 2.5, -1, false, false, new ArrayList<>()));
+            debounced.getValue().run();
+            UUID second = UUID.randomUUID();
+            huntConfigService.saveLocationInHunt("flush-race", new HeadLocation("b", second, "flush-race", "world",
+                    3.5, 64.0, 2.5, -1, false, false, new ArrayList<>()));
+
+            huntConfigService.flush();
+            async.getValue().run();
+
+            var saved = YamlConfiguration.loadConfiguration(new File(tempDir.toFile(), "hunts/flush-race.yml"));
+            assertThat(saved.contains("locations." + first)).isTrue();
+            assertThat(saved.contains("locations." + second)).isTrue();
+        }
+
+        @Test
+        void flush_keepsAManualEditOfAnUnchangedHunt() throws IOException {
+            HBHunt hunt = new HBHunt(configService, "flush-clean", "Flush", HuntState.ACTIVE, 1, "CHEST");
+            huntConfigService.saveHunt(hunt);
+            huntConfigService.loadLocationsFromHunt("flush-clean");
+
+            File file = new File(tempDir.toFile(), "hunts/flush-clean.yml");
+            var edited = YamlConfiguration.loadConfiguration(file);
+            edited.set("displayName", "Edited by hand");
+            edited.save(file);
+
+            huntConfigService.flush();
+
+            assertThat(YamlConfiguration.loadConfiguration(file).getString("displayName")).isEqualTo("Edited by hand");
+        }
+
+        @Test
         void saveLocationInHunt_debouncesConcurrentSavesForTheSameHunt() throws Exception {
             HBHunt hunt = new HBHunt(configService, "loc-race", "Loc Race", HuntState.ACTIVE, 1, "CHEST");
             huntConfigService.saveHunt(hunt);
