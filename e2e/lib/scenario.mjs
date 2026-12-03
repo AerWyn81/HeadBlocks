@@ -14,6 +14,7 @@ export function scenario(name, {players = []} = {}) {
         await admin.becomeAdmin();
         for (const bot of Object.values(bots)) {
             await bot.join();
+            await bot.teleportTo(admin);
         }
     });
 
@@ -33,6 +34,9 @@ export function scenario(name, {players = []} = {}) {
         await server.restart();
         for (const bot of online) {
             await bot.join();
+            if (bot !== admin) {
+                await bot.teleportTo(admin);
+            }
         }
     }
 

@@ -21,6 +21,7 @@ Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` 
 | `head-count-after-reload.test.mjs` | `/hb stats` and `/hb list` counts after a `/hb reload`, then after a restart   |
 | `head-claim.test.mjs`             | Reward command read from the hunt file, finding a head, a second click, progress after a restart |
 | `head-removal.test.mjs`           | Breaking a head as an admin, the head staying removed after an immediate restart |
+| `spawn-hunt.test.mjs`             | Spawning heads on points: active heads, a found head moving elsewhere, same heads after a reload and a restart, goal reached |
 
 Each scenario also checks that the console has no HeadBlocks error.
 
@@ -49,7 +50,9 @@ test('...', async () => {
 });
 ```
 
-`scenario(name, {players})` starts a server with an op bot in creative (`admin`) and one regular bot per name in `players`, and stops everything after the file. `restart()` reconnects every bot.
+`scenario(name, {players})` starts a server with an op bot in creative (`admin`) and one regular bot per name in `players`, teleported next to the admin so they can reach its heads, and stops everything after the file. `restart()` reconnects every bot.
+
+The server uses the default `config.yml`: finding the first head also triggers the `tieredRewards` level 1 (a message and a diamond), on top of the hunt messages and commands.
 
 - `server.console(cmd)` runs a console command, `server.editYaml(path, edit)` edits a file of the plugin folder, `server.waitForLog(pattern, {since})` waits for a console line, `server.errors()` lists the error lines.
 - `bot.command(cmd, pattern)` sends a command and waits for a chat line matching `pattern`, `bot.waitForMessage(pattern, {since})` waits for a chat line.

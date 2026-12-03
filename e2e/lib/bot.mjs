@@ -2,7 +2,7 @@ import mineflayer from 'mineflayer';
 import vec3 from 'vec3';
 import {BOT_VERSION, SERVER_PORT} from './server.mjs';
 
-const HEAD_TEXTURE = 'eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOWQ5Y2M1OGFkMjVhMWFiMTZkMzZiYjVkNmQ0OTNjOGY1ODk4YzJiZjMwMmI2NGUzMjU5MjFjNDFjMzU4NjcifX19';
+export const HEAD_TEXTURE ='eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOWQ5Y2M1OGFkMjVhMWFiMTZkMzZiYjVkNmQ0OTNjOGY1ODk4YzJiZjMwMmI2NGUzMjU5MjFjNDFjMzU4NjcifX19';
 const HEAD_ITEM = 'minecraft:player_head['
     + 'minecraft:custom_data={PublicBukkitValues:{"headblocks:hb_head":""}},'
     + `minecraft:profile={properties:[{name:"textures",value:"${HEAD_TEXTURE}"}]}]`;
@@ -127,6 +127,11 @@ export class TestBot {
             spots.push(origin.offset(dx, -1, dz));
         }
         return spots;
+    }
+
+    async teleportTo(other) {
+        await this.server.console(`tp ${this.username} ${other.username}`);
+        await this.bot.waitForTicks(10);
     }
 
     async claimHead(ground) {
