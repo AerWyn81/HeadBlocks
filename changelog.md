@@ -20,11 +20,13 @@
 - **Behavior menu**: a **Spawning heads** entry opens a configuration menu with every setting above, the templates, their weights and their rewards.
 - **`/hb spawn <hunt>`** manages a spawn hunt: `point add|remove|list|show` to place the spots in game, `config` to change its settings, `add [n]` to make extra heads appear now, `heads` to list the heads present (click to teleport), `reroll [reset]` to draw the heads again and `clear` to remove them.
 - New placeholders: `%headblocks_hunt_<hunt>_spawned%` (heads that appeared so far), `_active%` (heads present) and `_score%` (points of the player), with `_formatted` variants, plus a points leaderboard: `_scoreposition%` and `_scoretop_<pos>_<name|score>%`.
+- **MythicCrucible** support (5.13.1+): custom items with `mythiccrucible:<id>`, and furniture placed by MythicCrucible with its placement rules, barriers and lights.
 
 ### 🚀 Improvements
 
 - Progress, timed runs, areas, the previous hunt requirement and the per-hunt placeholders use the number of heads to find of a hunt, which is the goal for a spawn hunt.
 - Heads that appeared are protected from the per-head commands (`rename`, `move`, hunt transfer, per-head rewards). Breaking one as an admin makes it appear elsewhere.
+- `/hb list` shows the number of heads in its title (new `Chat.ListTitle` message).
 
 ### 🐛 Bug Fixes
 
@@ -32,6 +34,7 @@
 - A database created before version 4 skipped a migration step on upgrade.
 - The progress cache of a player could be partial for a hunt after finding a head.
 - A message missing from a custom language file showed its key instead of the English text.
+- After a `/hb reload`, heads placed before it were missing from `/hb stats` and the total heads placeholders until the next restart.
 
 ### ⚠️ Breaking Changes
 
