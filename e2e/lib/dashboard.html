@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeadBlocks e2e</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e4e4df;
+    --pass: #1f8a4c; --fail: #c8312b; --run: #b7791f; --wait: #a3a39c;
+    --pass-soft: #e6f4ec; --fail-soft: #fbeaea; --run-soft: #fbf3e4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --panel: #1d1d1b; --text: #ececea; --muted: #9a9a93; --line: #2e2e2b;
+      --pass: #4cc283; --fail: #f0625b; --run: #e3a843; --wait: #6b6b66;
+      --pass-soft: #17291f; --fail-soft: #2f1817; --run-soft: #2d2415;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  h1 small { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 6px; }
+  .live { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--wait); }
+  .live.on::before { background: var(--pass); }
+  .summary { margin: 20px 0 8px; display: flex; gap: 22px; flex-wrap: wrap; align-items: baseline; }
+  .verdict { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; }
+  .verdict.passed { color: var(--pass); } .verdict.failed { color: var(--fail); } .verdict.running { color: var(--run); }
+  .stat { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stat b { color: var(--text); font-weight: 600; }
+  .bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); margin: 10px 0 28px; }
+  .bar span { transition: width .3s ease; }
+  .bar .p { background: var(--pass); } .bar .f { background: var(--fail); } .bar .r { background: var(--run); }
+  .file { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .file > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 18px 1fr auto auto; gap: 12px; align-items: center; padding: 12px 16px; }
+  .file > summary::-webkit-details-marker { display: none; }
+  .file.running > summary { background: var(--run-soft); }
+  .file.failed > summary { background: var(--fail-soft); }
+  .name { font-weight: 600; }
+  .count, .time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--wait); justify-self: center; }
+  .passed > .dot, .passed .dot { background: var(--pass); }
+  .failed > .dot, .failed .dot { background: var(--fail); }
+  .running > .dot, .running .dot { background: var(--run); animation: pulse 1s ease-in-out infinite; }
+  .waiting .dot { background: transparent; border: 1.5px solid var(--wait); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  ul { list-style: none; margin: 0; padding: 0 16px 10px; border-top: 1px solid var(--line); }
+  li { display: grid; grid-template-columns: 18px 1fr auto; gap: 12px; align-items: start; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  li:last-child { border-bottom: 0; }
+  li .dot { margin-top: 5px; width: 8px; height: 8px; }
+  li.waiting { color: var(--muted); }
+  pre { grid-column: 2 / 4; margin: 4px 0 2px; padding: 10px 12px; background: var(--fail-soft); color: var(--text); border-radius: 6px;
+        font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+  .empty { color: var(--muted); padding: 10px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>HeadBlocks <small>end-to-end tests</small></h1>
+    <span class="live" id="live">connecting</span>
+  </header>
+  <div class="summary">
+    <span class="verdict" id="verdict">Waiting</span>
+    <span class="stat"><b id="passed">0</b> passed</span>
+    <span class="stat"><b id="failed">0</b> failed</span>
+    <span class="stat"><b id="total">0</b> tests</span>
+    <span class="stat" id="elapsed"></span>
+  </div>
+  <div class="bar"><span class="p" id="barP"></span><span class="r" id="barR"></span><span class="f" id="barF"></span></div>
+  <section id="files"></section>
+</main>
+<script>
+  let state = null;
+  const open = new Set();
+  const $ = id => document.getElementById(id);
+
+  function seconds(ms) {
+    if (ms == null) return '';
+    return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+  }
+
+  function clock(ms) {
+    const s = Math.floor(ms / 1000);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function escape(text) {
+    return String(text).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  }
+
+  function render() {
+    if (!state) return;
+    const tests = state.files.flatMap(file => file.tests);
+    const passed = tests.filter(t => t.status === 'passed').length;
+    const failed = tests.filter(t => t.status === 'failed').length;
+    const running = tests.filter(t => t.status === 'running').length;
+    const known = Math.max(tests.length, 1);
+    const done = state.finishedAt != null;
+    const anyFailed = failed > 0 || state.files.some(f => f.status === 'failed');
+
+    const verdict = $('verdict');
+    verdict.className = 'verdict ' + (done ? (anyFailed ? 'failed' : 'passed') : (anyFailed ? 'failed' : 'running'));
+    verdict.textContent = done ? (anyFailed ? 'Failed' : 'All passed') : (anyFailed ? 'Failing…' : 'Running…');
+    $('passed').textContent = passed;
+    $('failed').textContent = failed;
+    $('total').textContent = tests.length;
+    $('elapsed').textContent = clock((state.finishedAt ?? Date.now()) - state.startedAt);
+    $('barP').style.width = `${passed / known * 100}%`;
+    $('barR').style.width = `${running / known * 100}%`;
+    $('barF').style.width = `${failed / known * 100}%`;
+    document.title = `${done ? (anyFailed ? '✖' : '✔') : '…'} ${passed}/${tests.length} · HeadBlocks e2e`;
+
+    $('files').innerHTML = state.files.map(file => {
+      const ok = file.tests.filter(t => t.status === 'passed').length;
+      const time = file.status === 'running' && file.startedAt ? clock(Date.now() - file.startedAt) : seconds(file.duration);
+      const isOpen = open.has(file.id) || file.status === 'running' || file.status === 'failed';
+      const rows = file.tests.length === 0
+        ? `<li class="empty"><span></span><span>${file.status === 'waiting' ? 'Not started yet' : 'Starting the server…'}</span></li>`
+        : file.tests.map(test => {
+            const t = test.status === 'running' && test.startedAt ? clock(Date.now() - test.startedAt) : seconds(test.duration);
+            const error = test.error ? `<pre>${escape(test.error)}</pre>` : '';
+            return `<li class="${test.status}"><span class="dot"></span><span>${escape(test.name)}</span><span class="time">${t}</span>${error}</li>`;
+          }).join('');
+      return `<details class="file ${file.status}" data-id="${escape(file.id)}" ${isOpen ? 'open' : ''}>
+        <summary><span class="dot"></span><span class="name">${escape(file.name)}</span>
+        <span class="count">${ok}/${file.tests.length}</span><span class="time">${time}</span></summary>
+        <ul>${rows}</ul></details>`;
+    }).join('');
+
+    document.querySelectorAll('details.file').forEach(el => el.addEventListener('toggle', () => {
+      el.open ? open.add(el.dataset.id) : open.delete(el.dataset.id);
+    }));
+  }
+
+  function connect() {
+    const events = new EventSource('/events');
+    events.onopen = () => { $('live').textContent = 'live'; $('live').classList.add('on'); };
+    events.onmessage = message => { state = JSON.parse(message.data); render(); };
+    events.onerror = () => { $('live').textContent = 'disconnected'; $('live').classList.remove('on'); };
+  }
+
+  connect();
+  setInterval(() => { if (state && !state.finishedAt) render(); }, 500);
+</script>
+</body>
+</html>

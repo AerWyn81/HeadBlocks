@@ -7,7 +7,9 @@
   },
   "scripts": {
     "pretest": "node lib/build.mjs",
-    "test": "node --test --test-concurrency=1 --test-timeout=600000 \"tests/**/*.test.mjs\""
+    "test": "node --test --test-concurrency=1 --test-timeout=600000 \"tests/**/*.test.mjs\"",
+    "pretest:ui": "node lib/build.mjs",
+    "test:ui": "node --test --test-concurrency=1 --test-timeout=600000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./lib/dashboard.mjs --test-reporter-destination=stdout \"tests/**/*.test.mjs\""
   },
   "dependencies": {
     "mineflayer": "^4.39.0",

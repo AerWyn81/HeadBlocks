@@ -12,6 +12,8 @@ npm test
 
 `npm test` builds the plugin once (`gradlew paperJar`), then runs every `tests/**/*.test.mjs`. Each file starts its own fresh server in `.work/<scenario>` and stops it at the end.
 
+`npm run test:ui` runs the same campaign with a live dashboard at http://localhost:4370 (`E2E_DASHBOARD_PORT` to change it): every scenario and test, the one running with its timer, failures with their error. It keeps serving the final result until Ctrl+C.
+
 Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` after a build.
 
 ## Scenarios
