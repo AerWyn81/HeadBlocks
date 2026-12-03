@@ -94,7 +94,8 @@ public class HeadPlacementService {
                 && registry.getAreaEnforcementService().isLocationOutsideArea(hunt, location)) {
             cancel.run();
             player.sendMessage(registry.getLanguageService().message("Messages.AreaHeadOutside")
-                    .replace("%hunt%", hunt.getDisplayName()));
+                    .replace("%hunt%", hunt.getId())
+                    .replace("%displayName%", hunt.getDisplayName()));
             return false;
         }
 

@@ -98,7 +98,8 @@ public class ScheduleCommandHandler {
         ScheduledBehavior existing = findScheduledBehavior(hunt);
         if (existing == null) {
             sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SCHEDULE_NO_SCHEDULED)
-                    .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace("%displayName%", hunt.getDisplayName()));
             return;
         }
 
@@ -118,7 +119,8 @@ public class ScheduleCommandHandler {
         hunt.setBehaviors(behaviors);
         registry.getHuntConfigService().saveHunt(hunt);
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntScheduleCleared")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     // --- start / end (range mode) ---
@@ -155,7 +157,8 @@ public class ScheduleCommandHandler {
 
         replaceScheduledBehavior(hunt, new RangeScheduleMode(newStart, newEnd, existingSlots));
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntScheduleUpdated")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     private LocalDateTime parseDateTimeArgs(CommandSender sender, String[] args) {
@@ -203,6 +206,7 @@ public class ScheduleCommandHandler {
         replaceScheduledBehavior(hunt, newMode);
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntScheduleModeChanged")
                 .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName())
                 .replace("%mode%", modeName));
     }
 
@@ -243,7 +247,8 @@ public class ScheduleCommandHandler {
         ScheduleMode updated = addSlotToMode(mode, newSlot);
         replaceScheduledBehavior(hunt, updated);
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntScheduleSlotAdded")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     private ScheduleMode addSlotToMode(ScheduleMode mode, TimeSlot slot) {
@@ -284,7 +289,8 @@ public class ScheduleCommandHandler {
         ScheduledBehavior existing = findScheduledBehavior(hunt);
         if (existing == null) {
             sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SCHEDULE_NO_SCHEDULED)
-                    .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace("%displayName%", hunt.getDisplayName()));
             return;
         }
 
@@ -292,13 +298,15 @@ public class ScheduleCommandHandler {
         ScheduleMode updated = removeSlotFromMode(mode, index);
         if (updated == null) {
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntScheduleNoSlots")
-                    .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace("%displayName%", hunt.getDisplayName()));
             return;
         }
 
         replaceScheduledBehavior(hunt, updated);
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntScheduleSlotRemoved")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     private ScheduleMode removeSlotFromMode(ScheduleMode mode, int index) {
@@ -357,7 +365,8 @@ public class ScheduleCommandHandler {
 
         replaceScheduledBehavior(hunt, rsm);
         sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SCHEDULE_RECURRENCE_SET)
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     // --- startref (recurring) ---
@@ -381,7 +390,8 @@ public class ScheduleCommandHandler {
 
         replaceScheduledBehavior(hunt, rsm);
         sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SCHEDULE_RECURRENCE_SET)
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     // --- duration (recurring) ---
@@ -410,7 +420,8 @@ public class ScheduleCommandHandler {
 
         replaceScheduledBehavior(hunt, rsm);
         sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SCHEDULE_RECURRENCE_SET)
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     // --- activefrom / activeuntil (slots mode) ---
@@ -445,7 +456,8 @@ public class ScheduleCommandHandler {
 
         replaceScheduledBehavior(hunt, ssm);
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntScheduleUpdated")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     // --- info ---
@@ -454,7 +466,8 @@ public class ScheduleCommandHandler {
         ScheduledBehavior existing = findScheduledBehavior(hunt);
         if (existing == null) {
             sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SCHEDULE_NO_SCHEDULED)
-                    .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace("%displayName%", hunt.getDisplayName()));
             return;
         }
 
@@ -473,6 +486,7 @@ public class ScheduleCommandHandler {
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntScheduleInfo")
                 .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName())
                 .replace("%info%", info.toString()));
     }
 

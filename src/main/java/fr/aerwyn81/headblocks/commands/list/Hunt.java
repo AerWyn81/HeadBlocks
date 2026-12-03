@@ -133,7 +133,8 @@ public class Hunt implements Cmd {
         registry.getStorageService().incrementHuntVersion();
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntCreated")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
     }
 
     private String nextFreeHuntName() {
@@ -259,18 +260,21 @@ public class Hunt implements Cmd {
         if (keepHeads) {
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntDeleteKeepHeadsConfirm")
                     .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName())
                     .replace(HEAD_COUNT_PLACEHOLDER, String.valueOf(hunt.getHeadCount()))
                     .replace("%fallback%", resolvedFallback));
         } else {
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntDeleteConfirm")
                     .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName())
                     .replace(HEAD_COUNT_PLACEHOLDER, String.valueOf(hunt.getHeadCount())));
         }
     }
 
     private void handleDeleteWithHeads(CommandSender sender, HBHunt hunt, String huntId) {
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntDeleteInProgress")
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
 
         removeStartPlate(hunt);
         registry.getSpawnService().deleteHunt(huntId);
@@ -300,7 +304,8 @@ public class Hunt implements Cmd {
             registry.getStorageService().incrementHuntVersion();
 
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntDeleted")
-                    .replace(HUNT_PLACEHOLDER, huntId));
+                    .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
         });
     }
 
@@ -332,7 +337,8 @@ public class Hunt implements Cmd {
         registry.getStorageService().incrementHuntVersion();
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntDeleted")
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
     }
 
     private void removeStartPlate(HBHunt hunt) {
@@ -361,7 +367,8 @@ public class Hunt implements Cmd {
 
         if (hunt.isActive()) {
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntAlreadyActive")
-                    .replace(HUNT_PLACEHOLDER, huntId));
+                    .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
             return;
         }
 
@@ -379,7 +386,8 @@ public class Hunt implements Cmd {
         }
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntEnabled")
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
     }
 
     private void handleDisable(CommandSender sender, String[] args) {
@@ -399,7 +407,8 @@ public class Hunt implements Cmd {
 
         if (!hunt.isActive()) {
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntAlreadyInactive")
-                    .replace(HUNT_PLACEHOLDER, huntId));
+                    .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
             return;
         }
 
@@ -417,7 +426,8 @@ public class Hunt implements Cmd {
         }
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntDisabled")
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
     }
 
     private void handleList(CommandSender sender) {
@@ -456,7 +466,8 @@ public class Hunt implements Cmd {
         }
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntInfoHeader")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntInfoName")
                 .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntInfoState")
@@ -499,6 +510,7 @@ public class Hunt implements Cmd {
         if (args.length < 4) {
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntRenderingCurrent")
                     .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName())
                     .replace(RENDERING_PLACEHOLDER, hunt.getConfig().getRenderMode().name().toLowerCase()));
             return;
         }
@@ -511,12 +523,14 @@ public class Hunt implements Cmd {
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntRenderingInProgress")
                 .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName())
                 .replace(RENDERING_PLACEHOLDER, mode.name().toLowerCase()));
 
         registry.getVisualService().convertHunt(hunt, mode, report -> {
             registry.getStorageService().incrementHuntVersion();
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntRenderingDone")
                     .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName())
                     .replace(RENDERING_PLACEHOLDER, mode.name().toLowerCase())
                     .replace("%converted%", String.valueOf(report.converted()))
                     .replace("%unchanged%", String.valueOf(report.unchanged()))
@@ -550,7 +564,8 @@ public class Hunt implements Cmd {
 
         registry.getHuntService().setSelectedHunt(player.getUniqueId(), huntId);
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
     }
 
     private void handleActive(CommandSender sender) {
@@ -560,8 +575,10 @@ public class Hunt implements Cmd {
         }
 
         String huntId = registry.getHuntService().getSelectedHunt(player.getUniqueId());
+        HBHunt hunt = registry.getHuntService().getHuntById(huntId);
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntActiveSelection")
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt != null ? hunt.getDisplayName() : huntId));
     }
 
     private void handleSet(CommandSender sender, String[] args) {
@@ -598,7 +615,8 @@ public class Hunt implements Cmd {
         HBHunt targetHunt = registry.getHuntService().getHuntById(huntId);
         if (registry.getAreaEnforcementService().isLocationOutsideArea(targetHunt, headLocation.getLocation())) {
             sender.sendMessage(registry.getLanguageService().message("Messages.AreaHeadOutsideAssign")
-                    .replace(HUNT_PLACEHOLDER, huntId));
+                    .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
             return;
         }
 
@@ -612,7 +630,8 @@ public class Hunt implements Cmd {
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntHeadTransferred")
                 .replace("%head%", headLocation.getNameOrUuid())
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
     }
 
     private java.util.List<HeadLocation> radiusCandidates(CommandSender sender, String[] args) {
@@ -695,12 +714,14 @@ public class Hunt implements Cmd {
         if (outsideArea > 0) {
             sender.sendMessage(registry.getLanguageService().message("Messages.AreaAssignSkipped")
                     .replace(COUNT_PLACEHOLDER, String.valueOf(outsideArea))
-                    .replace(HUNT_PLACEHOLDER, huntId));
+                    .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
         }
 
         if (headsToAssign.isEmpty()) {
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntAssignAllAlreadyInHunt")
-                    .replace(HUNT_PLACEHOLDER, huntId));
+                    .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
             return;
         }
 
@@ -717,12 +738,14 @@ public class Hunt implements Cmd {
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntAssignSuccess")
                 .replace(COUNT_PLACEHOLDER, String.valueOf(count))
                 .replace("%skipped%", String.valueOf(skipped))
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
 
         if (sender instanceof Player player) {
             registry.getHuntService().setSelectedHunt(player.getUniqueId(), huntId);
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
-                    .replace(HUNT_PLACEHOLDER, huntId));
+                    .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
         }
     }
 
@@ -764,7 +787,8 @@ public class Hunt implements Cmd {
         HBHunt targetHunt = registry.getHuntService().getHuntById(huntId);
         if (registry.getAreaEnforcementService().isLocationOutsideArea(targetHunt, headLocation.getLocation())) {
             sender.sendMessage(registry.getLanguageService().message("Messages.AreaHeadOutsideAssign")
-                    .replace(HUNT_PLACEHOLDER, huntId));
+                    .replace(HUNT_PLACEHOLDER, huntId)
+                    .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
             return;
         }
 
@@ -778,7 +802,8 @@ public class Hunt implements Cmd {
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntHeadTransferred")
                 .replace("%head%", headLocation.getNameOrUuid())
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
     }
 
     // --- E7: Per-hunt commands ---
@@ -964,7 +989,8 @@ public class Hunt implements Cmd {
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntPlayerReset")
                 .replace("%player%", playerName)
-                .replace(HUNT_PLACEHOLDER, huntId));
+                .replace(HUNT_PLACEHOLDER, huntId)
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
     }
 
     private void handleSchedule(CommandSender sender, String[] args) {

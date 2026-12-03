@@ -40,6 +40,16 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class HBHuntCommandTest {
 
+    private static HBHunt huntMock() {
+        return mock(HBHunt.class, invocation -> {
+            if ("getDisplayName".equals(invocation.getMethod().getName())) {
+                Object id = ((HBHunt) invocation.getMock()).getId();
+                return id == null ? "" : id;
+            }
+            return RETURNS_DEFAULTS.answer(invocation);
+        });
+    }
+
     @Mock
     private ServiceRegistry registry;
 
@@ -213,7 +223,7 @@ class HBHuntCommandTest {
 
         @Test
         void noConfirmFlag_sendsConfirmMessage() {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.getHeadCount()).thenReturn(5);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
@@ -224,7 +234,7 @@ class HBHuntCommandTest {
 
         @Test
         void fallbackWithoutKeepHeads_sendsError() {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             huntCommand.perform(consoleSender, new String[]{"hunt", "delete", "myhunt", "--fallback", "other"});
@@ -243,7 +253,7 @@ class HBHuntCommandTest {
             TimedBehavior timed = mock(TimedBehavior.class);
             when(timed.startPlateLocation()).thenReturn(plate);
 
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.getBehaviors()).thenReturn(java.util.List.<Behavior>of(timed));
             when(hunt.getHeadUUIDs()).thenReturn(java.util.Set.of());
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
@@ -260,7 +270,7 @@ class HBHuntCommandTest {
 
         @Test
         void keepHeadsConfirm_withFallbackNotFound_sendsError() {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(huntService.getHuntById("nonexistent")).thenReturn(null);
 
@@ -292,7 +302,7 @@ class HBHuntCommandTest {
 
         @Test
         void enableAlreadyActive_sendsError() {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.isActive()).thenReturn(true);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
@@ -303,7 +313,7 @@ class HBHuntCommandTest {
 
         @Test
         void enableSuccess() throws InternalException {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.isActive()).thenReturn(false);
             when(hunt.getState()).thenReturn(HuntState.INACTIVE);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
@@ -327,7 +337,7 @@ class HBHuntCommandTest {
 
         @Test
         void disableAlreadyInactive_sendsError() {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.isActive()).thenReturn(false);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
@@ -338,7 +348,7 @@ class HBHuntCommandTest {
 
         @Test
         void disableSuccess() throws InternalException {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.isActive()).thenReturn(true);
             when(hunt.getState()).thenReturn(HuntState.ACTIVE);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
@@ -369,7 +379,7 @@ class HBHuntCommandTest {
 
         @Test
         void nonEmptyList_sendsEntries() {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.getId()).thenReturn("myhunt");
             when(hunt.getDisplayName()).thenReturn("My Hunt");
             when(hunt.getState()).thenReturn(HuntState.ACTIVE);
@@ -475,7 +485,7 @@ class HBHuntCommandTest {
 
         @Test
         void success_sendsInfo() throws InternalException {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.getId()).thenReturn("myhunt");
             when(hunt.getDisplayName()).thenReturn("My Hunt");
             when(hunt.getState()).thenReturn(HuntState.ACTIVE);
@@ -529,7 +539,7 @@ class HBHuntCommandTest {
         void success_setsSelection() {
             UUID playerUuid = UUID.randomUUID();
             when(playerSender.getUniqueId()).thenReturn(playerUuid);
-            var huntMock = mock(HBHunt.class);
+            var huntMock = huntMock();
             when(huntService.getHuntById("myhunt")).thenReturn(huntMock);
 
             huntCommand.perform(playerSender, new String[]{"hunt", "select", "myhunt"});
@@ -608,6 +618,9 @@ class HBHuntCommandTest {
             when(hl.getNameOrUuid()).thenReturn("head1");
             when(headService.getHeadByUUID(headUuid)).thenReturn(hl);
             when(huntService.huntExists("myhunt")).thenReturn(true);
+            HBHunt target = huntMock();
+            when(target.getId()).thenReturn("myhunt");
+            when(huntService.getHuntById("myhunt")).thenReturn(target);
 
             huntCommand.perform(consoleSender, new String[]{"hunt", "transfer", headUuid.toString(), "myhunt"});
 
@@ -637,7 +650,7 @@ class HBHuntCommandTest {
 
         @Test
         void consoleWithoutPlayerName_refused() {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             huntCommand.perform(consoleSender, new String[]{"hunt", "progress", "myhunt"});
@@ -647,7 +660,7 @@ class HBHuntCommandTest {
 
         @Test
         void success_withPlayerName() throws InternalException {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.getId()).thenReturn("myhunt");
             when(hunt.getDisplayName()).thenReturn("My Hunt");
             when(hunt.getTargetCount()).thenReturn(5);
@@ -696,7 +709,7 @@ class HBHuntCommandTest {
 
         @Test
         void emptyTop_sendsMessage() throws InternalException {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getTopPlayersForHunt("myhunt")).thenReturn(new LinkedHashMap<>());
 
@@ -707,7 +720,7 @@ class HBHuntCommandTest {
 
         @Test
         void success_showsEntries() throws InternalException {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(hunt.getId()).thenReturn("myhunt");
             when(hunt.getDisplayName()).thenReturn("My Hunt");
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
@@ -750,7 +763,7 @@ class HBHuntCommandTest {
 
         @Test
         void playerNotFound_sendsError() throws InternalException {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getPlayerByName("Nobody")).thenReturn(null);
 
@@ -761,7 +774,7 @@ class HBHuntCommandTest {
 
         @Test
         void success_resetsPlayer() throws InternalException {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             UUID playerUuid = UUID.randomUUID();

@@ -14,7 +14,7 @@ async function claim(ground, expected) {
 }
 
 test('heads are placed in the selected hunt', async () => {
-    assert.match(await server.console('hb hunt create second'), /Hunt second has been created/);
+    assert.match(await server.console('hb hunt create second'), /Hunt second \(second\) has been created/);
 
     const spots = admin.groundSpots(4);
     defaultSpots = spots.slice(0, 2);
@@ -42,7 +42,7 @@ test('a disabled hunt cannot be played until it is enabled again', async () => {
 });
 
 test('resetting a hunt leaves the other hunts untouched', async () => {
-    assert.match(await server.console(`hb hunt reset second ${player.username}`), /progress in hunt second has been reset/);
+    assert.match(await server.console(`hb hunt reset second ${player.username}`), /progress in hunt second \(second\) has been reset/);
 
     await claim(secondSpots[0], /You found a new head! \(1\/2\)/);
     await claim(defaultSpots[0], /already clicked on this head/);

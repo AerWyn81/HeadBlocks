@@ -74,13 +74,13 @@ test('a trapped head breaks without counting and moves elsewhere', async () => {
 });
 
 test('/hb spawn clear, add and reroll manage the heads', async () => {
-    assert.match(await server.console('hb spawn race clear'), /Spawned heads of hunt race were removed/i);
+    assert.match(await server.console('hb spawn race clear'), /Spawned heads of hunt Race \(race\) were removed/);
     await waitForHeads(raceSpots, 0);
 
-    assert.match(await server.console('hb spawn race add 1'), /1\/1 head\(s\) added to hunt race/i);
+    assert.match(await server.console('hb spawn race add 1'), /1\/1 head\(s\) added to hunt Race \(race\)/);
     await waitForHeads(raceSpots, 1);
 
-    assert.match(await server.console('hb spawn race reroll'), /Heads of hunt race were drawn again/i);
+    assert.match(await server.console('hb spawn race reroll'), /Heads of hunt Race \(race\) were drawn again/);
     await waitForHeads(raceSpots, 2);
 });
 

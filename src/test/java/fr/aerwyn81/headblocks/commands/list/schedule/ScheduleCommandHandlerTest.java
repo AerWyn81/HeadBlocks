@@ -28,6 +28,16 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ScheduleCommandHandlerTest {
 
+    private static HBHunt huntMock() {
+        return mock(HBHunt.class, invocation -> {
+            if ("getDisplayName".equals(invocation.getMethod().getName())) {
+                Object id = ((HBHunt) invocation.getMock()).getId();
+                return id == null ? "" : id;
+            }
+            return RETURNS_DEFAULTS.answer(invocation);
+        });
+    }
+
     @Mock
     private ServiceRegistry registry;
 
@@ -79,7 +89,7 @@ class ScheduleCommandHandlerTest {
 
         @Test
         void unknownAction_sendsUsage() {
-            HBHunt hunt = mock(HBHunt.class);
+            HBHunt hunt = huntMock();
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             handler.handle(sender, new String[]{"hunt", "schedule", "myhunt", "banana"});
@@ -1017,7 +1027,7 @@ class ScheduleCommandHandlerTest {
     // ==================== HELPERS ====================
 
     private HBHunt mockHuntWithBehaviors(Behavior... behaviors) {
-        HBHunt hunt = mock(HBHunt.class);
+        HBHunt hunt = huntMock();
         lenient().when(hunt.getId()).thenReturn("myhunt");
         lenient().when(hunt.getBehaviors()).thenReturn(new ArrayList<>(List.of(behaviors)));
         return hunt;

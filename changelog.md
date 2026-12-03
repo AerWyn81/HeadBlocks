@@ -27,6 +27,7 @@
 - Progress, timed runs, areas, the previous hunt requirement and the per-hunt placeholders use the number of heads to find of a hunt, which is the goal for a spawn hunt.
 - Heads that appeared are protected from the per-head commands (`rename`, `move`, hunt transfer, per-head rewards). Breaking one as an admin makes it appear elsewhere.
 - `/hb list` shows the number of heads in its title (new `Chat.ListTitle` message).
+- The messages of `/hb hunt`, `/hb spawn` and `/hb hunt schedule` show the name of the hunt followed by its id, with the new `%displayName%` placeholder next to `%hunt%` (the id). Customized language files keep working and can add `%displayName%` where they want it.
 
 ### 🐛 Bug Fixes
 

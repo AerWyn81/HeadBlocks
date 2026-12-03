@@ -54,7 +54,8 @@ public class Spawn implements Cmd {
         var behavior = behaviorOf(hunt);
         if (behavior == null) {
             sender.sendMessage(registry.getLanguageService().message("Messages.SpawnWrongBehavior")
-                    .replace("%hunt%", hunt.getId()));
+                    .replace("%hunt%", hunt.getId())
+                    .replace("%displayName%", hunt.getDisplayName()));
             return;
         }
 
@@ -64,7 +65,8 @@ public class Spawn implements Cmd {
                     handlePoint(sender, hunt, behavior, args);
                 } else {
                     sender.sendMessage(registry.getLanguageService().message("Messages.SpawnPointsOnly")
-                            .replace("%hunt%", hunt.getId()));
+                            .replace("%hunt%", hunt.getId())
+                            .replace("%displayName%", hunt.getDisplayName()));
                 }
             }
             case "config" -> openConfig(sender, hunt, behavior);
@@ -74,12 +76,14 @@ public class Spawn implements Cmd {
                 boolean reset = args.length > 3 && args[3].equalsIgnoreCase("reset");
                 registry.getSpawnService().reroll(hunt, reset);
                 sender.sendMessage(registry.getLanguageService().message("Messages.SpawnRerolled")
-                        .replace("%hunt%", hunt.getId()));
+                        .replace("%hunt%", hunt.getId())
+                        .replace("%displayName%", hunt.getDisplayName()));
             }
             case "clear" -> {
                 registry.getSpawnService().clear(hunt);
                 sender.sendMessage(registry.getLanguageService().message("Messages.SpawnCleared")
-                        .replace("%hunt%", hunt.getId()));
+                        .replace("%hunt%", hunt.getId())
+                        .replace("%displayName%", hunt.getDisplayName()));
             }
             default -> sender.sendMessage(registry.getLanguageService().message("Messages.SpawnUsage"));
         }
@@ -100,19 +104,22 @@ public class Spawn implements Cmd {
         sender.sendMessage(registry.getLanguageService().message("Messages.SpawnHeadsAdded")
                 .replace("%count%", String.valueOf(spawned))
                 .replace("%requested%", String.valueOf(count))
-                .replace("%hunt%", hunt.getId()));
+                .replace("%hunt%", hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     private void listHeads(CommandSender sender, HBHunt hunt) {
         var heads = registry.getSpawnService().getActiveHeads(hunt.getId());
         if (heads.isEmpty()) {
             sender.sendMessage(registry.getLanguageService().message("Messages.SpawnActiveEmpty")
-                    .replace("%hunt%", hunt.getId()));
+                    .replace("%hunt%", hunt.getId())
+                    .replace("%displayName%", hunt.getDisplayName()));
             return;
         }
 
         sender.sendMessage(registry.getLanguageService().message("Messages.SpawnActiveHeader")
                 .replace("%hunt%", hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName())
                 .replace("%count%", String.valueOf(heads.size())));
 
         for (var head : heads) {
@@ -165,7 +172,8 @@ public class Spawn implements Cmd {
         registry.getSpawnService().reconfigure(hunt);
 
         player.sendMessage(registry.getLanguageService().message("Messages.SpawnConfigSaved")
-                .replace("%hunt%", hunt.getId()));
+                .replace("%hunt%", hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
         if (draft.placement == SpawnBehavior.Placement.AREA && SpawnBehavior.areaOf(hunt) == null) {
             player.sendMessage(registry.getLanguageService().message("Messages.SpawnNeedsArea"));
         }
@@ -201,7 +209,8 @@ public class Spawn implements Cmd {
 
         if (registry.getAreaEnforcementService().isLocationOutsideArea(hunt, target)) {
             player.sendMessage(registry.getLanguageService().message("Messages.AreaHeadOutside")
-                    .replace("%hunt%", hunt.getDisplayName()));
+                    .replace("%hunt%", hunt.getId())
+                    .replace("%displayName%", hunt.getDisplayName()));
             return;
         }
 
@@ -211,7 +220,8 @@ public class Spawn implements Cmd {
 
         player.sendMessage(registry.getLanguageService().message("Messages.SpawnPointAdded")
                 .replace("%index%", String.valueOf(points.size()))
-                .replace("%hunt%", hunt.getId()));
+                .replace("%hunt%", hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     private void removePoint(CommandSender sender, HBHunt hunt, SpawnBehavior behavior, String[] args) {
@@ -240,12 +250,14 @@ public class Spawn implements Cmd {
 
         sender.sendMessage(registry.getLanguageService().message("Messages.SpawnPointRemoved")
                 .replace("%index%", String.valueOf(index + 1))
-                .replace("%hunt%", hunt.getId()));
+                .replace("%hunt%", hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
     }
 
     private void listPoints(CommandSender sender, HBHunt hunt, SpawnBehavior behavior) {
         sender.sendMessage(registry.getLanguageService().message("Messages.SpawnPointListHeader")
                 .replace("%hunt%", hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName())
                 .replace("%count%", String.valueOf(behavior.points().size())));
 
         var points = behavior.points();
