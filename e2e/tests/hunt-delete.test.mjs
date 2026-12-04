@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {scenario} from '../lib/scenario.mjs';
 
 const {server, admin, player, restart} = scenario('hunt-delete', {players: ['player']});
@@ -69,6 +71,20 @@ test('the deleted hunts stay deleted after a restart', async () => {
     assert.equal(admin.blockAbove(dropped[0]).name, 'air');
     await admin.command('hb list default', /HeadBlocks \(2\)/);
     await claim(kept[1], /already clicked on this head/);
+});
+
+test('an admin is told when the reload drops their selected hunt', async () => {
+    assert.match(await server.console('hb hunt create gone'), /has been created/);
+    await admin.command('hb hunt select gone', /Active hunt set to gone/);
+    fs.rmSync(path.join(server.pluginDir, 'hunts', 'gone.yml'));
+
+    const chat = admin.mark();
+    await admin.command('hb reload', /successfully reloaded/);
+    await admin.waitForMessage(/Your active hunt gone no longer exists after the reload/, {since: chat});
+
+    const spot = admin.groundSpots(5)[4];
+    await admin.placeHeads([spot]);
+    await admin.command('hb list default', /HeadBlocks \(3\)/);
 });
 
 test('no HeadBlocks error in the console', () => {
