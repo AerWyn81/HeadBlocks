@@ -1,11 +1,18 @@
 # HeadBlocks
 
-[![Issue Github](https://img.shields.io/github/issues-raw/AerWyn81/HeadBlocks?color=%2370d121&style=for-the-badge)](https://github.com/AerWyn81/HeadBlocks/issues)
-[![Discord](https://img.shields.io/discord/912462773995335701?label=DISCORD&logo=discord&logoColor=%238bc1f7&style=for-the-badge)](https://discord.gg/f3d848XsQt)
 [![Spigot Download](https://img.shields.io/spiget/downloads/97630?logo=data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAAAXNSR0IB2cksfwAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAGASURBVDhPYxg0gB2I2Xx8fDRERUV5jI2N%2BSHCCMAIpZEBk6%2Bv73x2dnYNQUFB1Y8fP15kZWVdsHTp0oVQeTBghtLI4H9kZOSmGzdunGNkZLQ%2Ff%2F68w8GDB89C5eCACUqjgMbGxn9AG6O4ubkN9PX1vaHCKADs1MIQC84%2F7P%2BEf3L%2FfQnii%2F5ilDjzXPgYUKMMLxfrET7Bjy6TJ%2B%2F4CZKDAZBTGf2MP603kP7cyvzjT5Qcy9tEWaHvifysX%2BSkuV4x64s8kHv2UYKBk1%2Fq9MOHD39BtEE0skiJC7k%2BfM9pzsn2X%2FzuW27JD1%2F%2Bi3Ky%2FGR%2B%2B42d4eEHPoZ773nsuLi4Ynh4eOY%2Ff%2F4cbDPYqW5ubipfvnyZxMzMJPLv3%2F8D379%2F%2FcXBxmHJzMoKioanv3%2F%2F1gY6WxkYug%2Ffvn1rfPr06bfw6Kivr2c6cOAAEzAE%2F0CFwHKurq5cQEMvMjExyf7792%2Ff%2F%2F%2F%2Fo0%2BcOPEOrIIQsLe3V7C2tpYDMrHGAj0AAwMAnm2Bn%2B%2FKtQMAAAAASUVORK5CYII%3D&style=for-the-badge)](https://www.spigotmc.org/resources/headblocks-updated-1-20-easter-eggs-multi-server-support-fully-translatable-free.97630/)
+[![Modrinth Downloads](https://img.shields.io/modrinth/dt/headblocks?logo=modrinth&label=modrinth&style=for-the-badge)](https://modrinth.com/plugin/headblocks)
 [![bStats Players](https://img.shields.io/bstats/players/15495?style=for-the-badge)](https://bstats.org/plugin/bukkit/HeadBlocks/15495)
 [![bStats Servers](https://img.shields.io/bstats/servers/15495?style=for-the-badge)](https://bstats.org/plugin/bukkit/HeadBlocks/15495)
+
+[![Discord](https://img.shields.io/discord/912462773995335701?label=DISCORD&logo=discord&logoColor=%238bc1f7&style=for-the-badge)](https://discord.gg/f3d848XsQt)
+[![Issue Github](https://img.shields.io/github/issues-raw/AerWyn81/HeadBlocks?color=%2370d121&style=for-the-badge)](https://github.com/AerWyn81/HeadBlocks/issues)
 [![Translations](https://img.shields.io/badge/Translations-2E3340.svg?style=for-the-badge&logo=Crowdin&logoColor=white)](https://crowdin.com/project/headblocks)
+
+[![Quality Gate](https://img.shields.io/sonar/quality_gate/AerWyn81_HeadBlocks?server=https%3A%2F%2Fsonarcloud.io&branch=master&logo=sonar&style=for-the-badge)](https://sonarcloud.io/summary/new_code?id=AerWyn81_HeadBlocks&branch=master)
+[![Reliability](https://img.shields.io/badge/reliability-A-brightgreen?logo=sonar&style=for-the-badge)](https://sonarcloud.io/summary/new_code?id=AerWyn81_HeadBlocks&branch=master)
+[![Security](https://img.shields.io/badge/security-A-brightgreen?logo=sonar&style=for-the-badge)](https://sonarcloud.io/summary/new_code?id=AerWyn81_HeadBlocks&branch=master)
+[![Maintainability](https://img.shields.io/badge/maintainability-A-brightgreen?logo=sonar&style=for-the-badge)](https://sonarcloud.io/summary/new_code?id=AerWyn81_HeadBlocks&branch=master)
 
 ___
 
