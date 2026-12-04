@@ -12,10 +12,18 @@ const PORT = Number(process.env.E2E_DASHBOARD_PORT ?? 4370);
 const state = {startedAt: Date.now(), finishedAt: null, files: []};
 const clients = new Set();
 
+function namePattern(name) {
+    if (!name.includes('${')) {
+        return undefined;
+    }
+    const parts = name.split(/\$\{[^}]*\}/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    return new RegExp(`^${parts.join('.+')}$`);
+}
+
 for (const name of fs.readdirSync(TESTS_DIR).filter(name => name.endsWith('.test.mjs')).sort()) {
     const source = fs.readFileSync(path.join(TESTS_DIR, name), 'utf8');
     const tests = [...source.matchAll(/^test\((['"`])(.+?)\1/gm)]
-        .map(match => ({name: match[2], status: 'waiting', startedAt: null, duration: null, error: null}));
+        .map(match => ({name: match[2], pattern: namePattern(match[2]), status: 'waiting', startedAt: null, duration: null, error: null}));
     state.files.push({id: path.join(TESTS_DIR, name), name: name.replace('.test.mjs', ''), status: 'waiting', startedAt: null, duration: null, tests});
 }
 
@@ -29,8 +37,12 @@ function fileOf(absolutePath) {
 }
 
 function testOf(file, name) {
-    let test = file.tests.find(entry => entry.name === name);
-    if (!test) {
+    let test = file.tests.find(entry => entry.name === name)
+        ?? file.tests.find(entry => entry.pattern?.test(name));
+    if (test) {
+        test.name = name;
+        test.pattern = undefined;
+    } else {
         test = {name, status: 'waiting', startedAt: null, duration: null, error: null};
         file.tests.push(test);
     }
