@@ -33,6 +33,12 @@ Run a single file with `E2E_SKIP_BUILD=1 node --test tests/head-claim.test.mjs` 
 | `hunt-delete.test.mjs`            | Default hunt protected, `--keepHeads` moving heads and progress to the default hunt, heads removed from the world otherwise, after a restart too |
 | `spawn-first-wins.test.mjs`       | Trapped head breaking without counting and moving, `/hb spawn clear`, `add` and `reroll`, first player to the goal winning and closing the hunt |
 | `spawn-hunt.test.mjs`             | Spawning heads on points: active heads, a found head moving elsewhere, same heads after a reload and a restart, goal reached |
+| `spawn-area.test.mjs`             | Spawning heads in the area of the hunt: heads drawn on its surface only, a found head drawn again inside, points in `/hb hunt top` and `/hb progress`, after a restart |
+| `tiered-rewards.test.mjs`         | Tiered rewards of a hunt file: nothing before the level, each level given once, only the next one after a restart, given again after `/hb reset` |
+| `head-move.test.mjs`              | `/hb move` selecting the head looked at, refused onto another head, moved with `--confirm`, found at its new spot, after a restart |
+| `progress-top.test.mjs`           | `/hb progress` and `/hb top` for two players, following new finds, a `/hb reset` and a restart |
+| `upgrade-from-3.5.test.mjs`       | Heads and progress made with the released 3.5.2, SQLite backup and migration on the first start of the build, progress kept per hunt, old and new heads found, after a restart |
+| `folia.test.mjs`                  | The same build on Folia: head found with its reward, `/hb reload` from the console with holograms shown, spawn hunt, progress and spawned heads after a restart, clean shutdown |
 
 Each scenario also checks that the console has no HeadBlocks error.
 
@@ -41,6 +47,8 @@ Each scenario also checks that the console has no HeadBlocks error.
 | `MC_VERSION`     | `26.1.2` | Paper version of the server                                    |
 | `BOT_VERSION`    | `26.1`   | Protocol version of the bot, the latest mineflayer supports    |
 | `PAPER_JAR`      |          | Use this server jar instead of the run-paper cache or download |
+| `FOLIA_JAR`      |          | Same for the Folia scenario                                    |
+| `E2E_PREVIOUS_VERSION` | `3.5.2` | Released version the upgrade scenario starts from, downloaded once into `.cache/` |
 | `E2E_SKIP_BUILD` |          | Reuse the jar already in `build/`                              |
 | `E2E_VERBOSE`    |          | `1` prints the server console and the chat, `raw` adds JSON    |
 

@@ -28,7 +28,7 @@ export function buildPlugin() {
     }
 }
 
-function pluginJar() {
+export function pluginJar() {
     const dir = path.join(ROOT_DIR, 'build');
     const jars = fs.readdirSync(dir)
         .filter(name => /^HeadBlocks-.*\.jar$/.test(name) && !name.includes('-spigot'))
@@ -40,12 +40,15 @@ function pluginJar() {
     return jars[0];
 }
 
-async function paperJar() {
-    if (process.env.PAPER_JAR) {
+async function serverJar(platform) {
+    if (platform === 'paper' && process.env.PAPER_JAR) {
         return process.env.PAPER_JAR;
     }
+    if (platform === 'folia' && process.env.FOLIA_JAR) {
+        return process.env.FOLIA_JAR;
+    }
 
-    const runPaperCache = path.join(os.homedir(), '.gradle', 'caches', 'run-task-jars', 'paper', 'jars', MC_VERSION);
+    const runPaperCache = path.join(os.homedir(), '.gradle', 'caches', 'run-task-jars', platform, 'jars', MC_VERSION);
     if (fs.existsSync(runPaperCache)) {
         const builds = fs.readdirSync(runPaperCache)
             .filter(name => /^\d+\.jar$/.test(name))
@@ -57,9 +60,9 @@ async function paperJar() {
 
     fs.mkdirSync(CACHE_DIR, {recursive: true});
     const headers = {'User-Agent': 'headblocks-e2e'};
-    const response = await fetch(`https://fill.papermc.io/v3/projects/paper/versions/${MC_VERSION}/builds/latest`, {headers});
+    const response = await fetch(`https://fill.papermc.io/v3/projects/${platform}/versions/${MC_VERSION}/builds/latest`, {headers});
     if (!response.ok) {
-        throw new Error(`No Paper build for ${MC_VERSION}: HTTP ${response.status}`);
+        throw new Error(`No ${platform} build for ${MC_VERSION}: HTTP ${response.status}`);
     }
 
     const build = await response.json();
@@ -72,10 +75,26 @@ async function paperJar() {
     return target;
 }
 
+export async function releasedPluginJar(version) {
+    fs.mkdirSync(CACHE_DIR, {recursive: true});
+    const target = path.join(CACHE_DIR, `HeadBlocks-${version}.jar`);
+    if (!fs.existsSync(target)) {
+        const url = `https://github.com/AerWyn81/HeadBlocks/releases/download/${version}/HeadBlocks-${version}.jar`;
+        const response = await fetch(url, {headers: {'User-Agent': 'headblocks-e2e'}});
+        if (!response.ok) {
+            throw new Error(`No HeadBlocks ${version} release jar: HTTP ${response.status}`);
+        }
+        fs.writeFileSync(target, Buffer.from(await response.arrayBuffer()));
+    }
+    return target;
+}
+
 export class TestServer extends EventEmitter {
-    constructor(name = MC_VERSION) {
+    constructor(name = MC_VERSION, {platform = 'paper', plugin} = {}) {
         super();
         this.dir = path.join(E2E_DIR, '.work', name);
+        this.platform = platform;
+        this.plugin = plugin;
         this.logs = [];
     }
 
@@ -87,8 +106,8 @@ export class TestServer extends EventEmitter {
         fs.rmSync(this.dir, {recursive: true, force: true});
         fs.mkdirSync(path.join(this.dir, 'plugins'), {recursive: true});
 
-        this.jar = await paperJar();
-        fs.copyFileSync(pluginJar(), path.join(this.dir, 'plugins', 'HeadBlocks.jar'));
+        this.jar = await serverJar(this.platform);
+        this.installPlugin(this.plugin ? await this.plugin() : pluginJar());
         fs.writeFileSync(path.join(this.dir, 'eula.txt'), 'eula=true\n');
         fs.writeFileSync(path.join(this.dir, 'server.properties'), [
             `server-port=${SERVER_PORT}`,
@@ -108,6 +127,10 @@ export class TestServer extends EventEmitter {
             'max-players=4',
             'level-seed=headblocks',
         ].join('\n') + '\n');
+    }
+
+    installPlugin(jar = pluginJar()) {
+        fs.copyFileSync(jar, path.join(this.dir, 'plugins', 'HeadBlocks.jar'));
     }
 
     async start() {

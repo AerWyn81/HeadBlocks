@@ -2,8 +2,8 @@ import {after, before} from 'node:test';
 import {TestServer} from './server.mjs';
 import {TestBot} from './bot.mjs';
 
-export function scenario(name, {players = []} = {}) {
-    const server = new TestServer(name);
+export function scenario(name, {players = [], platform, plugin} = {}) {
+    const server = new TestServer(name, {platform, plugin});
     const admin = new TestBot(server, 'HBAdmin');
     const bots = Object.fromEntries(players.map(player => [player, new TestBot(server, player)]));
 
@@ -25,13 +25,17 @@ export function scenario(name, {players = []} = {}) {
         await server.stop();
     });
 
-    async function restart() {
+    async function restart({plugin} = {}) {
         const online = [admin, ...Object.values(bots)];
         for (const bot of online) {
             bot.quit();
             await bot.disconnected();
         }
-        await server.restart();
+        await server.stop();
+        if (plugin) {
+            server.installPlugin(plugin);
+        }
+        await server.start();
         for (const bot of online) {
             await bot.join();
             if (bot !== admin) {
