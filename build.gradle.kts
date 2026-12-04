@@ -45,6 +45,7 @@ val coverageExclusions = listOf(
 
     // Plugin main class & Bukkit infrastructure
     "**/HeadBlocks.java",
+    "**/ServiceRegistry.java",
     "**/utils/scheduler/BukkitSchedulerAdapter.java",
     "**/utils/bukkit/HeadBlocksPluginProvider.java",
     "**/utils/bukkit/BukkitCommandDispatcher.java",
