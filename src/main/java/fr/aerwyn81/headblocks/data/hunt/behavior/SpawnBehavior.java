@@ -13,6 +13,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
 public class SpawnBehavior implements Behavior {
@@ -153,7 +154,7 @@ public class SpawnBehavior implements Behavior {
             return null;
         }
 
-        int roll = new Random().nextInt(total);
+        int roll = ThreadLocalRandom.current().nextInt(total);
         for (SpawnTemplate template : templates.values()) {
             roll -= template.weight();
             if (roll < 0) {

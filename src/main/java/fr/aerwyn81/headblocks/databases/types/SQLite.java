@@ -9,6 +9,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 public class SQLite extends AbstractDatabase {
+    private static final String COUNT_COLUMN = "count";
 
     private final String pathToDatabase;
 
@@ -100,7 +101,7 @@ public class SQLite extends AbstractDatabase {
             try (var rs = ps.executeQuery()) {
                 int colCount = 0;
                 if (rs.next()) {
-                    colCount = rs.getInt("count");
+                    colCount = rs.getInt(COUNT_COLUMN);
                 }
 
                 if (colCount == 3) {
@@ -130,7 +131,7 @@ public class SQLite extends AbstractDatabase {
             boolean exists;
             try (var ps = conn.prepareStatement(Requests.hasColumnHeadSpawnSQLite());
                  var rs = ps.executeQuery()) {
-                exists = rs.next() && rs.getInt("count") > 0;
+                exists = rs.next() && rs.getInt(COUNT_COLUMN) > 0;
             }
 
             if (exists) {
@@ -151,7 +152,7 @@ public class SQLite extends AbstractDatabase {
             boolean exists;
             try (var ps = conn.prepareStatement(Requests.hasColumnHeadPointsSQLite());
                  var rs = ps.executeQuery()) {
-                exists = rs.next() && rs.getInt("count") > 0;
+                exists = rs.next() && rs.getInt(COUNT_COLUMN) > 0;
             }
 
             if (exists) {

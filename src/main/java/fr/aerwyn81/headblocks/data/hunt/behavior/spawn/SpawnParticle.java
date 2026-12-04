@@ -12,7 +12,7 @@ public record SpawnParticle(String name, int amount, List<String> colors) {
         colors = List.copyOf(colors);
     }
 
-    public ArrayList<String> colorList() {
+    public List<String> colorList() {
         return new ArrayList<>(colors);
     }
 

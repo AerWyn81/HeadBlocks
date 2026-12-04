@@ -31,7 +31,6 @@ class TieredRewardTest {
         TieredReward a = new TieredReward(1, msgs, cmds, bcast, 0, false);
         TieredReward b = new TieredReward(1, msgs, cmds, bcast, 0, false);
 
-        assertThat(a).isEqualTo(b);
-        assertThat(a).hasSameHashCodeAs(b);
+        assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
     }
 }

@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 
 
 public class TimedBehavior implements Behavior {
+    private static final String START_PLATE_WORLD = "startPlate.world";
 
     private final ServiceRegistry registry;
     private final Location startPlateLocation;
@@ -134,7 +135,7 @@ public class TimedBehavior implements Behavior {
         section.set("resetOnExpire", resetOnExpire);
 
         if (startPlateLocation != null && startPlateLocation.getWorld() != null) {
-            section.set("startPlate.world", startPlateLocation.getWorld().getName());
+            section.set(START_PLATE_WORLD, startPlateLocation.getWorld().getName());
             section.set("startPlate.x", startPlateLocation.getBlockX());
             section.set("startPlate.y", startPlateLocation.getBlockY());
             section.set("startPlate.z", startPlateLocation.getBlockZ());
@@ -148,8 +149,8 @@ public class TimedBehavior implements Behavior {
         boolean resetOnExpire = false;
 
         if (section != null) {
-            if (section.contains("startPlate.world")) {
-                String worldName = section.getString("startPlate.world", "");
+            if (section.contains(START_PLATE_WORLD)) {
+                String worldName = section.getString(START_PLATE_WORLD, "");
                 double x = section.getDouble("startPlate.x");
                 double y = section.getDouble("startPlate.y");
                 double z = section.getDouble("startPlate.z");

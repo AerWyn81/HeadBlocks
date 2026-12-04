@@ -938,8 +938,7 @@ class HBHuntConfigServiceTest {
         huntConfigService.generateDefaultFromConfig();
 
         assertThat(defaultFile).exists();
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(defaultFile);
-        return yaml;
+        return YamlConfiguration.loadConfiguration(defaultFile);
     }
 
     @Test

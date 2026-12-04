@@ -72,7 +72,7 @@ class OraxenFurnitureRenderer extends DisplayRenderer {
         display.setItemStack(items.apply(content));
         display.setItemDisplayTransform(properties.getDisplayTransform());
         if (properties.hasSpecifiedViewRange()) {
-            display.setViewRange(properties.getViewRange());
+            display.setViewRange((float) properties.getViewRange());
         }
         if (properties.hasTrackingRotation()) {
             display.setBillboard(properties.getTrackingRotation());

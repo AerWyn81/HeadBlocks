@@ -127,7 +127,7 @@ class HeadProviderHookTest {
     void headDBHook_loadTextures_isNoOpWhenNotInitialized() {
         HeadDBHook hook = new HeadDBHook(pluginProvider, scheduler);
 
-        assertThatNoException().isThrownBy(() -> hook.loadTextures());
+        assertThatNoException().isThrownBy(hook::loadTextures);
     }
 
     @Test
@@ -141,7 +141,7 @@ class HeadProviderHookTest {
     void headDB7Hook_loadTextures_isNoOpWhenNotInitialized() {
         HeadDB7Hook hook = new HeadDB7Hook(pluginProvider, scheduler);
 
-        hook.loadTextures();
+        assertThatNoException().isThrownBy(hook::loadTextures);
     }
 
     @Test
@@ -159,6 +159,6 @@ class HeadProviderHookTest {
     void headDatabaseHook_loadTextures_isNoOpWhenNotInitialized() {
         HeadDatabaseHook hook = new HeadDatabaseHook(pluginProvider);
 
-        assertThatNoException().isThrownBy(() -> hook.loadTextures());
+        assertThatNoException().isThrownBy(hook::loadTextures);
     }
 }

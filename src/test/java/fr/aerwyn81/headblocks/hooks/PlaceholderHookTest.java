@@ -82,7 +82,7 @@ class PlaceholderHookTest {
 
     @Test
     void nullPlayer_returnsEmpty() {
-        assertThat(hook.onRequest(null, "current")).isEqualTo("");
+        assertThat(hook.onRequest(null, "current")).isEmpty();
     }
 
     // --- current/left ---
@@ -219,7 +219,7 @@ class PlaceholderHookTest {
 
             String result = hook.onRequest(player, "hunt_nope_found");
 
-            assertThat(result).isEqualTo("");
+            assertThat(result).isEmpty();
         }
 
         @Test
@@ -388,7 +388,7 @@ class PlaceholderHookTest {
         void huntTooFewParts_returnsEmpty() {
             String result = hook.onRequest(player, "hunt_myhunt");
 
-            assertThat(result).isEqualTo("");
+            assertThat(result).isEmpty();
         }
 
         @Test
@@ -398,7 +398,7 @@ class PlaceholderHookTest {
 
             String result = hook.onRequest(player, "hunt_myhunt_unknownfield");
 
-            assertThat(result).isEqualTo("");
+            assertThat(result).isEmpty();
         }
 
         @Test
@@ -464,7 +464,7 @@ class PlaceholderHookTest {
 
             String result = hook.onRequest(player, "hunt_myhunt_timetop_1");
 
-            assertThat(result).isEqualTo("");
+            assertThat(result).isEmpty();
         }
 
         private HBHunt pointsHunt() throws InternalException {

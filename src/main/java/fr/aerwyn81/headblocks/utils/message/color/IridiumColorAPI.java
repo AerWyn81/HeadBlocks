@@ -215,7 +215,7 @@ public class IridiumColorAPI {
         int stepR = (int) Math.round(Math.abs(start.getRed() - end.getRed()) / (double) (step - 1));
         int stepG = (int) Math.round(Math.abs(start.getGreen() - end.getGreen()) / (double) (step - 1));
         int stepB = (int) Math.round(Math.abs(start.getBlue() - end.getBlue()) / (double) (step - 1));
-        int[] direction = new int[]{
+        int[] direction = {
                 start.getRed() < end.getRed() ? +1 : -1,
                 start.getGreen() < end.getGreen() ? +1 : -1,
                 start.getBlue() < end.getBlue() ? +1 : -1

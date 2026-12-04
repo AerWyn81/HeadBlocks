@@ -10,9 +10,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public record HeadContent(ContentKind kind, String value, String provider, Map<String, Object> options) {
-    private static final String VALUE = "value";
-    private static final String PROVIDER = "provider";
-    private static final String OPTIONS = "options";
+    private static final String KEY_VALUE = "value";
+    private static final String KEY_PROVIDER = "provider";
+    private static final String KEY_OPTIONS = "options";
 
     private static final Gson GSON = new Gson();
 
@@ -86,12 +86,12 @@ public record HeadContent(ContentKind kind, String value, String provider, Map<S
 
         var section = parent.createSection(key);
         section.set("kind", kind.name());
-        section.set(VALUE, value);
+        section.set(KEY_VALUE, value);
         if (provider != null) {
-            section.set(PROVIDER, provider);
+            section.set(KEY_PROVIDER, provider);
         }
         if (!options.isEmpty()) {
-            section.createSection(OPTIONS, options);
+            section.createSection(KEY_OPTIONS, options);
         }
     }
 
@@ -101,29 +101,29 @@ public record HeadContent(ContentKind kind, String value, String provider, Map<S
         }
 
         var kind = ContentKind.of(section.getString("kind"));
-        var value = section.getString(VALUE);
+        var value = section.getString(KEY_VALUE);
         if (kind == null || value == null) {
             return null;
         }
 
         Map<String, Object> options = new LinkedHashMap<>();
-        var optionsSection = section.getConfigurationSection(OPTIONS);
+        var optionsSection = section.getConfigurationSection(KEY_OPTIONS);
         if (optionsSection != null) {
             options.putAll(optionsSection.getValues(false));
         }
 
-        return new HeadContent(kind, value, section.getString(PROVIDER), options);
+        return new HeadContent(kind, value, section.getString(KEY_PROVIDER), options);
     }
 
     public String toJson() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("kind", kind.name());
-        map.put(VALUE, value);
+        map.put(KEY_VALUE, value);
         if (provider != null) {
-            map.put(PROVIDER, provider);
+            map.put(KEY_PROVIDER, provider);
         }
         if (!options.isEmpty()) {
-            map.put(OPTIONS, options);
+            map.put(KEY_OPTIONS, options);
         }
         return GSON.toJson(map);
     }
@@ -142,13 +142,13 @@ public record HeadContent(ContentKind kind, String value, String provider, Map<S
             }
 
             var kind = ContentKind.of((String) map.get("kind"));
-            var value = (String) map.get(VALUE);
+            var value = (String) map.get(KEY_VALUE);
             if (kind == null || value == null) {
                 return null;
             }
 
-            var options = map.get(OPTIONS) instanceof Map<?, ?> raw ? (Map<String, Object>) raw : null;
-            return new HeadContent(kind, value, (String) map.get(PROVIDER), options);
+            var options = map.get(KEY_OPTIONS) instanceof Map<?, ?> raw ? (Map<String, Object>) raw : null;
+            return new HeadContent(kind, value, (String) map.get(KEY_PROVIDER), options);
         } catch (JsonSyntaxException | ClassCastException e) {
             return null;
         }

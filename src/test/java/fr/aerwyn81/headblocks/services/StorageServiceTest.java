@@ -1912,7 +1912,7 @@ class StorageServiceTest {
             when(database.checkVersion()).thenReturn(4);
             doThrow(new InternalException("migration failed")).when(database).migrateToV5();
 
-            assertThatThrownBy(() -> invokeVerifyDatabaseMigration())
+            assertThatThrownBy(this::invokeVerifyDatabaseMigration)
                     .isInstanceOf(InternalException.class)
                     .hasMessage("migration failed");
         }

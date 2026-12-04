@@ -19,7 +19,6 @@ class TimedRunDataTest {
         TimedRunData a = new TimedRunData("hunt-1", 100L);
         TimedRunData b = new TimedRunData("hunt-1", 100L);
 
-        assertThat(a).isEqualTo(b);
-        assertThat(a).hasSameHashCodeAs(b);
+        assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
     }
 }

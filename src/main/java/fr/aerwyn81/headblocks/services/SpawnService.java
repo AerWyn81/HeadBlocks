@@ -31,6 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.*;
@@ -39,6 +40,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class SpawnService {
+    private static final String HUNT_PLACEHOLDER = "%hunt%";
+
     private static final long FLUSH_PERIOD_TICKS = 20L;
     private static final int RETRY_SECONDS = 3;
     private static final DateTimeFormatter LOG_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -263,7 +266,7 @@ public class SpawnService {
 
         var message = registry.getLanguageService().message("Messages.SpawnHuntWon")
                 .replace("%player%", player.getName())
-                .replace("%hunt%", hunt.getDisplayName());
+                .replace(HUNT_PLACEHOLDER, hunt.getDisplayName());
         if (!message.trim().isEmpty()) {
             Bukkit.broadcastMessage(message);
         }
@@ -511,7 +514,7 @@ public class SpawnService {
         var hunt = registry.getHuntService().getHuntById(state.huntId);
         var message = registry.getLanguageService().message(count == 1 ? "Messages.SpawnHeadAppeared" : "Messages.SpawnHeadsAppeared")
                 .replace("%count%", String.valueOf(count))
-                .replace("%hunt%", hunt.getDisplayName());
+                .replace(HUNT_PLACEHOLDER, hunt.getDisplayName());
         if (!message.trim().isEmpty()) {
             Bukkit.broadcastMessage(message);
         }
@@ -524,7 +527,7 @@ public class SpawnService {
 
         var location = head.getLocation();
         var message = registry.getLanguageService().message("Messages.SpawnDebugAppeared")
-                .replace("%hunt%", head.getHuntId())
+                .replace(HUNT_PLACEHOLDER, head.getHuntId())
                 .replace("%world%", location.getWorld().getName())
                 .replace("%x%", String.valueOf(location.getBlockX()))
                 .replace("%y%", String.valueOf(location.getBlockY()))
@@ -562,7 +565,7 @@ public class SpawnService {
         }
 
         var location = head.getLocation();
-        var line = LOG_TIME.format(LocalDateTime.now()) + " " + event
+        var line = LOG_TIME.format(LocalDateTime.now(ZoneId.systemDefault())) + " " + event
                 + " " + (location.getWorld() == null ? "?" : location.getWorld().getName())
                 + " " + location.getBlockX() + " " + location.getBlockY() + " " + location.getBlockZ()
                 + " " + head.getNameOrUuid()

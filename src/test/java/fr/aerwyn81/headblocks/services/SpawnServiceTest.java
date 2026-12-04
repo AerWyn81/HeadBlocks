@@ -689,10 +689,10 @@ class SpawnServiceTest {
     void win_closesTheHunt() throws Exception {
         useHunt(spawnPoints(5, 1, -1, onFind(0)), HuntState.ACTIVE);
         when(languageService.message("Messages.SpawnHuntWon")).thenReturn("%player% won %hunt%");
-        Player player = mock(Player.class);
-        when(player.getName()).thenReturn("Steve");
+        Player winner = mock(Player.class);
+        when(winner.getName()).thenReturn("Steve");
 
-        service.win(hunt, player);
+        service.win(hunt, winner);
 
         bukkit.verify(() -> Bukkit.broadcastMessage("Steve won Spawn"));
         verify(huntService).changeState(hunt, HuntState.INACTIVE);
@@ -718,10 +718,10 @@ class SpawnServiceTest {
         useHunt(spawnPoints(5, 1, -1, onFind(0)), HuntState.ACTIVE);
         when(languageService.message("Messages.SpawnHuntWon")).thenReturn("");
         doThrow(new InternalException("down")).when(huntService).changeState(any(), any());
-        Player player = mock(Player.class);
-        when(player.getName()).thenReturn("Steve");
+        Player winner = mock(Player.class);
+        when(winner.getName()).thenReturn("Steve");
 
-        service.win(hunt, player);
+        service.win(hunt, winner);
 
         bukkit.verify(() -> Bukkit.broadcastMessage(anyString()), never());
     }
@@ -894,7 +894,7 @@ class SpawnServiceTest {
         service.stop();
 
         var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(stateFile().toFile());
-        assertThat(yaml.getConfigurationSection("active").getKeys(false)).doesNotContain(head.getUuid().toString());
+        assertThat(yaml.getConfigurationSection("active").getKeys(false)).isNotEmpty().doesNotContain(head.getUuid().toString());
     }
 
     @Test
@@ -1162,9 +1162,10 @@ class SpawnServiceTest {
         service.stop();
 
         var lines = Files.readAllLines(dataFolder.resolve("spawns").resolve("spawnhunt.log"));
-        assertThat(lines).anyMatch(line -> line.contains(" SPAWN world "));
-        assertThat(lines).anyMatch(line -> line.contains(" FOUND world ") && line.endsWith(" Steve"));
-        assertThat(lines).anyMatch(line -> line.contains(" REMOVED world "));
+        assertThat(lines)
+                .anyMatch(line -> line.contains(" SPAWN world "))
+                .anyMatch(line -> line.contains(" FOUND world ") && line.endsWith(" Steve"))
+                .anyMatch(line -> line.contains(" REMOVED world "));
     }
 
     @Test
@@ -1347,7 +1348,7 @@ class SpawnServiceTest {
     }
 
     @Test
-    void restart_centeredHead_comesBackCenteredOnTheSameBlock() throws Exception {
+    void restart_centeredHead_comesBackCenteredOnTheSameBlock() {
         useHunt(spawnPoints(5, 1, -1, onFind(0)), HuntState.ACTIVE);
         service.start();
         var before = spawned().get(0).getLocation().clone();

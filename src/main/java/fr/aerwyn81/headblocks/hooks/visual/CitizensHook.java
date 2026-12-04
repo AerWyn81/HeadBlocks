@@ -50,7 +50,8 @@ public class CitizensHook extends HandleProviderHook<NPC> {
 
     @Override
     protected NPC create(Interaction base, Location anchor, HeadContent content, RenderSettings settings) {
-        var type = content.option("type") == null ? EntityType.PLAYER : EntityType.valueOf(content.option("type").toUpperCase());
+        var rawType = content.option("type");
+        var type = rawType == null ? EntityType.PLAYER : EntityType.valueOf(rawType.toUpperCase());
         var name = content.option("name");
 
         var npc = npcRegistry().createNPC(type, name == null ? "" : MessageUtils.colorize(name));

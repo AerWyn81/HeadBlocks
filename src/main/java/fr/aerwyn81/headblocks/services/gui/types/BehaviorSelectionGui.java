@@ -22,6 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 
 public class BehaviorSelectionGui {
+    private static final String HUNT_PLACEHOLDER = "%hunt%";
+
     private static final String ORDERED = "ordered";
     private static final String SCHEDULED = "scheduled";
     private static final String TIMED = "timed";
@@ -266,11 +268,11 @@ public class BehaviorSelectionGui {
         player.closeInventory();
 
         player.sendMessage(registry.getLanguageService().message("Messages.HuntCreated")
-                .replace("%hunt%", hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId()));
 
         registry.getHuntService().setSelectedHunt(player.getUniqueId(), hunt.getId());
         player.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
-                .replace("%hunt%", hunt.getId()));
+                .replace(HUNT_PLACEHOLDER, hunt.getId()));
 
         if (selected != null && selected.contains(ORDERED)) {
             player.sendMessage(registry.getLanguageService().message("Messages.HuntOrderedHint"));
@@ -278,7 +280,7 @@ public class BehaviorSelectionGui {
 
         if (spawnDraft != null && spawnDraft.placement == SpawnBehavior.Placement.POINTS) {
             player.sendMessage(registry.getLanguageService().message("Messages.HuntSpawnPointsHint")
-                    .replace("%hunt%", hunt.getId()));
+                    .replace(HUNT_PLACEHOLDER, hunt.getId()));
         }
     }
 

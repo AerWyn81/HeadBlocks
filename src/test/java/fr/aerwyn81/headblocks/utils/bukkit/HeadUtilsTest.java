@@ -34,8 +34,8 @@ class HeadUtilsTest {
 
     @Test
     void skullRotationList_containsAllExpectedFaces() {
-        assertThat(HeadUtils.skullRotationList.values())
-                .contains(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
+        assertThat(HeadUtils.skullRotationList)
+                .containsValues(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
     }
 
     // --- isPlayerHead(ItemStack) ---
@@ -196,22 +196,22 @@ class HeadUtilsTest {
 
     @Test
     void skullRotationList_entry0_isNorth() {
-        assertThat(HeadUtils.skullRotationList.get(0)).isEqualTo(BlockFace.NORTH);
+        assertThat(HeadUtils.skullRotationList).containsEntry(0, BlockFace.NORTH);
     }
 
     @Test
     void skullRotationList_entry4_isEast() {
-        assertThat(HeadUtils.skullRotationList.get(4)).isEqualTo(BlockFace.EAST);
+        assertThat(HeadUtils.skullRotationList).containsEntry(4, BlockFace.EAST);
     }
 
     @Test
     void skullRotationList_entry8_isSouth() {
-        assertThat(HeadUtils.skullRotationList.get(8)).isEqualTo(BlockFace.SOUTH);
+        assertThat(HeadUtils.skullRotationList).containsEntry(8, BlockFace.SOUTH);
     }
 
     @Test
     void skullRotationList_entry12_isWest() {
-        assertThat(HeadUtils.skullRotationList.get(12)).isEqualTo(BlockFace.WEST);
+        assertThat(HeadUtils.skullRotationList).containsEntry(12, BlockFace.WEST);
     }
 
 

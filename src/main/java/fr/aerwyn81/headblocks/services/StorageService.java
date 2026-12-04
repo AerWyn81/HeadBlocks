@@ -512,7 +512,7 @@ public class StorageService {
         database.createSpawnHead(headUuid, texture, points, serverIdentifier);
     }
 
-    public LinkedHashMap<PlayerProfileLight, Double> getTopScoresForHunt(String huntId) throws InternalException {
+    public Map<PlayerProfileLight, Double> getTopScoresForHunt(String huntId) throws InternalException {
         var cached = scoreCache.get(huntId);
         if (cached != null && System.currentTimeMillis() - cached.at() < SCORE_CACHE_MILLIS) {
             return new LinkedHashMap<>(cached.scores());

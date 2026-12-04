@@ -616,13 +616,13 @@ class AreaEnforcementServiceTest {
     void sanitize_spawnPointsWithoutPlacedHeads_pointsInside_keepsArea() {
         HBHunt hunt = hunt(HUNT_ID, 1, 0, area, returnPoint);
         hunt.setBehaviors(List.of(spawnPoints(new SpawnPoint("world", 1, 64, 1, 0f))));
-        World world = mock(World.class);
+        World otherWorld = mock(World.class);
         when(area.contains(any(Location.class))).thenReturn(true);
         when(huntService.getAllHunts()).thenReturn(List.of(hunt));
         when(headService.getHeadLocationsForHunt(hunt)).thenReturn(new ArrayList<>());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(world);
+            bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(otherWorld);
             service.sanitizeAreaHunts();
         }
 
@@ -633,13 +633,13 @@ class AreaEnforcementServiceTest {
     void sanitize_spawnPointsPointOutside_disablesArea() {
         HBHunt hunt = hunt(HUNT_ID, 1, 0, area, returnPoint);
         hunt.setBehaviors(List.of(spawnPoints(new SpawnPoint("world", 1, 64, 1, 0f))));
-        World world = mock(World.class);
+        World otherWorld = mock(World.class);
         when(area.contains(any(Location.class))).thenReturn(false);
         when(huntService.getAllHunts()).thenReturn(List.of(hunt));
         when(headService.getHeadLocationsForHunt(hunt)).thenReturn(new ArrayList<>());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(world);
+            bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(otherWorld);
             service.sanitizeAreaHunts();
         }
 

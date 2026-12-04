@@ -22,7 +22,7 @@ public class HeadLocation {
     private static final String LOCATIONS = "locations.";
     private static final String HINT_ACTION_BAR = ".hintActionBar";
     private static final String HINT_SOUND = ".hintSound";
-    private static final String REWARDS = ".rewards";
+    private static final String REWARDS_KEY = ".rewards";
     private static final String ORDER_INDEX = ".orderIndex";
 
     private final UUID headUUID;
@@ -227,8 +227,8 @@ public class HeadLocation {
         saveCoordinates(section, hUUID);
 
         section.set(LOCATIONS + hUUID + ORDER_INDEX, orderIndex == -1 ? null : orderIndex);
-        section.set(LOCATIONS + hUUID + HINT_SOUND, !hintSound ? null : true);
-        section.set(LOCATIONS + hUUID + HINT_ACTION_BAR, !hintActionBar ? null : true);
+        section.set(LOCATIONS + hUUID + HINT_SOUND, hintSound ? true : null);
+        section.set(LOCATIONS + hUUID + HINT_ACTION_BAR, hintActionBar ? true : null);
         section.set(LOCATIONS + hUUID + ".yaw", yaw == 0f ? null : (double) yaw);
         section.set(LOCATIONS + hUUID + ".render", renderMode == null ? null : renderMode.name());
 
@@ -247,7 +247,7 @@ public class HeadLocation {
                 confRewards.add(reward.serialize());
             }
 
-            section.set(LOCATIONS + hUUID + REWARDS, confRewards);
+            section.set(LOCATIONS + hUUID + REWARDS_KEY, confRewards);
         }
     }
 
@@ -272,11 +272,11 @@ public class HeadLocation {
 
     private static ArrayList<Reward> loadRewards(YamlConfiguration section, String hUUID, UUID headUUID) {
         var rewards = new ArrayList<Reward>();
-        if (!section.contains(LOCATIONS + hUUID + REWARDS)) {
+        if (!section.contains(LOCATIONS + hUUID + REWARDS_KEY)) {
             return rewards;
         }
 
-        var rewardsSection = section.get(LOCATIONS + hUUID + REWARDS);
+        var rewardsSection = section.get(LOCATIONS + hUUID + REWARDS_KEY);
         if (!(rewardsSection instanceof ArrayList<?> rewardList)) {
             LogUtil.error("Malformed rewards for head: {0}. Not a list of TYPE with VALUE.", headUUID);
             return rewards;

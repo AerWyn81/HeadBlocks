@@ -25,6 +25,9 @@ import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 
 public class SpawnConfigGui {
+    private static final String VALUE_PLACEHOLDER = "%value%";
+    private static final String TYPE_PLACEHOLDER = "%type%";
+    private static final String SPAWN_CONFIG_PREFIX = "Gui.SpawnConfig";
 
     private record Session(SpawnDraft draft, Consumer<SpawnDraft> onValidate, Consumer<Player> onBack) {
     }
@@ -62,7 +65,7 @@ public class SpawnConfigGui {
         menu.setItem(0, 11, number(Material.TARGET, "Goal", draft.goal, 1, 1, 10,
                 value -> draft.goal = value, reopen));
         menu.setItem(0, 12, number(Material.HOPPER, "MaxTotal", draft.maxTotalSpawns, -1, 1, 10,
-                value -> draft.maxTotalSpawns = value != 0 ? value : draft.maxTotalSpawns < 0 ? 1 : -1, reopen));
+                value -> draft.maxTotalSpawns = nextMaxTotal(value, draft.maxTotalSpawns), reopen));
         menu.setItem(0, 14, choice(Material.GOLDEN_HELMET, "Completion", draft.completion.name(),
                 () -> draft.completion = draft.completion == SpawnCompletion.PER_PLAYER
                         ? SpawnCompletion.FIRST_WINS : SpawnCompletion.PER_PLAYER, reopen));
@@ -141,7 +144,7 @@ public class SpawnConfigGui {
     private ItemGUI blocksItem(Player player, SpawnDraft draft, Runnable reopen) {
         var ls = registry.getLanguageService();
         var lore = new ArrayList<>(ls.messageList("Gui.SpawnConfigBlocksLore"));
-        draft.blocks.forEach(block -> lore.add(ls.message("Gui.SpawnListEntry").replace("%value%", block.name())));
+        draft.blocks.forEach(block -> lore.add(ls.message("Gui.SpawnListEntry").replace(VALUE_PLACEHOLDER, block.name())));
 
         return new ItemGUI(new ItemBuilder(Material.STONE)
                 .setName(ls.message("Gui.SpawnConfigBlocks"))
@@ -285,7 +288,7 @@ public class SpawnConfigGui {
     private ItemGUI trapCommandsItem(Player player, SpawnTemplate template, Runnable reopen) {
         var ls = registry.getLanguageService();
         var lore = new ArrayList<>(ls.messageList("Gui.SpawnTemplateTrapCommandsLore"));
-        template.trapCommands().forEach(command -> lore.add(ls.message("Gui.SpawnListEntry").replace("%value%", command)));
+        template.trapCommands().forEach(command -> lore.add(ls.message("Gui.SpawnListEntry").replace(VALUE_PLACEHOLDER, command)));
 
         return new ItemGUI(new ItemBuilder(Material.COMMAND_BLOCK)
                 .setName(ls.message("Gui.SpawnTemplateTrapCommands"))
@@ -312,13 +315,24 @@ public class SpawnConfigGui {
                 });
     }
 
+    private static int nextMaxTotal(int value, int current) {
+        if (value != 0) {
+            return value;
+        }
+        return current < 0 ? 1 : -1;
+    }
+
+    private static String describe(SpawnParticle particle) {
+        var base = particle.name() + " x" + particle.amount();
+        return particle.colors().isEmpty() ? base : base + " " + String.join(" ", particle.colors());
+    }
+
     private ItemGUI particleItem(Player player, SpawnTemplate template, Runnable reopen) {
         var ls = registry.getLanguageService();
         var particle = template.particle();
-        var current = particle == null ? ls.message("Gui.SpawnParticleNone")
-                : particle.name() + " x" + particle.amount() + (particle.colors().isEmpty() ? "" : " " + String.join(" ", particle.colors()));
+        var current = particle == null ? ls.message("Gui.SpawnParticleNone") : describe(particle);
         var lore = ls.messageList("Gui.SpawnTemplateParticleLore").stream()
-                .map(line -> line.replace("%value%", current))
+                .map(line -> line.replace(VALUE_PLACEHOLDER, current))
                 .toList();
 
         return new ItemGUI(new ItemBuilder(Material.BLAZE_POWDER)
@@ -384,11 +398,11 @@ public class SpawnConfigGui {
         int slot = 0;
         for (Reward reward : template.rewards()) {
             var lore = ls.messageList("Gui.SpawnRewardLore").stream()
-                    .map(line -> line.replace("%value%", reward.value()))
+                    .map(line -> line.replace(VALUE_PLACEHOLDER, reward.value()))
                     .toList();
 
             menu.addItem(slot++, new ItemGUI(new ItemBuilder(Material.PAPER)
-                    .setName(ls.message("Gui.SpawnRewardName").replace("%type%", reward.type().name()))
+                    .setName(ls.message("Gui.SpawnRewardName").replace(TYPE_PLACEHOLDER, reward.type().name()))
                     .setLore(lore)
                     .toItemStack(), true)
                     .addOnClickEvent(event -> {
@@ -403,11 +417,11 @@ public class SpawnConfigGui {
 
         for (RewardType type : List.of(RewardType.MESSAGE, RewardType.COMMAND, RewardType.BROADCAST)) {
             menu.addItem(slot++, new ItemGUI(new ItemBuilder(Material.LIME_CONCRETE)
-                    .setName(ls.message("Gui.SpawnRewardAdd").replace("%type%", type.name()))
+                    .setName(ls.message("Gui.SpawnRewardAdd").replace(TYPE_PLACEHOLDER, type.name()))
                     .setLore(ls.messageList("Gui.SpawnRewardAddLore"))
                     .toItemStack(), true)
                     .addOnClickEvent(event -> registry.getChatPromptService().prompt(player,
-                            ls.message("Gui.SpawnRewardPrompt").replace("%type%", type.name()),
+                            ls.message("Gui.SpawnRewardPrompt").replace(TYPE_PLACEHOLDER, type.name()),
                             input -> {
                                 var current = session.draft().templates.get(templateId);
                                 if (current != null) {
@@ -438,7 +452,7 @@ public class SpawnConfigGui {
                            IntConsumer setter, Runnable reopen) {
         var ls = registry.getLanguageService();
         var display = value < 0 ? ls.message("Gui.SpawnConfigUnlimited") : String.valueOf(value);
-        return item(material, key, "%value%", display, event -> {
+        return item(material, key, VALUE_PLACEHOLDER, display, event -> {
             int amount = event.isShiftClick() ? shiftStep : step;
             setter.accept(Math.max(min, value + (event.isRightClick() ? -amount : amount)));
             reopen.run();
@@ -452,7 +466,7 @@ public class SpawnConfigGui {
 
     private ItemGUI decimal(Material material, String key, double value, double min, double max,
                             DoubleConsumer setter, Runnable reopen, double step, double shiftStep) {
-        return item(material, key, "%value%", MessageUtils.formatScore(value), event -> {
+        return item(material, key, VALUE_PLACEHOLDER, MessageUtils.formatScore(value), event -> {
             double amount = event.isShiftClick() ? shiftStep : step;
             double updated = Math.round((value + (event.isRightClick() ? -amount : amount)) * 100) / 100.0;
             setter.accept(Math.max(min, Math.min(max, updated)));
@@ -461,8 +475,8 @@ public class SpawnConfigGui {
     }
 
     private ItemGUI choice(Material material, String key, String value, Runnable next, Runnable reopen) {
-        var display = registry.getLanguageService().message("Gui.SpawnConfig" + key + "_" + value);
-        return item(material, key, "%value%", display, event -> {
+        var display = registry.getLanguageService().message(SPAWN_CONFIG_PREFIX + key + "_" + value);
+        return item(material, key, VALUE_PLACEHOLDER, display, event -> {
             next.run();
             reopen.run();
         });
@@ -470,7 +484,7 @@ public class SpawnConfigGui {
 
     private ItemGUI toggle(String key, boolean enabled, Runnable flip, Runnable reopen) {
         var ls = registry.getLanguageService();
-        var status = enabled ? ls.message("Gui.BehaviorEnabled") : ls.message("Gui.BehaviorDisabled");
+        var status = ls.message(enabled ? "Gui.BehaviorEnabled" : "Gui.BehaviorDisabled");
         return item(enabled ? Material.LIME_DYE : Material.GRAY_DYE, key, "%status%", status, event -> {
             flip.run();
             reopen.run();
@@ -479,12 +493,12 @@ public class SpawnConfigGui {
 
     private ItemGUI item(Material material, String key, String placeholder, String value, Consumer<InventoryClickEvent> onClick) {
         var ls = registry.getLanguageService();
-        var lore = ls.messageList("Gui.SpawnConfig" + key + "Lore").stream()
+        var lore = ls.messageList(SPAWN_CONFIG_PREFIX + key + "Lore").stream()
                 .map(line -> line.replace(placeholder, value))
                 .toList();
 
         return new ItemGUI(new ItemBuilder(material)
-                .setName(ls.message("Gui.SpawnConfig" + key))
+                .setName(ls.message(SPAWN_CONFIG_PREFIX + key))
                 .setLore(lore)
                 .toItemStack(), true)
                 .addOnClickEvent(onClick);

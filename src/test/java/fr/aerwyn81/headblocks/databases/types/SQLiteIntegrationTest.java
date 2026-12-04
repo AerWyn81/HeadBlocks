@@ -725,8 +725,9 @@ class SQLiteIntegrationTest {
 
         var rows = db.getTableHeads();
 
-        assertThat(rows).anyMatch(r -> r.uuid().equals(placed.toString()) && !r.spawn());
-        assertThat(rows).anyMatch(r -> r.uuid().equals(spawned.toString()) && r.spawn());
+        assertThat(rows)
+                .anyMatch(r -> r.uuid().equals(placed.toString()) && !r.spawn())
+                .anyMatch(r -> r.uuid().equals(spawned.toString()) && r.spawn());
     }
 
     @Test

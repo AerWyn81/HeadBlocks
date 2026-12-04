@@ -45,6 +45,6 @@ class HeadBlocksMetricsTest {
     void spawnFeatures_withoutSpawnHunt_reportsNothingUsed() {
         var features = HeadBlocks.spawnFeatures(List.of(new HBHunt(configService, "plain", "Plain", HuntState.ACTIVE, 1, "D")));
 
-        assertThat(features.values()).allSatisfy(value -> assertThat(value).containsExactly(0, 1));
+        assertThat(features.values()).isNotEmpty().allSatisfy(value -> assertThat(value).containsExactly(0, 1));
     }
 }

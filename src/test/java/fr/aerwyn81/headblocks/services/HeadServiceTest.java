@@ -715,8 +715,7 @@ class HeadServiceTest {
 
             Map<UUID, HeadMove> result = headService.getHeadMoves();
 
-            assertThat(result).hasSize(1);
-            assertThat(result).containsEntry(uuid, move);
+            assertThat(result).hasSize(1).containsEntry(uuid, move);
         }
 
         @Test
@@ -1104,7 +1103,7 @@ class HeadServiceTest {
         }
 
         @Test
-        void does_not_create_hologram_when_hologramService_is_null() throws Exception {
+        void does_not_create_hologram_when_hologramService_is_null() {
             headService.setHologramService(null);
 
             Location loc = mock(Location.class);

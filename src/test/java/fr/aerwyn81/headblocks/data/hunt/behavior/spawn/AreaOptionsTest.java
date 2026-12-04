@@ -108,8 +108,8 @@ class AreaOptionsTest {
     }
 
     private Location pick(AreaOptions options) {
-        var column = options.pickColumn(SpawnBehavior.areaOf(hunt));
-        return column == null ? null : options.pickInChunk(SpawnBehavior.areaOf(hunt), column, location -> true);
+        var picked = options.pickColumn(SpawnBehavior.areaOf(hunt));
+        return picked == null ? null : options.pickInChunk(SpawnBehavior.areaOf(hunt), picked, location -> true);
     }
 
     @Test
@@ -200,9 +200,9 @@ class AreaOptionsTest {
     @Test
     void occupiedSpots_areSkipped() {
         var behavior = behavior(true, BlockFilter.BLACKLIST, List.of());
-        var column = behavior.pickColumn(SpawnBehavior.areaOf(hunt));
+        var picked = behavior.pickColumn(SpawnBehavior.areaOf(hunt));
 
-        assertThat(behavior.pickInChunk(SpawnBehavior.areaOf(hunt), column, location -> false)).isNull();
+        assertThat(behavior.pickInChunk(SpawnBehavior.areaOf(hunt), picked, location -> false)).isNull();
     }
 
     @Test
@@ -219,8 +219,6 @@ class AreaOptionsTest {
 
     @Test
     void randomYaw_isAQuarterTurn() {
-        var behavior = behavior(true, BlockFilter.BLACKLIST, List.of());
-
         for (int i = 0; i < 20; i++) {
             assertThat(AreaOptions.randomYaw()).isIn(0f, 90f, 180f, 270f);
         }

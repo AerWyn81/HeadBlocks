@@ -35,8 +35,7 @@ class BehaviorResultTest {
         BehaviorResult a = BehaviorResult.allow();
         BehaviorResult b = BehaviorResult.allow();
 
-        assertThat(a).isEqualTo(b);
-        assertThat(a).hasSameHashCodeAs(b);
+        assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
     }
 
     @Test

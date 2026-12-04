@@ -232,7 +232,7 @@ class MythicCrucibleHookTest {
     }
 
     @Test
-    void interactions_areIgnoredUntilCrucibleIsReady() throws Exception {
+    void interactions_areIgnoredUntilCrucibleIsReady() {
         var manager = mock(PluginManager.class);
         var plugin = mock(Plugin.class);
         var interactions = mock(HeadEntityInteractions.class);

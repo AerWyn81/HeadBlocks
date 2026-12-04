@@ -22,6 +22,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class HeadClaimService {
+    private static final String STORAGE_ERROR_MESSAGE = "Messages.StorageError";
 
     public enum Outcome {
         STORAGE_ERROR,
@@ -42,7 +43,7 @@ public class HeadClaimService {
 
     public Outcome click(Player player, HeadLocation headLocation, Location clickedLocation, boolean wallHead) {
         if (registry.getStorageService().isStorageError()) {
-            player.sendMessage(registry.getLanguageService().message("Messages.StorageError"));
+            player.sendMessage(registry.getLanguageService().message(STORAGE_ERROR_MESSAGE));
             return Outcome.STORAGE_ERROR;
         }
 
@@ -123,7 +124,7 @@ public class HeadClaimService {
     private void replayLater(Player player, HeadLocation headLocation, Location clickedLocation,
                              boolean wallHead, HBHunt hunt, int replays) {
         if (replays >= MAX_REPLAYS) {
-            player.sendMessage(registry.getLanguageService().message("Messages.StorageError"));
+            player.sendMessage(registry.getLanguageService().message(STORAGE_ERROR_MESSAGE));
             return;
         }
 
@@ -193,7 +194,7 @@ public class HeadClaimService {
             LogUtil.error("Error saving head {0} found by {1} in hunt {2}: {3}",
                     headLocation.getUuid(), player.getName(), hunt.getId(), ex.getMessage());
             registry.getScheduler().runTask(player,
-                    () -> player.sendMessage(registry.getLanguageService().message("Messages.StorageError")));
+                    () -> player.sendMessage(registry.getLanguageService().message(STORAGE_ERROR_MESSAGE)));
             return;
         } finally {
             claiming.remove(claimKey);

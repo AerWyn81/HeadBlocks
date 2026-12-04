@@ -217,7 +217,7 @@ class MessageUtilsTest {
 
     @Test
     void centerMessage_emptyString_returnsEmptyString() {
-        assertThat(MessageUtils.centerMessage("")).isEqualTo("");
+        assertThat(MessageUtils.centerMessage("")).isEmpty();
     }
 
     @Test
@@ -263,7 +263,7 @@ class MessageUtilsTest {
         String result = MessageUtils.sendCenteredString(longLine);
         String[] lines = result.split("\n");
 
-        assertThat(lines.length).isGreaterThan(1);
+        assertThat(lines).hasSizeGreaterThan(1);
     }
 
     @Test

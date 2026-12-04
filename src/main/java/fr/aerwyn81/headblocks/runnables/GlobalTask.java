@@ -237,8 +237,8 @@ public class GlobalTask implements Runnable {
         if (headLocation.isHintSoundEnabled() && shouldTriggerHintSound) {
             registry.getConfigService().hintSoundType()
                     .record()
-                    .withVolume(registry.getConfigService().hintSoundVolume())
-                    .withPitch(ThreadLocalRandom.current().nextInt(3))
+                    .withVolume((float) registry.getConfigService().hintSoundVolume())
+                    .withPitch((float) ThreadLocalRandom.current().nextInt(3))
                     .soundPlayer()
                     .forPlayers(player)
                     .atLocation(location)

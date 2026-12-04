@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public record SpawnPoint(String world, int x, int y, int z, float yaw) {
+    private static final String WORLD_KEY = "world";
 
     public static SpawnPoint of(Location location, float yaw) {
         return new SpawnPoint(location.getWorld().getName(),
@@ -26,7 +27,7 @@ public record SpawnPoint(String world, int x, int y, int z, float yaw) {
 
     public Map<String, Object> serialize() {
         var map = new LinkedHashMap<String, Object>();
-        map.put("world", world);
+        map.put(WORLD_KEY, world);
         map.put("x", x);
         map.put("y", y);
         map.put("z", z);
@@ -37,12 +38,12 @@ public record SpawnPoint(String world, int x, int y, int z, float yaw) {
     }
 
     public static SpawnPoint deserialize(Object raw) {
-        if (!(raw instanceof Map<?, ?> map) || map.get("world") == null) {
+        if (!(raw instanceof Map<?, ?> map) || map.get(WORLD_KEY) == null) {
             return null;
         }
 
         try {
-            return new SpawnPoint(String.valueOf(map.get("world")),
+            return new SpawnPoint(String.valueOf(map.get(WORLD_KEY)),
                     toInt(map.get("x")), toInt(map.get("y")), toInt(map.get("z")),
                     map.get("yaw") == null ? 0f : Float.parseFloat(String.valueOf(map.get("yaw"))));
         } catch (NumberFormatException e) {

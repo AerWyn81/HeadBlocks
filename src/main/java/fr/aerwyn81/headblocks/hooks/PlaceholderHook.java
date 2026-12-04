@@ -17,6 +17,8 @@ import java.text.DecimalFormatSymbols;
 import java.util.*;
 
 public class PlaceholderHook extends PlaceholderExpansion {
+    private static final String SCORE = "score";
+
     private static final String CURRENT = "current";
 
     private final ServiceRegistry registry;
@@ -75,7 +77,7 @@ public class PlaceholderHook extends PlaceholderExpansion {
             var entry = scores.get(pos - 1);
             return switch (parts[2]) {
                 case "name" -> entry.getKey().name();
-                case "score" -> MessageUtils.formatScore(entry.getValue());
+                case SCORE -> MessageUtils.formatScore(entry.getValue());
                 default -> "-";
             };
         } catch (NumberFormatException | InternalException e) {
@@ -245,7 +247,7 @@ public class PlaceholderHook extends PlaceholderExpansion {
 
     private String huntPlaceholder(OfflinePlayer player, String identifier) {
         var knownSuffixes = Set.of("found", "total", "left", "progress", "name", "state",
-                "besttime", "timedcount", "timeposition", "timetop", "finishers", "spawned", "active", "score", "scoreposition", "scoretop");
+                "besttime", "timedcount", "timeposition", "timetop", "finishers", "spawned", "active", SCORE, "scoreposition", "scoretop");
 
         // Strip leading "hunt_"
         String remainder = identifier.substring("hunt_".length());
@@ -286,7 +288,7 @@ public class PlaceholderHook extends PlaceholderExpansion {
             case "total" -> String.valueOf(hunt.getTargetCount());
             case "spawned" -> String.valueOf(registry.getSpawnService().totalSpawned(huntId));
             case "spawned_formatted" -> grouped(registry.getSpawnService().totalSpawned(huntId));
-            case "score", "score_formatted" -> score(player, hunt, huntId, subType);
+            case SCORE, "score_formatted" -> score(player, hunt, huntId, subType);
             case "active" -> String.valueOf(registry.getSpawnService().getActiveHeads(huntId).size());
             case "scoreposition" -> scorePosition(player, hunt, huntId);
             case "left" -> leftCount(player, hunt, huntId);
@@ -316,7 +318,7 @@ public class PlaceholderHook extends PlaceholderExpansion {
             }
 
             double score = registry.getStorageService().getScoreForHunt(player.getUniqueId(), huntId);
-            return subType.equals("score") ? MessageUtils.formatScore(score) : grouped((int) Math.round(score));
+            return subType.equals(SCORE) ? MessageUtils.formatScore(score) : grouped((int) Math.round(score));
         } catch (InternalException e) {
             return "0";
         }
