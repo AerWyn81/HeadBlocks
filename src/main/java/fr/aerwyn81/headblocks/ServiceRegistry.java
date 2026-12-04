@@ -157,7 +157,7 @@ public class ServiceRegistry {
     public void shutdown() {
         spawnService.stop();
         visualService.shutdown();
-        hologramService.unload();
+        hologramService.shutdown();
         storageService.close();
         headService.cancelAllSpinTasks();
         headService.clearHeadMoves();

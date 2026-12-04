@@ -20,7 +20,7 @@ public class InternalHologram {
             return;
         }
 
-        hologram = new BasicHologram();
+        hologram = new BasicHologram(registry.getScheduler());
     }
 
     public void show(Player player) {

@@ -318,11 +318,17 @@ public class HeadVisualService {
     }
 
     public void shutdown() {
+        var stopping = registry.getPlatform().isStopping();
         for (var entry : spawned.entrySet()) {
+            var renderer = rendererOf(entry.getKey());
+            if (stopping && !renderer.survivesServerStop(entry.getValue())) {
+                continue;
+            }
+
             try {
-                rendererOf(entry.getKey()).despawn(entry.getValue());
-            } catch (Exception ignored) {
-                // ignored: a failing renderer must not prevent the other visuals from being removed on shutdown
+                renderer.despawn(entry.getValue());
+            } catch (RuntimeException e) {
+                LogUtil.error("Cannot remove the visual of head {0} on shutdown: {1}", entry.getKey(), e.getMessage());
             }
         }
 

@@ -17,6 +17,10 @@ public interface EntityRenderer {
         entities.forEach(Entity::remove);
     }
 
+    default boolean survivesServerStop(List<Entity> entities) {
+        return false;
+    }
+
     default void spin(List<Entity> entities, float angle, RenderSettings settings, int periodTicks) {
     }
 

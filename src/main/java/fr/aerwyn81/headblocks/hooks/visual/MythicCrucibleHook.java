@@ -174,6 +174,11 @@ public class MythicCrucibleHook extends ItemProviderHook {
     }
 
     @Override
+    public boolean survivesServerStop(List<Entity> entities) {
+        return furniture.handles(entities);
+    }
+
+    @Override
     public void despawn(List<Entity> entities) {
         if (furniture.handles(entities)) {
             furniture.despawn(entities);

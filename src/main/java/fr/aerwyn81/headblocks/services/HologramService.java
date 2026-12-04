@@ -68,8 +68,10 @@ public class HologramService {
             byLocation.remove(locationKey(location));
         }
 
-        void deleteAll() {
-            byUuid.values().forEach(InternalHologram::deleteHologram);
+        void deleteAll(boolean removeEntities) {
+            if (removeEntities) {
+                byUuid.values().forEach(InternalHologram::deleteHologram);
+            }
             byUuid.clear();
             byLocation.clear();
         }
@@ -146,7 +148,8 @@ public class HologramService {
             return;
         }
 
-        createHolograms(headLoc, huntService.configOf(loc.getHuntId()));
+        var huntConfig = huntService.configOf(loc.getHuntId());
+        serviceRegistry.getScheduler().runNow(headLoc, () -> ensureHologramsCreated(headLoc, huntConfig));
     }
 
     public boolean isEnabled() {
@@ -362,13 +365,21 @@ public class HologramService {
     }
 
     public void unload() {
+        release(true);
+    }
+
+    public void shutdown() {
+        release(!serviceRegistry.getPlatform().isStopping());
+    }
+
+    private void release(boolean removeEntities) {
         if (!enable) {
             return;
         }
 
-        foundHolograms.deleteAll();
-        notFoundHolograms.deleteAll();
-        holograms.deleteAll();
+        foundHolograms.deleteAll(removeEntities);
+        notFoundHolograms.deleteAll(removeEntities);
+        holograms.deleteAll(removeEntities);
 
         if (hologramPool != null) {
             //noinspection UnstableApiUsage

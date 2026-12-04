@@ -1,6 +1,7 @@
 package fr.aerwyn81.headblocks.holograms.types;
 
 import fr.aerwyn81.headblocks.HeadBlocks;
+import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import java.nio.charset.StandardCharsets;
@@ -23,6 +25,7 @@ class BasicHologramTest {
     private World world;
     private Location location;
     private TextDisplay display;
+    private SchedulerAdapter scheduler;
 
     @BeforeEach
     void setUp() {
@@ -33,6 +36,7 @@ class BasicHologramTest {
         world = mock(World.class);
         location = mock(Location.class);
         display = mock(TextDisplay.class);
+        scheduler = mock(SchedulerAdapter.class);
 
         lenient().when(location.getWorld()).thenReturn(world);
         lenient().when(world.spawn(location, TextDisplay.class)).thenReturn(display);
@@ -46,7 +50,7 @@ class BasicHologramTest {
     @Test
     @DisplayName("the hologram is spawned and fully configured")
     void spawns_and_configures_the_display() {
-        new BasicHologram().create("holo", location, List.of("&aLine one", "Line two"));
+        new BasicHologram(scheduler).create("holo", location, List.of("&aLine one", "Line two"));
 
         verify(world).spawn(location, TextDisplay.class);
         verify(display).setText("§aLine one\nLine two");
@@ -56,11 +60,25 @@ class BasicHologramTest {
     }
 
     @Test
+    @DisplayName("the hologram is removed on the region that owns it")
+    void delete_runs_on_the_owning_region() {
+        var hologram = new BasicHologram(scheduler).create("holo", location, List.of("line"));
+
+        hologram.delete();
+
+        var removal = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler).runNow(eq(display), removal.capture());
+        verify(display, never()).remove();
+        removal.getValue().run();
+        verify(display).remove();
+    }
+
+    @Test
     @DisplayName("a null world is reported instead of spawning")
     void null_world_does_not_spawn() {
         when(location.getWorld()).thenReturn(null);
 
-        new BasicHologram().create("holo", location, List.of("line"));
+        new BasicHologram(scheduler).create("holo", location, List.of("line"));
 
         verifyNoInteractions(world);
     }

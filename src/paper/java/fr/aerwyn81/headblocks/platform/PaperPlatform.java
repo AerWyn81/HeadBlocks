@@ -32,6 +32,11 @@ public class PaperPlatform implements Platform {
     }
 
     @Override
+    public boolean isStopping() {
+        return Bukkit.isStopping();
+    }
+
+    @Override
     public SchedulerAdapter createScheduler(Plugin plugin) {
         return FOLIA ? new FoliaSchedulerAdapter(plugin) : new BukkitSchedulerAdapter(plugin);
     }

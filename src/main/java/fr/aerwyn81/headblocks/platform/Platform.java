@@ -16,6 +16,8 @@ public interface Platform {
 
     String name();
 
+    boolean isStopping();
+
     SchedulerAdapter createScheduler(Plugin plugin);
 
     CompletableFuture<Boolean> teleportAsync(Entity entity, Location location);

@@ -39,6 +39,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -62,6 +63,9 @@ class HeadVisualServiceTest {
     @Mock
     private SchedulerAdapter scheduler;
 
+    @Mock
+    private Platform platform;
+
     private HeadVisualService visualService;
     private HBHunt hunt;
 
@@ -72,6 +76,7 @@ class HeadVisualServiceTest {
         lenient().when(registry.getHeadService()).thenReturn(headService);
         lenient().when(registry.getHuntConfigService()).thenReturn(huntConfigService);
         lenient().when(registry.getScheduler()).thenReturn(scheduler);
+        lenient().when(registry.getPlatform()).thenReturn(platform);
         lenient().when(configService.renderingMode()).thenReturn(RenderMode.BLOCK);
 
         lenient().doAnswer(invocation -> {
@@ -228,8 +233,6 @@ class HeadVisualServiceTest {
             lenient().when(headService.getHeadByUUID(mob.getUuid())).thenReturn(mob);
             var headVisibilityServiceMock = mock(HeadVisibilityService.class);
             lenient().when(registry.getVisibilityService()).thenReturn(headVisibilityServiceMock);
-            var platformMock = mock(Platform.class);
-            lenient().when(registry.getPlatform()).thenReturn(platformMock);
 
             lenient().doAnswer(invocation -> {
                 ((Runnable) invocation.getArgument(1)).run();
@@ -485,6 +488,19 @@ class HeadVisualServiceTest {
             visualService.shutdown();
             assertThat(visualService.entitiesOf(mob)).isEmpty();
             verify(cat, times(2)).remove();
+        }
+
+        @Test
+        void shutdown_whileTheServerStops_leavesTheEntitiesToTheServer() {
+            Cat cat = spawnableCat();
+            when(world.spawnEntity(location, EntityType.CAT)).thenReturn(cat);
+            when(platform.isStopping()).thenReturn(true);
+            visualService.ensureSpawned(mob);
+
+            visualService.shutdown();
+
+            verify(cat, never()).remove();
+            assertThat(visualService.entitiesOf(mob)).isEmpty();
         }
 
         @Test
@@ -779,6 +795,38 @@ class HeadVisualServiceTest {
 
             verify(provider).despawn(List.of(first));
             verify(provider).despawn(List.of(second));
+            assertThat(visualService.entitiesOf(npc)).isEmpty();
+        }
+
+        @Test
+        void shutdown_whileTheServerStops_onlyDespawnsTheRendersThatWouldSurviveIt() {
+            var provider = provider();
+            var npc = npcHead();
+            var furniture = liveEntity();
+            when(provider.spawn(any(), any(), any())).thenReturn(List.of(furniture));
+            when(provider.survivesServerStop(List.of(furniture))).thenReturn(true, false);
+            when(platform.isStopping()).thenReturn(true);
+
+            visualService.ensureSpawned(npc);
+            visualService.shutdown();
+            verify(provider).despawn(List.of(furniture));
+
+            visualService.ensureSpawned(npc);
+            visualService.shutdown();
+            verify(provider, times(1)).despawn(List.of(furniture));
+        }
+
+        @Test
+        void shutdown_keepsGoingWhenARenderFails() {
+            var provider = provider();
+            var npc = npcHead();
+            var broken = liveEntity();
+            when(provider.spawn(any(), any(), any())).thenReturn(List.of(broken));
+            doThrow(new IllegalStateException("gone")).when(provider).despawn(List.of(broken));
+
+            visualService.ensureSpawned(npc);
+
+            assertThatCode(visualService::shutdown).doesNotThrowAnyException();
             assertThat(visualService.entitiesOf(npc)).isEmpty();
         }
     }

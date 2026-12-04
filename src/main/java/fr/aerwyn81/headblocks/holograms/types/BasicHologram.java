@@ -4,6 +4,7 @@ import fr.aerwyn81.headblocks.HeadBlocks;
 import fr.aerwyn81.headblocks.holograms.IHologram;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
 import fr.aerwyn81.headblocks.utils.message.MessageUtils;
+import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
 import org.bukkit.Location;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
@@ -17,6 +18,11 @@ public class BasicHologram implements IHologram {
     TextDisplay hologram;
 
     private final HeadBlocks plugin = HeadBlocks.getInstance();
+    private final SchedulerAdapter scheduler;
+
+    public BasicHologram(SchedulerAdapter scheduler) {
+        this.scheduler = scheduler;
+    }
 
     @Override
     public void show(Player player) {
@@ -36,7 +42,9 @@ public class BasicHologram implements IHologram {
 
     @Override
     public void delete() {
-        hologram.remove();
+        if (hologram != null) {
+            scheduler.runNow(hologram, hologram::remove);
+        }
     }
 
     @Override

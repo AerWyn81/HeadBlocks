@@ -22,6 +22,11 @@ public class TestPlatform implements Platform {
     }
 
     @Override
+    public boolean isStopping() {
+        return false;
+    }
+
+    @Override
     public SchedulerAdapter createScheduler(Plugin plugin) {
         return new BukkitSchedulerAdapter(plugin);
     }
