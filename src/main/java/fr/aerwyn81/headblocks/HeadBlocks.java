@@ -83,11 +83,10 @@ public final class HeadBlocks extends JavaPlugin {
 
         earlyConfigService = new ConfigService(configFile);
 
-        if (earlyConfigService.hologramsEnabled()
-                && EnumTypeHologram.getEnumFromText(earlyConfigService.hologramPlugin()) != EnumTypeHologram.DEFAULT) {
+        if (EnumTypeHologram.getEnumFromText(earlyConfigService.hologramPlugin()) != EnumTypeHologram.DEFAULT) {
             if (isPacketEventsLoaded) {
                 holoEasyLib = new HoloEasy(this);
-            } else {
+            } else if (earlyConfigService.hologramsEnabled()) {
                 LogUtil.error("Error while loading Holograms: PacketEvents is not loaded.");
             }
         }

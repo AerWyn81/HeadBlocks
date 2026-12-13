@@ -107,7 +107,8 @@ public class HologramService {
         notFoundHolograms = new HologramMap();
         holograms = new HologramMap();
 
-        enable = configService.hologramsEnabled();
+        enable = configService.hologramsEnabled()
+                || huntService.getAllHunts().stream().anyMatch(hunt -> hunt.getConfig().isHologramsEnabled());
         if (!enable) {
             return;
         }
@@ -160,10 +161,6 @@ public class HologramService {
         return EnumTypeHologram.getEnumFromText(configService.hologramPlugin());
     }
 
-    public void createHolograms(Location location) {
-        createHolograms(location, new HuntConfig(configService));
-    }
-
     public void createHolograms(Location location, HuntConfig huntConfig) {
         if (!enable) {
             var suffix = "";
@@ -189,7 +186,7 @@ public class HologramService {
             return;
         }
 
-        if (enumTypeHologram == EnumTypeHologram.ADVANCED) {
+        if (enumTypeHologram == EnumTypeHologram.ADVANCED && huntConfig.isHologramsEnabled()) {
             var holo = internalCreateHologram(location, Collections.emptyList());
             holograms.put(holo, location);
         }
@@ -320,18 +317,14 @@ public class HologramService {
             return;
         }
 
-        if (configService.hologramsFoundEnabled()) {
-            var holoFound = foundHolograms.getByLocation(headLocation.getLocation());
-            if (holoFound != null && holoFound.isHologramVisible(player)) {
-                holoFound.hide(player);
-            }
+        var holoFound = foundHolograms.getByLocation(headLocation.getLocation());
+        if (holoFound != null && holoFound.isHologramVisible(player)) {
+            holoFound.hide(player);
         }
 
-        if (configService.hologramsNotFoundEnabled()) {
-            var holoNotFound = notFoundHolograms.getByLocation(headLocation.getLocation());
-            if (holoNotFound != null && holoNotFound.isHologramVisible(player)) {
-                holoNotFound.hide(player);
-            }
+        var holoNotFound = notFoundHolograms.getByLocation(headLocation.getLocation());
+        if (holoNotFound != null && holoNotFound.isHologramVisible(player)) {
+            holoNotFound.hide(player);
         }
     }
 

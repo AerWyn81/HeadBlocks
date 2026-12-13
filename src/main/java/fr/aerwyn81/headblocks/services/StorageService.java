@@ -46,8 +46,8 @@ public class StorageService {
     private String serverIdentifier = "";
     private final Map<UUID, String> pendingHeads = new ConcurrentHashMap<>();
     private final Object pendingHeadsLock = new Object();
-    private ExecutorService headsWriter;
-    private volatile boolean headsWriterOpen = true;
+    private ExecutorService storageExecutor;
+    private volatile boolean storageExecutorOpen = true;
 
     // --- Constructor ---
 
@@ -116,9 +116,9 @@ public class StorageService {
             }
         }
 
-        headsWriterOpen = true;
+        storageExecutorOpen = true;
         if (!pendingHeads.isEmpty()) {
-            headsWriter().execute(this::flushPendingHeads);
+            storageExecutor().execute(this::flushPendingHeads);
         }
     }
 
@@ -285,11 +285,7 @@ public class StorageService {
             profiles.add(new PlayerProfileLight(player.getUniqueId(), player.getName(), getCustomDisplay(player)));
         }
 
-        CompletableBukkitFuture.runAsync(HeadBlocks.getInstance(), () -> {
-            for (var playerProfile : profiles) {
-                loadPlayer(playerProfile);
-            }
-        });
+        storageExecutor().execute(() -> profiles.forEach(this::loadPlayer));
     }
 
     private void loadPlayer(PlayerProfileLight playerProfile) {
@@ -382,7 +378,7 @@ public class StorageService {
     }
 
     public void close() {
-        stopHeadsWriter();
+        stopStorageExecutor();
         flushPendingHeads();
 
         try {
@@ -533,8 +529,8 @@ public class StorageService {
         if (!storage.getCachedHeads().isEmpty()) {
             storage.addCachedHead(headUuid);
         }
-        if (headsWriterOpen) {
-            headsWriter().execute(this::flushPendingHeads);
+        if (storageExecutorOpen) {
+            storageExecutor().execute(this::flushPendingHeads);
         }
     }
 
@@ -554,12 +550,12 @@ public class StorageService {
         }
     }
 
-    private void stopHeadsWriter() {
-        headsWriterOpen = false;
+    private void stopStorageExecutor() {
+        storageExecutorOpen = false;
         ExecutorService writer;
         synchronized (this) {
-            writer = headsWriter;
-            headsWriter = null;
+            writer = storageExecutor;
+            storageExecutor = null;
         }
         if (writer == null) {
             return;
@@ -568,22 +564,22 @@ public class StorageService {
         writer.shutdown();
         try {
             if (!writer.awaitTermination(10, TimeUnit.SECONDS)) {
-                LogUtil.warning("The heads writer did not stop in time, the remaining heads are saved now.");
+                LogUtil.warning("The storage thread did not stop in time, the remaining heads are saved now.");
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
         }
     }
 
-    private synchronized ExecutorService headsWriter() {
-        if (headsWriter == null) {
-            headsWriter = Executors.newSingleThreadExecutor(task -> {
-                var thread = new Thread(task, "HeadBlocks heads writer");
+    private synchronized ExecutorService storageExecutor() {
+        if (storageExecutor == null) {
+            storageExecutor = Executors.newSingleThreadExecutor(task -> {
+                var thread = new Thread(task, "HeadBlocks storage");
                 thread.setDaemon(true);
                 return thread;
             });
         }
-        return headsWriter;
+        return storageExecutor;
     }
 
     private void flushPendingHead(UUID headUuid) {

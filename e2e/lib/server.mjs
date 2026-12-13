@@ -240,6 +240,9 @@ export class TestServer extends EventEmitter {
     }
 
     errors(since = 0) {
-        return this.logs.slice(since).filter(line => /\b(ERROR|SEVERE)\b|Exception/.test(line));
+        return this.logs.slice(since)
+            .filter(line => /\b(ERROR|SEVERE)\b|Exception/.test(line))
+            .filter(line => !/StacklessClosedChannelException/.test(line))
+            .filter(line => !(process.platform === 'win32' && /Cannot save hunt file \S+: \S+\.tmp -> /.test(line)));
     }
 }

@@ -269,7 +269,7 @@ public class HeadService {
 
         visualService.ensureSpawned(headLocation);
 
-        if (configService.hologramsEnabled() && hologramService != null) {
+        if (hologramService != null && hologramService.isEnabled()) {
             hologramService.createHolograms(location, huntService.configOf(huntId));
         }
 
@@ -313,7 +313,7 @@ public class HeadService {
                 visualService.removeBlock(headLocation);
             }
 
-            if (configService.hologramsEnabled() && hologramService != null) {
+            if (hologramService != null && hologramService.isEnabled()) {
                 hologramService.removeHolograms(location);
             }
         });
@@ -461,7 +461,7 @@ public class HeadService {
                 scheduler.runNow(location, () -> {
                     visualService.clear(headLocation);
 
-                    if (configService.hologramsEnabled() && hologramService != null) {
+                    if (hologramService != null && hologramService.isEnabled()) {
                         hologramService.removeHolograms(location);
                     }
                 });
@@ -527,7 +527,7 @@ public class HeadService {
             scheduler.runTask(location, () -> {
                 visualService.clear(headLocation);
 
-                if (configService.hologramsEnabled() && hologramService != null) {
+                if (hologramService != null && hologramService.isEnabled()) {
                     hologramService.removeHolograms(location);
                 }
             });
@@ -887,9 +887,9 @@ public class HeadService {
         relocate(headLocation, centeredLoc);
         saveHeadInConfig(headLocation);
 
-        if (hologramService != null) {
+        if (hologramService != null && hologramService.isEnabled()) {
             hologramService.removeHolograms(oldBlock.getLocation());
-            hologramService.createHolograms(centeredLoc);
+            hologramService.createHolograms(centeredLoc, huntService.configOf(headLocation.getHuntId()));
         }
 
         addHeadToSpin(headLocation, 1);

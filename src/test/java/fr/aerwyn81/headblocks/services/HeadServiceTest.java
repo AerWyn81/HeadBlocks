@@ -866,7 +866,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, true);
 
@@ -885,7 +885,7 @@ class HeadServiceTest {
             addHead(hl);
 
             HBHunt hunt = mock(HBHunt.class);
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
             when(huntService.getHuntById("hunt1")).thenReturn(hunt);
 
             headService.removeHeadLocation(hl, false);
@@ -903,7 +903,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            when(configService.hologramsEnabled()).thenReturn(true);
+            when(hologramService.isEnabled()).thenReturn(true);
 
             headService.removeHeadLocation(hl, true);
 
@@ -919,7 +919,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            when(configService.hologramsEnabled()).thenReturn(false);
+            when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, true);
 
@@ -936,7 +936,7 @@ class HeadServiceTest {
             addHead(hl);
             tasksHeadSpin().put(uuid, task(42));
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, true);
 
@@ -953,7 +953,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, true);
 
@@ -974,7 +974,7 @@ class HeadServiceTest {
             UUID otherUuid = UUID.randomUUID();
             headMoves().put(otherUuid, new HeadMove(otherUuid, mock(Location.class)));
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, true);
 
@@ -991,7 +991,7 @@ class HeadServiceTest {
             when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, true);
 
@@ -1014,7 +1014,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, false);
 
@@ -1048,7 +1048,7 @@ class HeadServiceTest {
         void creates_head_in_storage() throws Exception {
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
@@ -1065,7 +1065,7 @@ class HeadServiceTest {
         void adds_head_to_headLocations_list() throws Exception {
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
@@ -1082,7 +1082,7 @@ class HeadServiceTest {
         void creates_hologram_when_enabled() throws Exception {
             Location loc = mock(Location.class);
 
-            when(configService.hologramsEnabled()).thenReturn(true);
+            when(hologramService.isEnabled()).thenReturn(true);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(UUID.randomUUID());
@@ -1097,14 +1097,14 @@ class HeadServiceTest {
         void does_not_create_hologram_when_disabled() throws Exception {
             Location loc = mock(Location.class);
 
-            when(configService.hologramsEnabled()).thenReturn(false);
+            when(hologramService.isEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(UUID.randomUUID());
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
-                verify(hologramService, never()).createHolograms(any(Location.class));
+                verify(hologramService, never()).createHolograms(any(Location.class), any());
             }
         }
 
@@ -1113,8 +1113,6 @@ class HeadServiceTest {
             headService.setHologramService(null);
 
             Location loc = mock(Location.class);
-
-            when(configService.hologramsEnabled()).thenReturn(true);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(UUID.randomUUID());
@@ -1144,7 +1142,7 @@ class HeadServiceTest {
         void returns_unique_uuid() throws Exception {
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID uuid1 = UUID.randomUUID();
@@ -1267,7 +1265,7 @@ class HeadServiceTest {
             tasksHeadSpin().put(uuid1, task(10));
             tasksHeadSpin().put(uuid2, task(20));
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl1, true);
 
@@ -1294,7 +1292,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, true);
 
@@ -1753,7 +1751,7 @@ class HeadServiceTest {
             addHead(hl1);
             addHead(hl2);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             // Capture the async runnable
             doAnswer(invocation -> {
@@ -1791,7 +1789,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             doAnswer(invocation -> {
                 Runnable asyncTask = invocation.getArgument(0);
@@ -1836,7 +1834,7 @@ class HeadServiceTest {
             addHead(hl1);
             addHead(hl2);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             doThrow(new InternalException("error")).when(storageService).removeHead(uuid1, true);
 
@@ -1873,7 +1871,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            when(configService.hologramsEnabled()).thenReturn(true);
+            when(hologramService.isEnabled()).thenReturn(true);
 
             doAnswer(invocation -> {
                 Runnable asyncTask = invocation.getArgument(0);
@@ -1907,7 +1905,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            when(configService.hologramsEnabled()).thenReturn(false);
+            when(hologramService.isEnabled()).thenReturn(false);
 
             doAnswer(invocation -> {
                 Runnable asyncTask = invocation.getArgument(0);
@@ -1943,7 +1941,7 @@ class HeadServiceTest {
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(true);
+            lenient().when(hologramService.isEnabled()).thenReturn(true);
 
             doAnswer(invocation -> {
                 Runnable asyncTask = invocation.getArgument(0);
@@ -1979,7 +1977,7 @@ class HeadServiceTest {
             addHead(hl);
             tasksHeadSpin().put(uuid, task(77));
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             doAnswer(invocation -> {
                 Runnable asyncTask = invocation.getArgument(0);
@@ -2017,7 +2015,7 @@ class HeadServiceTest {
             headMoves().put(uuid, new HeadMove(uuid, mock(Location.class)));
             headMoves().put(otherUuid, new HeadMove(otherUuid, mock(Location.class)));
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             doAnswer(invocation -> {
                 Runnable asyncTask = invocation.getArgument(0);
@@ -2074,7 +2072,7 @@ class HeadServiceTest {
             when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             doAnswer(invocation -> {
                 Runnable asyncTask = invocation.getArgument(0);
@@ -2109,7 +2107,7 @@ class HeadServiceTest {
         void adds_spin_task_when_spin_enabled_and_not_linked() throws Exception {
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
             spinConfig(true, false, 7);
             when(scheduler.runTaskTimer(nullable(Location.class), any(Runnable.class), eq(5L), eq(7L))).thenReturn(task(55));
 
@@ -2128,7 +2126,7 @@ class HeadServiceTest {
         void does_not_add_spin_task_when_spin_disabled() throws Exception {
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
             spinConfig(false, true, 20);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
@@ -2146,7 +2144,7 @@ class HeadServiceTest {
         void does_not_add_spin_task_when_spin_linked() throws Exception {
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
             spinConfig(true, true, 20);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
@@ -2192,7 +2190,7 @@ class HeadServiceTest {
     class RemoveHeadLocationHologramServiceNull {
 
         @Test
-        void does_not_throw_when_hologramService_is_null_and_holograms_enabled() throws Exception {
+        void does_not_throw_when_hologramService_is_null() throws Exception {
             headService.setHologramService(null);
 
             UUID uuid = UUID.randomUUID();
@@ -2201,8 +2199,6 @@ class HeadServiceTest {
             HeadLocation hl = createHeadLocation(uuid, "NullHolo", loc, true);
             lenient().when(hl.getHuntId()).thenReturn("default");
             addHead(hl);
-
-            when(configService.hologramsEnabled()).thenReturn(true);
 
             // Should not throw NPE
             headService.removeHeadLocation(hl, true);
@@ -2350,7 +2346,7 @@ class HeadServiceTest {
             // Testing that offset is applied: delay = 5L * offset
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
             spinConfig(true, false, 10);
             when(scheduler.runTaskTimer(nullable(Location.class), any(Runnable.class), eq(5L), eq(10L))).thenReturn(task(42));
 
@@ -2466,7 +2462,7 @@ class HeadServiceTest {
             addHead(hl);
             headMoves().put(uuid, new HeadMove(uuid, mock(Location.class)));
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             headService.removeHeadLocation(hl, true);
 
@@ -2483,7 +2479,7 @@ class HeadServiceTest {
             addHead(hl);
 
             HBHunt hunt = mock(HBHunt.class);
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
             when(huntService.getHuntById("hunt1")).thenReturn(hunt);
 
             headService.removeHeadLocation(hl, true);
@@ -2539,7 +2535,7 @@ class HeadServiceTest {
         void saves_head_in_hunt_config_after_creation() throws Exception {
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
@@ -2556,7 +2552,7 @@ class HeadServiceTest {
         void head_location_is_added_with_empty_name() throws Exception {
             Location loc = mock(Location.class);
 
-            lenient().when(configService.hologramsEnabled()).thenReturn(false);
+            lenient().when(hologramService.isEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
@@ -2917,7 +2913,7 @@ class HeadServiceTest {
         void remove_removesTheHolograms() {
             HeadLocation head = spawnedAt(10, 64, 10, true);
             when(visualService.placeBlock(head)).thenReturn(true);
-            when(configService.hologramsEnabled()).thenReturn(true);
+            when(hologramService.isEnabled()).thenReturn(true);
             headService.addSpawnedHead(head);
 
             headService.removeSpawnedHead(head);

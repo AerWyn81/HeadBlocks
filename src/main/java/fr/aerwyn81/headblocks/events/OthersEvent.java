@@ -153,7 +153,9 @@ public class OthersEvent implements Listener {
             head.setLocation(new Location(e.getWorld(), head.getX(), head.getY(), head.getZ()));
             head.setCharged(true);
 
-            registry.getHologramService().createHolograms(head.getLocation(), registry.getHuntService().configOf(head.getHuntId()));
+            if (registry.getHologramService().isEnabled()) {
+                registry.getHologramService().createHolograms(head.getLocation(), registry.getHuntService().configOf(head.getHuntId()));
+            }
             registry.getVisualService().ensureSpawned(head);
         }
 
