@@ -24,6 +24,8 @@
 - The hunt selected after creating a hunt showed `%displayName%` instead of its name.
 - A head spawned in an area could appear on top of another head.
 - Some French messages were missing.
+- A hunt enabling holograms showed none when they were disabled in `config.yml`, and ADVANCED holograms ignored the settings of their hunt.
+- Two `/hb reload` in a row could disable the storage until the next reload.
 
 Everything is detailed in the [documentation](https://aerwyn81.gitbook.io/headblocks).
 
