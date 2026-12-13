@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 public class StorageService {
@@ -39,11 +39,15 @@ public class StorageService {
     private record CachedScores(long at, LinkedHashMap<PlayerProfileLight, Double> scores) {
     }
 
-    private final Map<String, CachedScores> scoreCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, CachedScores> scoreCache = new ConcurrentHashMap<>();
     private Storage storage;
     private Database database;
     private volatile boolean storageError;
     private String serverIdentifier = "";
+    private final Map<UUID, String> pendingHeads = new ConcurrentHashMap<>();
+    private final Object pendingHeadsLock = new Object();
+    private ExecutorService headsWriter;
+    private volatile boolean headsWriterOpen = true;
 
     // --- Constructor ---
 
@@ -132,6 +136,11 @@ public class StorageService {
             } else {
                 LogUtil.success("SQLite storage properly connected!");
             }
+        }
+
+        headsWriterOpen = true;
+        if (!pendingHeads.isEmpty()) {
+            headsWriter().execute(this::flushPendingHeads);
         }
     }
 
@@ -367,6 +376,9 @@ public class StorageService {
     }
 
     public void close() {
+        stopHeadsWriter();
+        flushPendingHeads();
+
         try {
             if (storage != null) {
                 storage.close();
@@ -396,6 +408,7 @@ public class StorageService {
     }
 
     public void addHead(UUID playerUuid, UUID headUuid) throws InternalException {
+        flushPendingHead(headUuid);
         storage.addHead(playerUuid, headUuid);
         database.addHead(playerUuid, headUuid);
 
@@ -468,6 +481,7 @@ public class StorageService {
     }
 
     public void removeHead(UUID headUuid, boolean withDelete) throws InternalException {
+        flushPendingHead(headUuid);
         scoreCache.clear();
         storage.removeHead(headUuid);
         database.removeHead(headUuid, withDelete);
@@ -505,6 +519,70 @@ public class StorageService {
 
         if (!storage.getCachedHeads().isEmpty()) {
             storage.addCachedHead(headUuid);
+        }
+    }
+
+    public void createOrUpdateHeadLater(UUID headUuid, String texture) throws InternalException {
+        pendingHeads.put(headUuid, texture);
+        if (!storage.getCachedHeads().isEmpty()) {
+            storage.addCachedHead(headUuid);
+        }
+        if (headsWriterOpen) {
+            headsWriter().execute(this::flushPendingHeads);
+        }
+    }
+
+    public void flushPendingHeads() {
+        synchronized (pendingHeadsLock) {
+            if (pendingHeads.isEmpty()) {
+                return;
+            }
+
+            var batch = new HashMap<>(pendingHeads);
+            try {
+                database.createNewHeads(batch, serverIdentifier);
+                batch.forEach(pendingHeads::remove);
+            } catch (InternalException ex) {
+                LogUtil.error("Error while saving {0} new head(s) in the database: {1}", batch.size(), ex.getMessage());
+            }
+        }
+    }
+
+    private void stopHeadsWriter() {
+        headsWriterOpen = false;
+        ExecutorService writer;
+        synchronized (this) {
+            writer = headsWriter;
+            headsWriter = null;
+        }
+        if (writer == null) {
+            return;
+        }
+
+        writer.shutdown();
+        try {
+            if (!writer.awaitTermination(10, TimeUnit.SECONDS)) {
+                LogUtil.warning("The heads writer did not stop in time, the remaining heads are saved now.");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private synchronized ExecutorService headsWriter() {
+        if (headsWriter == null) {
+            headsWriter = Executors.newSingleThreadExecutor(task -> {
+                var thread = new Thread(task, "HeadBlocks heads writer");
+                thread.setDaemon(true);
+                return thread;
+            });
+        }
+        return headsWriter;
+    }
+
+    private void flushPendingHead(UUID headUuid) {
+        if (pendingHeads.containsKey(headUuid)) {
+            flushPendingHeads();
         }
     }
 
@@ -651,6 +729,7 @@ public class StorageService {
     // --- Hunt-aware player progression ---
 
     public void addHeadForHunt(UUID playerUuid, UUID headUuid, String huntId) throws InternalException {
+        flushPendingHead(headUuid);
         storage.addHead(playerUuid, headUuid);
         database.addHeadForHunt(playerUuid, headUuid, huntId);
 

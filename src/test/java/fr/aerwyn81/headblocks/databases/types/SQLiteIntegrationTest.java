@@ -114,6 +114,26 @@ class SQLiteIntegrationTest {
     // ---- CRUD Heads ----
 
     @Test
+    void createNewHeads_writesEveryHeadOfTheBatch() throws InternalException {
+        var heads = new java.util.HashMap<UUID, String>();
+        for (int i = 0; i < 500; i++) {
+            heads.put(UUID.randomUUID(), "tex" + i);
+        }
+
+        db.createNewHeads(heads, "srv1");
+
+        assertThat(db.getHeads()).containsAll(heads.keySet());
+        assertThat(heads.keySet()).allSatisfy(head -> assertThat(db.isHeadExist(head)).isTrue());
+    }
+
+    @Test
+    void createNewHeads_emptyBatch_doesNothing() throws InternalException {
+        db.createNewHeads(java.util.Map.of(), "srv1");
+
+        assertThat(db.getHeads()).isEmpty();
+    }
+
+    @Test
     void createNewHead_creates_head_that_isHeadExist_finds() throws InternalException {
         UUID head = UUID.randomUUID();
 

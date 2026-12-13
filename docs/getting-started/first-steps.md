@@ -36,7 +36,7 @@ The texture configuration is located in `config.yml`.
 
 By default, HeadBlocks uses a single `default` hunt. Creating additional hunts lets you set up multiple independent trails, each with their own heads and player progression.
 
-1. Create a new hunt: `/hb hunt create <name>`
+1. Create a new hunt: `/hb hunt create <name>`, or start from a ready-made one with `/hb hunt create <name> <preset>` (see [Presets](presets.md))
 2. Select it as your active hunt: `/hb hunt select <name>` _(selected by default after creation)_
 3. Place heads as usual — they will automatically be assigned to the selected hunt
 

@@ -21,6 +21,7 @@ import fr.aerwyn81.headblocks.runnables.TimedRunTask;
 import fr.aerwyn81.headblocks.services.ConfigService;
 import fr.aerwyn81.headblocks.utils.bukkit.*;
 import fr.aerwyn81.headblocks.utils.config.ConfigUpdater;
+import fr.aerwyn81.headblocks.utils.config.LegacySpinMigration;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
 import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
 import fr.aerwyn81.headblocks.utils.scheduler.Task;
@@ -69,6 +70,7 @@ public final class HeadBlocks extends JavaPlugin {
         var isPacketEventsLoaded = packetEventsHook.load(this);
 
         File configFile = new File(getDataFolder(), CONFIG_YML);
+        LegacySpinMigration.migrate(configFile, new File(getDataFolder(), "hunts"));
         saveDefaultConfig();
         try {
             ConfigUpdater.update(this, CONFIG_YML, configFile, Arrays.asList("tieredRewards", "heads", "headsTheme"));
@@ -276,7 +278,8 @@ public final class HeadBlocks extends JavaPlugin {
         map.put("Hint action bar", heads.stream().anyMatch(HeadLocation::isHintActionBarEnabled) ? enabled : disabled);
         map.put("Hint rewards", heads.stream().anyMatch(h -> !h.getRewards().isEmpty()) ? enabled : disabled);
         map.put("Hide heads", serviceRegistry.getConfigService().isHideFoundHeads() ? enabled : disabled);
-        map.put("Spin mode", serviceRegistry.getConfigService().spinEnabled() ? enabled : disabled);
+        map.put("Spin mode", serviceRegistry.getHuntService().getAllHunts().stream()
+                .anyMatch(hunt -> hunt.getConfig().isSpinEnabled()) ? enabled : disabled);
 
         return map;
     }
@@ -356,12 +359,8 @@ public final class HeadBlocks extends JavaPlugin {
             this.globalTask = null;
         }
 
-        var configSvc = serviceRegistry.getConfigService();
-        if (!configSvc.hologramsEnabled() && !configSvc.particlesEnabled()) {
-            return;
-        }
-
-        this.globalTask = scheduler.runTaskTimer(new GlobalTask(serviceRegistry), 0, configSvc.delayGlobalTask());
+        this.globalTask = scheduler.runTaskTimer(new GlobalTask(serviceRegistry), 0,
+                serviceRegistry.getConfigService().delayGlobalTask());
     }
 
     public static HeadBlocks getInstance() {

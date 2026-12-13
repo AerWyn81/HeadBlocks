@@ -120,6 +120,7 @@ public class ServiceRegistry {
         this.spawnService = new SpawnService(this, pluginProvider.getDataFolder());
         headService.onSpawnedLost(spawnService::onLost);
         headService.onSpawnedDiscarded(spawnService::onDiscarded);
+        headService.onRemoved(head -> visibilityService.onHeadRemoved(head));
         huntService.onStateChanged(spawnService::onStateChanged);
     }
 

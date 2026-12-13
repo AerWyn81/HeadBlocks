@@ -106,6 +106,17 @@ rendering:
 - `scale` and `glow` apply to everything rendered as an entity.
 - Display entities spin smoothly when [spin](effects.md#spin) is enabled.
 
+### Reveal distance
+
+```yaml
+rendering:
+  revealDistance: 4
+```
+
+A head rendered as an entity stays invisible to a player until they come within `revealDistance` blocks, and disappears again once they walk away. Its particles and hologram follow. `0` (default) always shows it. Combine it with an action bar [hint](hunts.md#per-hunt-configuration) a bit further away to tell players a head is close.
+
+Block renders (`BLOCK` mode with a head texture or a block) cannot be hidden this way: use `DISPLAY` mode.
+
 ### Changing the mode of an existing hunt
 
 Each head remembers how it is rendered. The mode of a hunt (or of `config.yml`) only decides how **new** heads are placed: editing it and reloading never touches the heads already in the world.

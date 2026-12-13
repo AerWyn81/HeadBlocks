@@ -36,6 +36,8 @@ public class SpawnDraft {
     public boolean debug = false;
     public SpawnOptions.Scoring scoring = SpawnOptions.Scoring.HEADS;
     public boolean resetOnActivate = false;
+    public boolean perPlayer = false;
+    public int pool = 0;
     public final Map<String, SpawnTemplate> templates = new LinkedHashMap<>();
 
     public static SpawnDraft of(SpawnBehavior behavior) {
@@ -68,6 +70,8 @@ public class SpawnDraft {
         draft.debug = options.debug();
         draft.scoring = options.scoring();
         draft.resetOnActivate = options.resetOnActivate();
+        draft.perPlayer = behavior.perPlayer();
+        draft.pool = behavior.pool();
 
         behavior.templates().forEach(template -> draft.templates.put(template.id(), template));
         return draft;
@@ -109,6 +113,7 @@ public class SpawnDraft {
 
     public SpawnBehavior build(ServiceRegistry registry) {
         return new SpawnBehavior(registry, placement, points, new AreaOptions(surface, maxTries, filter, blocks),
-                active, goal, maxTotalSpawns, completion, afterGoal, respawnPolicy(), options(), templates.values());
+                active, goal, maxTotalSpawns, completion, afterGoal, respawnPolicy(), options(), templates.values(),
+                perPlayer, pool);
     }
 }

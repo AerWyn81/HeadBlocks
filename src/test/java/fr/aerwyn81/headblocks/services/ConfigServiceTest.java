@@ -1679,60 +1679,6 @@ class ConfigServiceTest {
     class SpinAndHint {
 
         @Test
-        void spinEnabled_defaults_to_true() throws IOException {
-            var service = new ConfigService(writeConfig(""));
-
-            assertThat(service.spinEnabled()).isTrue();
-        }
-
-        @Test
-        void spinEnabled_returns_false_when_configured() throws IOException {
-            String yaml = """
-                    spin:
-                      enabled: false
-                    """;
-            var service = new ConfigService(writeConfig(yaml));
-
-            assertThat(service.spinEnabled()).isFalse();
-        }
-
-        @Test
-        void spinSpeed_defaults_to_1() throws IOException {
-            var service = new ConfigService(writeConfig(""));
-
-            assertThat(service.spinSpeed()).isEqualTo(1);
-        }
-
-        @Test
-        void spinSpeed_returns_configured_value() throws IOException {
-            String yaml = """
-                    spin:
-                      speed: 3
-                    """;
-            var service = new ConfigService(writeConfig(yaml));
-
-            assertThat(service.spinSpeed()).isEqualTo(3);
-        }
-
-        @Test
-        void spinLinked_defaults_to_true() throws IOException {
-            var service = new ConfigService(writeConfig(""));
-
-            assertThat(service.spinLinked()).isTrue();
-        }
-
-        @Test
-        void spinLinked_returns_false_when_configured() throws IOException {
-            String yaml = """
-                    spin:
-                      linked: false
-                    """;
-            var service = new ConfigService(writeConfig(yaml));
-
-            assertThat(service.spinLinked()).isFalse();
-        }
-
-        @Test
         void hintDistanceBlocks_defaults_to_16() throws IOException {
             var service = new ConfigService(writeConfig(""));
 
@@ -1789,6 +1735,41 @@ class ConfigServiceTest {
             var service = new ConfigService(writeConfig(yaml));
 
             assertThat(service.hintActionBarMessage()).isEqualTo("&cCustom message");
+        }
+
+        @Test
+        void headClickMelody_isParsedOnceAndResetOnReload() throws IOException {
+            var file = writeConfig("""
+                    headClick:
+                      melody:
+                        - BLOCK_NOTE_BLOCK_BELL:1.0:0
+                    """);
+            var service = new ConfigService(file);
+
+            var melody = service.headClickMelody();
+            assertThat(melody.notes()).hasSize(1);
+            assertThat(service.headClickMelody()).isSameAs(melody);
+
+            java.nio.file.Files.writeString(file.toPath(), "headClick:\n  melody: []\n");
+            service.reloadConfig();
+
+            assertThat(service.headClickMelody().isEmpty()).isTrue();
+        }
+
+        @Test
+        void headClickMelodySpeed_defaultsToOneAndStaysInTheBoundsOfTheMenu() throws IOException {
+            assertThat(new ConfigService(writeConfig("")).headClickMelodySpeed()).isEqualTo(1.0);
+            assertThat(new ConfigService(writeConfig("headClick:\n  melodySpeed: 0.5\n")).headClickMelodySpeed()).isEqualTo(0.5);
+            assertThat(new ConfigService(writeConfig("headClick:\n  melodySpeed: -1\n")).headClickMelodySpeed()).isEqualTo(0.25);
+            assertThat(new ConfigService(writeConfig("headClick:\n  melodySpeed: 9\n")).headClickMelodySpeed()).isEqualTo(4.0);
+        }
+
+        @Test
+        void renderingRevealDistance_defaultsToZeroAndIgnoresNegatives() throws IOException {
+            assertThat(new ConfigService(writeConfig("")).renderingRevealDistance()).isZero();
+            assertThat(new ConfigService(writeConfig("rendering:\n  revealDistance: -2\n")).renderingRevealDistance()).isZero();
+            assertThat(new ConfigService(writeConfig("rendering:\n  revealDistance: 4\n")).renderingRevealDistance()).isEqualTo(4);
+            assertThat(new ConfigService(writeConfig("rendering:\n  revealDistance: 500\n")).renderingRevealDistance()).isEqualTo(64);
         }
     }
 

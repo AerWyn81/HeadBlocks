@@ -90,7 +90,7 @@ class SpawnBehaviorTest {
 
     @Test
     void targetCount_isTheGoal() {
-        assertThat(behavior(7, AfterGoal.DENY).targetCount()).hasValue(7);
+        assertThat(behavior(7, AfterGoal.DENY).targetCount(null)).hasValue(7);
     }
 
     @Test
@@ -280,5 +280,132 @@ class SpawnBehaviorTest {
         original.saveTo(yaml);
 
         assertThat(SpawnBehavior.fromConfig(registry, yaml).options()).isEqualTo(original.options());
+    }
+
+    private SpawnBehavior perPlayer(int goal, int pool) {
+        return SpawnBehaviors.perPlayer(registry, SpawnBehavior.Placement.AREA, List.of(), goal, pool,
+                List.of(new SpawnTemplate("basic", "", 1, HeadContent.head("tex"), List.of())));
+    }
+
+    @Test
+    void perPlayer_drawsTheGoalAmongTheHeadsOfTheHunt() {
+        var behavior = perPlayer(3, 0);
+        var uuids = java.util.stream.IntStream.range(0, 9).mapToObj(i -> UUID.randomUUID()).toList();
+        uuids.forEach(hunt::addHead);
+
+        assertThat(uuids.stream().filter(uuid -> behavior.assigns(playerUuid, uuid, hunt))).hasSize(3);
+        assertThat(behavior.targetCount(hunt)).hasValue(3);
+        assertThat(behavior.hidesFoundHeads()).isTrue();
+    }
+
+    @Test
+    void perPlayer_whileThePoolIsPlaced_clicksAreRefused() {
+        var behavior = perPlayer(1, 0);
+        hunt.addHead(headUuid);
+        when(spawnService.isPoolFilling(hunt)).thenReturn(true);
+
+        var result = behavior.canPlayerClick(player, head, hunt);
+
+        assertThat(result.allowed()).isFalse();
+        assertThat(result.denyMessage()).isEqualTo("Messages.SpawnPoolFilling");
+    }
+
+    @Test
+    void perPlayer_goalReached_noMoreHeadCounts() throws Exception {
+        var behavior = perPlayer(2, 0);
+        for (int i = 0; i < 6; i++) {
+            hunt.addHead(UUID.randomUUID());
+        }
+        when(storageService.getHeadsPlayerForHunt(playerUuid, hunt.getId())).thenReturn(List.of(UUID.randomUUID(), UUID.randomUUID()));
+
+        var result = behavior.canPlayerClick(player, head, hunt);
+
+        assertThat(result.allowed()).isFalse();
+        assertThat(result.denyMessage()).isEqualTo("Messages.SpawnGoalReached");
+    }
+
+    @Test
+    void perPlayer_headOfAnotherPlayer_isRefused() {
+        var behavior = perPlayer(1, 0);
+        var other = UUID.randomUUID();
+        hunt.addHead(headUuid);
+        hunt.addHead(other);
+        UUID notMine = behavior.assigns(playerUuid, headUuid, hunt) ? other : headUuid;
+        when(head.getUuid()).thenReturn(notMine);
+
+        var result = behavior.canPlayerClick(player, head, hunt);
+
+        assertThat(result.allowed()).isFalse();
+        assertThat(result.denyMessage()).isEqualTo("Messages.SpawnHeadNotYours");
+    }
+
+    @Test
+    void perPlayer_drawIsComputedAgainWhenThePoolChanges() {
+        var behavior = perPlayer(1, 0);
+        var first = UUID.randomUUID();
+        hunt.addHead(first);
+        hunt.addHead(UUID.randomUUID());
+        var mine = java.util.stream.Stream.of(first).filter(uuid -> behavior.assigns(playerUuid, uuid, hunt)).count();
+
+        hunt.clearHeads();
+        hunt.addHead(first);
+
+        assertThat(behavior.assigns(playerUuid, first, hunt)).isTrue();
+        assertThat(mine).isBetween(0L, 1L);
+    }
+
+    @Test
+    void perPlayer_forgottenPlayer_getsTheSameDrawBack() {
+        var behavior = perPlayer(2, 0);
+        var uuids = java.util.stream.IntStream.range(0, 6).mapToObj(i -> UUID.randomUUID()).toList();
+        uuids.forEach(hunt::addHead);
+        var before = uuids.stream().filter(uuid -> behavior.assigns(playerUuid, uuid, hunt)).toList();
+
+        behavior.forget(playerUuid);
+
+        assertThat(uuids.stream().filter(uuid -> behavior.assigns(playerUuid, uuid, hunt)).toList()).isEqualTo(before);
+    }
+
+    @Test
+    void perPlayer_headOutsideTheHunt_isNotRestricted() {
+        assertThat(perPlayer(1, 0).assigns(playerUuid, UUID.randomUUID(), hunt)).isTrue();
+    }
+
+    @Test
+    void perPlayer_targetCount_isCappedByThePlacedHeads() {
+        hunt.addHead(UUID.randomUUID());
+
+        assertThat(perPlayer(5, 0).targetCount(hunt)).hasValue(1);
+    }
+
+    @Test
+    void shared_assignsEveryHeadAndKeepsFoundHeads() {
+        var behavior = behavior(3, AfterGoal.DENY);
+
+        assertThat(behavior.assigns(playerUuid, headUuid, hunt)).isTrue();
+        assertThat(behavior.hidesFoundHeads()).isFalse();
+        assertThat(behavior.perPlayer()).isFalse();
+    }
+
+    @Test
+    void poolSize_followsThePlacement() {
+        assertThat(perPlayer(10, 0).poolSize()).isEqualTo(30);
+        assertThat(perPlayer(10, 25).poolSize()).isEqualTo(25);
+        assertThat(perPlayer(10, 4).poolSize()).isEqualTo(10);
+        var points = List.of(new SpawnPoint("world", 0, 64, 0, 0f), new SpawnPoint("world", 2, 64, 0, 0f));
+        assertThat(SpawnBehaviors.perPlayer(registry, SpawnBehavior.Placement.POINTS, points, 1, 50, List.of()).poolSize()).isEqualTo(2);
+    }
+
+    @Test
+    void perPlayer_roundTripsThroughTheConfig() {
+        var section = new org.bukkit.configuration.file.YamlConfiguration();
+
+        perPlayer(4, 12).saveTo(section);
+        var loaded = SpawnBehavior.fromConfig(registry, section);
+
+        assertThat(loaded.perPlayer()).isTrue();
+        assertThat(loaded.pool()).isEqualTo(12);
+        assertThat(loaded.goal()).isEqualTo(4);
+        assertThat(SpawnBehavior.fromConfig(registry, new org.bukkit.configuration.file.YamlConfiguration()).perPlayer()).isFalse();
     }
 }

@@ -113,10 +113,11 @@ public class OthersEvent implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         registry.getStorageService().unloadPlayer(e.getPlayer());
         registry.getHeadService().getHeadMoves().remove(e.getPlayer().getUniqueId());
-        registry.getHuntService().clearSelectedHunt(e.getPlayer().getUniqueId());
+        registry.getHuntService().forgetPlayer(e.getPlayer().getUniqueId());
         TimedRunManager.leaveRun(e.getPlayer().getUniqueId());
         AreaRunManager.clear(e.getPlayer().getUniqueId());
         registry.getGuiService().getBehaviorSelectionManager().clearState(e.getPlayer().getUniqueId());
+        registry.getGuiService().getHuntSettingsGui().clearState(e.getPlayer().getUniqueId());
         registry.getGuiService().getTimedConfigManager().clearState(e.getPlayer().getUniqueId());
         registry.getGuiService().getScheduledConfigManager().clearState(e.getPlayer().getUniqueId());
         registry.getGuiService().getRequirementsGui().clearState(e.getPlayer().getUniqueId());

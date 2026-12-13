@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class HBHunt {
     public static final String DEFAULT_ID = "default";
@@ -28,6 +29,7 @@ public class HBHunt {
     private RequirementSet requirements;
     private HuntConfig config;
     private final Set<UUID> headUUIDs;
+    private final AtomicInteger headsVersion = new AtomicInteger();
 
     public HBHunt(ConfigService configService, String id, String displayName, HuntState state, int priority, String icon) {
         this.id = id;
@@ -149,6 +151,19 @@ public class HBHunt {
         return BehaviorResult.allow();
     }
 
+    public boolean assigns(UUID playerUuid, UUID headUuid) {
+        for (Behavior behavior : behaviors) {
+            if (!behavior.assigns(playerUuid, headUuid, this)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean hidesFoundHeads() {
+        return behaviors.stream().anyMatch(Behavior::hidesFoundHeads);
+    }
+
     // --- Requirements ---
 
     public RequirementSet getRequirements() {
@@ -194,7 +209,7 @@ public class HBHunt {
 
     public int getTargetCount() {
         for (Behavior behavior : behaviors) {
-            OptionalInt target = behavior.targetCount();
+            OptionalInt target = behavior.targetCount(this);
             if (target.isPresent()) {
                 return target.getAsInt();
             }
@@ -216,15 +231,24 @@ public class HBHunt {
     }
 
     public void addHead(UUID headUUID) {
-        headUUIDs.add(headUUID);
+        if (headUUIDs.add(headUUID)) {
+            headsVersion.incrementAndGet();
+        }
     }
 
     public void removeHead(UUID headUUID) {
-        headUUIDs.remove(headUUID);
+        if (headUUIDs.remove(headUUID)) {
+            headsVersion.incrementAndGet();
+        }
     }
 
     public void clearHeads() {
         headUUIDs.clear();
+        headsVersion.incrementAndGet();
+    }
+
+    public int getHeadsVersion() {
+        return headsVersion.get();
     }
 
     // --- Utility ---

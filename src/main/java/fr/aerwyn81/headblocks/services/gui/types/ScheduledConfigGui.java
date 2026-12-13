@@ -82,7 +82,40 @@ public class ScheduledConfigGui {
         pendingRepeatables.put(player.getUniqueId(), repeatable);
         pendingLimitSeconds.put(player.getUniqueId(), limitSeconds);
         pendingResetOnExpire.put(player.getUniqueId(), resetOnExpire);
-        buildModeSelectionGui(player);
+
+        switch (pendingModeType.getOrDefault(player.getUniqueId(), "")) {
+            case RANGE -> buildRangeConfigGui(player);
+            case SLOTS -> buildSlotsConfigGui(player);
+            case RECURRING -> buildRecurringConfigGui(player);
+            default -> buildModeSelectionGui(player);
+        }
+    }
+
+    public void prefill(UUID playerUuid, ScheduleMode mode) {
+        clearModeState(playerUuid);
+        if (mode instanceof RangeScheduleMode range) {
+            pendingModeType.put(playerUuid, RANGE);
+            putIfPresent(pendingStarts, playerUuid, range.start());
+            putIfPresent(pendingEnds, playerUuid, range.end());
+            pendingSlots.put(playerUuid, new ArrayList<>(range.slots()));
+        } else if (mode instanceof SlotsScheduleMode slots) {
+            pendingModeType.put(playerUuid, SLOTS);
+            pendingSlots.put(playerUuid, new ArrayList<>(slots.slots()));
+            putIfPresent(pendingActiveFrom, playerUuid, slots.activeFrom());
+            putIfPresent(pendingActiveUntil, playerUuid, slots.activeUntil());
+        } else if (mode instanceof RecurringScheduleMode recurring) {
+            pendingModeType.put(playerUuid, RECURRING);
+            putIfPresent(pendingEvery, playerUuid, recurring.every());
+            putIfPresent(pendingStartRef, playerUuid, recurring.startRef());
+            putIfPresent(pendingDuration, playerUuid, recurring.duration());
+            pendingSlots.put(playerUuid, new ArrayList<>(recurring.slots()));
+        }
+    }
+
+    private static <T> void putIfPresent(ConcurrentHashMap<UUID, T> map, UUID key, T value) {
+        if (value != null) {
+            map.put(key, value);
+        }
     }
 
     // --- Mode Selection Page ---
@@ -104,7 +137,7 @@ public class ScheduledConfigGui {
                 .toItemStack(), true)
                 .addOnClickEvent(event -> {
                     Player p = (Player) event.getWhoClicked();
-                    pendingModeType.put(p.getUniqueId(), RANGE);
+                    selectMode(p.getUniqueId(), RANGE);
                     buildRangeConfigGui(p);
                 }));
 
@@ -115,7 +148,7 @@ public class ScheduledConfigGui {
                 .toItemStack(), true)
                 .addOnClickEvent(event -> {
                     Player p = (Player) event.getWhoClicked();
-                    pendingModeType.put(p.getUniqueId(), SLOTS);
+                    selectMode(p.getUniqueId(), SLOTS);
                     buildSlotsConfigGui(p);
                 }));
 
@@ -126,7 +159,7 @@ public class ScheduledConfigGui {
                 .toItemStack(), true)
                 .addOnClickEvent(event -> {
                     Player p = (Player) event.getWhoClicked();
-                    pendingModeType.put(p.getUniqueId(), RECURRING);
+                    selectMode(p.getUniqueId(), RECURRING);
                     buildRecurringConfigGui(p);
                 }));
 
@@ -418,7 +451,7 @@ public class ScheduledConfigGui {
                 .createHunt(player, plateLoc, repeatable, limitSeconds, resetOnExpire, scheduleMode);
     }
 
-    private ScheduleMode buildScheduleMode(UUID uuid, String modeType) {
+    ScheduleMode buildScheduleMode(UUID uuid, String modeType) {
         return switch (modeType) {
             case SLOTS -> {
                 List<TimeSlot> slots = pendingSlots.getOrDefault(uuid, List.of());
@@ -430,14 +463,20 @@ public class ScheduledConfigGui {
                 RecurrenceUnit every = pendingEvery.get(uuid);
                 String ref = pendingStartRef.get(uuid);
                 Duration dur = pendingDuration.get(uuid);
-                yield new RecurringScheduleMode(every, ref, dur, List.of());
+                yield new RecurringScheduleMode(every, ref, dur, pendingSlots.getOrDefault(uuid, List.of()));
             }
             default -> {
                 LocalDateTime start = pendingStarts.remove(uuid);
                 LocalDateTime end = pendingEnds.remove(uuid);
-                yield new RangeScheduleMode(start, end, List.of());
+                yield new RangeScheduleMode(start, end, pendingSlots.getOrDefault(uuid, List.of()));
             }
         };
+    }
+
+    void selectMode(UUID uuid, String mode) {
+        if (!mode.equals(pendingModeType.put(uuid, mode))) {
+            pendingSlots.remove(uuid);
+        }
     }
 
     private void clearModeState(UUID uuid) {

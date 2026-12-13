@@ -41,6 +41,12 @@ public class TimedConfigGui {
         buildAndOpenGui(player);
     }
 
+    public void prefill(UUID playerUuid, boolean repeatable, int limitSeconds, boolean resetOnExpire) {
+        repeatableStates.put(playerUuid, repeatable);
+        limitSecondsStates.put(playerUuid, limitSeconds);
+        resetOnExpireStates.put(playerUuid, resetOnExpire);
+    }
+
     private String plateLocationText(Location plateLoc) {
         if (plateLoc == null) {
             return registry.getLanguageService().message("Gui.TimedConfigPlateNotDefined");
@@ -190,9 +196,8 @@ public class TimedConfigGui {
         boolean resetOnExpire = resetOnExpireStates.getOrDefault(uuid, false);
         resetOnExpireStates.remove(uuid);
 
-        var selected = registry.getGuiService().getBehaviorSelectionManager().getSelectedBehaviors(uuid);
-        if (selected != null && selected.contains("scheduled")) {
-            registry.getGuiService().getScheduledConfigManager().open(player, plateLoc, repeatable, limitSeconds, resetOnExpire);
+        if (registry.getGuiService().getBehaviorSelectionManager().needsScheduleConfig(uuid)) {
+            registry.getGuiService().getBehaviorSelectionManager().openScheduleConfig(player, plateLoc, repeatable, limitSeconds, resetOnExpire);
             return;
         }
 

@@ -192,6 +192,119 @@ class HBHuntCommandTest {
                 verify(storageService).incrementHuntVersion();
             }
         }
+
+        @Test
+        void playerSender_withPreset_createsAndSelectsTheHunt() throws InternalException {
+            when(huntService.getHuntNames()).thenReturn(java.util.List.of());
+            when(playerSender.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
+            HBHunt created = huntMock();
+            when(created.getId()).thenReturn("xmas");
+            when(created.getState()).thenReturn(HuntState.ACTIVE);
+            when(huntConfigService.createFromPreset("seasonal", "xmas", "Xmas")).thenReturn(created);
+
+            try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+                bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+
+                huntCommand.perform(playerSender, new String[]{"hunt", "create", "Xmas", "seasonal"});
+            }
+
+            verify(guiService, never()).getBehaviorSelectionManager();
+            verify(huntConfigService).saveHunt(created);
+            verify(storageService).createHuntInDb("xmas", "xmas", "ACTIVE");
+            verify(huntService).registerHunt(created);
+            verify(huntService).setSelectedHunt(playerSender.getUniqueId(), "xmas");
+        }
+
+        @Test
+        void unknownPreset_listsTheAvailableOnes() {
+            when(huntService.getHuntNames()).thenReturn(java.util.List.of());
+            when(huntConfigService.presetNames()).thenReturn(java.util.List.of("classic", "seasonal"));
+
+            huntCommand.perform(consoleSender, new String[]{"hunt", "create", "x", "nope"});
+
+            verify(languageService).message("Messages.HuntPresetNotFound");
+            verify(huntConfigService, never()).saveHunt(any());
+            verify(huntService, never()).registerHunt(any());
+        }
+
+        @Test
+        void cancelledCreation_fromPreset_dropsThePreparedFile() {
+            when(huntService.getHuntNames()).thenReturn(java.util.List.of());
+            HBHunt created = huntMock();
+            when(huntConfigService.createFromPreset("classic", "x", "x")).thenReturn(created);
+
+            try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+                PluginManager pm = mock(PluginManager.class);
+                bukkit.when(Bukkit::getPluginManager).thenReturn(pm);
+                doAnswer(invocation -> {
+                    ((fr.aerwyn81.headblocks.api.events.HuntCreateEvent) invocation.getArgument(0)).setCancelled(true);
+                    return null;
+                }).when(pm).callEvent(any());
+
+                huntCommand.perform(consoleSender, new String[]{"hunt", "create", "x", "classic"});
+            }
+
+            verify(huntConfigService).deleteHuntFile("x");
+            verify(huntConfigService, never()).saveHunt(any());
+        }
+    }
+
+    // ==================== PLACE ====================
+
+    @Nested
+    class Place {
+        private HBHunt hunt;
+
+        @BeforeEach
+        void setUp() {
+            hunt = new HBHunt(configService, "event", "Event", HuntState.ACTIVE, 1, "D");
+            lenient().when(huntService.getHuntById("event")).thenReturn(hunt);
+            lenient().when(configService.placementMaxPerCommand()).thenReturn(1000);
+        }
+
+        @Test
+        void console_isRefused() {
+            huntCommand.perform(consoleSender, new String[]{"hunt", "place", "event", "5"});
+
+            verify(languageService).message("Messages.PlayerOnly");
+        }
+
+        @Test
+        void invalidCount_showsTheUsage() {
+            huntCommand.perform(playerSender, new String[]{"hunt", "place", "event", "zero"});
+
+            verify(languageService).message("Messages.HuntPlaceUsage");
+        }
+
+        @Test
+        void tooManyHeads_isRefused() {
+            huntCommand.perform(playerSender, new String[]{"hunt", "place", "event", "1001"});
+
+            verify(languageService).message("Messages.HuntPlaceTooMany");
+            verify(languageService, never()).message("Messages.HuntPlaceStarted");
+        }
+
+        @Test
+        void huntWithoutArea_isRefused() {
+            huntCommand.perform(playerSender, new String[]{"hunt", "place", "event", "5"});
+
+            verify(languageService).message("Messages.HuntPlaceNoArea");
+        }
+
+        @Test
+        void spawnHunt_isRefused() {
+            hunt.setBehaviors(java.util.List.of(fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehaviors.area(registry)));
+
+            huntCommand.perform(playerSender, new String[]{"hunt", "place", "event", "5"});
+
+            verify(languageService).message("Messages.HuntPlaceSpawnHunt");
+        }
+
+        @Test
+        void tabCompletion_offersTheOptions() {
+            assertThat(huntCommand.tabComplete(playerSender, new String[]{"hunt", "place", "event", "5", "o"}))
+                    .containsExactly("on:");
+        }
     }
 
     // ==================== DELETE ====================
@@ -801,6 +914,15 @@ class HBHuntCommandTest {
 
             assertThat(result).contains("create", "delete", "enable", "disable", "list", "info",
                     "select", "active", "set", "assign", "transfer", "progress", "top", "reset");
+        }
+
+        @Test
+        void createThirdArg_returnsThePresets() {
+            when(huntConfigService.presetNames()).thenReturn(java.util.List.of("classic", "seasonal", "trail"));
+
+            ArrayList<String> result = huntCommand.tabComplete(consoleSender, new String[]{"hunt", "create", "x", "s"});
+
+            assertThat(result).containsExactly("seasonal");
         }
 
         @Test

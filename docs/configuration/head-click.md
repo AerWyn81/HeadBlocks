@@ -90,6 +90,31 @@ headClick:
 
 Play different [sounds](../reference/sounds.md) depending on whether the player has already found the head. Leave empty for no sound.
 
+## Melody
+
+```yaml
+headClick:
+  melody:
+    - BLOCK_NOTE_BLOCK_BELL:0.89:0
+    - BLOCK_NOTE_BLOCK_BELL:0.89:6
+    - BLOCK_NOTE_BLOCK_BELL:1.06:12
+```
+
+A short tune played to the player when they find a head, on top of the sound. One note per line, `SOUND:pitch:tick`:
+
+- **SOUND**: any [sound](../reference/sounds.md), the `BLOCK_NOTE_BLOCK_*` ones give a note block tune. A sound of a resource pack works too with its key, for example `myserver:jingle.bell:1.0:0`
+- **pitch**: from `0.5` to `2.0`, `1.0` being F#. Each semitone multiplies it by 1.0595: G = 1.06, A = 1.19, C = 0.71, D = 0.79, E = 0.89
+- **tick**: when the note plays after the click, 20 ticks = 1 second. Notes sharing a tick play together
+
+Invalid notes are skipped with a warning in the console. Keep `[]` for no melody. Can be set per hunt under `config.headClick.melody`.
+
+```yaml
+headClick:
+  melodySpeed: 0.5
+```
+
+`melodySpeed` changes the tempo without rewriting the notes: `1.0` (default) plays the ticks as written, `0.5` twice slower, `2.0` twice faster, from `0.25` to `4.0`. Can be set per hunt under `config.headClick.melodySpeed`.
+
 ## Commands
 
 ```yaml

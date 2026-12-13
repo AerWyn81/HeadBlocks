@@ -1,0 +1,68 @@
+# Easter: eggs appear a few at a time on spots placed in game, everybody races for them,
+# some of them are rotten and break with a bad surprise, a rare golden egg gives more.
+#
+#   1. /hb hunt create <name> easter
+#   2. Stand on each spot and run /hb spawn <name> point add (20 spots or more)
+#   3. /hb spawn <name> reroll to draw the first eggs
+#   4. Adjust the eggs, rewards and texts with /hb spawn <name> config or in hunts/<name>.yml
+#
+# Any key left out falls back to config.yml.
+preset:
+  name: 'Easter eggs'
+  description:
+    - "Eggs appear 3 at a time on your spots"
+    - "A found egg reappears elsewhere"
+    - "Rotten eggs break with nausea, rare dragon egg"
+    - "Add spots with /hb spawn <name> point add"
+icon: EGG
+behaviors:
+  free: { }
+  spawn:
+    placement: POINTS
+    points: [ ]
+    active: 3
+    goal: 15
+    maxTotalSpawns: -1
+    completion: PER_PLAYER
+    afterGoal: DENY
+    respawn:
+      onFind:
+        enabled: true
+        delay: { min: 5, max: 20 }
+      interval:
+        enabled: false
+        seconds: 3600
+        resetProgress: false
+      onStart: true
+    announce: true
+    templates:
+      egg:
+        name: 'Egg'
+        weight: 10
+        content: { kind: ITEM, value: EGG }
+      rotten:
+        name: 'Rotten egg'
+        weight: 3
+        content: { kind: ITEM, value: EGG }
+        trap:
+          chance: 100
+          commands:
+            - 'effect give %player% minecraft:nausea 6'
+      golden:
+        name: 'Dragon egg'
+        weight: 1
+        content: { kind: ITEM, value: DRAGON_EGG }
+        rewards:
+          - { type: COMMAND, value: 'give %player% minecraft:golden_carrot 5' }
+          - { type: BROADCAST, value: '%prefix% &e%player% &7found the dragon egg!' }
+config:
+  headClick:
+    messages:
+      - '%prefix% &aEgg found! &7(%current%/%max%)'
+    firework:
+      enabled: true
+  holograms:
+    found:
+      enabled: false
+    notFound:
+      enabled: false

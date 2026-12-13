@@ -1,8 +1,10 @@
 package fr.aerwyn81.headblocks.services;
 
 import com.cryptomorin.xseries.XSound;
+import fr.aerwyn81.headblocks.data.Melody;
 import fr.aerwyn81.headblocks.data.TieredReward;
 import fr.aerwyn81.headblocks.data.head.visual.RenderMode;
+import fr.aerwyn81.headblocks.data.hunt.HuntSettings;
 import fr.aerwyn81.headblocks.databases.EnumTypeDatabase;
 import fr.aerwyn81.headblocks.utils.bukkit.ItemBuilder;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
@@ -20,6 +22,7 @@ public class ConfigService {
 
     private final File configFile;
     private FileConfiguration config;
+    private Melody headClickMelody;
 
     // --- Constructor ---
 
@@ -30,6 +33,7 @@ public class ConfigService {
 
     public void reloadConfig() {
         config = YamlConfiguration.loadConfiguration(configFile);
+        headClickMelody = null;
     }
 
     // --- For tests: access to underlying config ---
@@ -87,6 +91,13 @@ public class ConfigService {
 
     public String headClickNotOwnSound() {
         return config.getString("headClick.sounds.notOwn");
+    }
+
+    public Melody headClickMelody() {
+        if (headClickMelody == null) {
+            headClickMelody = Melody.parse(config.getStringList("headClick.melody"));
+        }
+        return headClickMelody;
     }
 
     public List<String> headClickMessages() {
@@ -506,18 +517,6 @@ public class ConfigService {
         return config.getBoolean("placeholders.leaderboard.nickname", false);
     }
 
-    public boolean spinEnabled() {
-        return config.getBoolean("spin.enabled", true);
-    }
-
-    public int spinSpeed() {
-        return config.getInt("spin.speed", 1);
-    }
-
-    public boolean spinLinked() {
-        return config.getBoolean("spin.linked", true);
-    }
-
     public RenderMode renderingMode() {
         var mode = RenderMode.of(config.getString("rendering.mode", "BLOCK"));
         return mode == null ? RenderMode.BLOCK : mode;
@@ -529,6 +528,18 @@ public class ConfigService {
 
     public boolean renderingGlow() {
         return config.getBoolean("rendering.glow", false);
+    }
+
+    public double headClickMelodySpeed() {
+        return HuntSettings.clampMelodySpeed(config.getDouble("headClick.melodySpeed", 1.0));
+    }
+
+    public int placementMaxPerCommand() {
+        return Math.max(1, config.getInt("placement.maxPerCommand", 1000));
+    }
+
+    public int renderingRevealDistance() {
+        return HuntSettings.clampDistance(config.getInt("rendering.revealDistance", 0));
     }
 
     public int hintDistanceBlocks() {

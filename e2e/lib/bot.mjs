@@ -28,10 +28,16 @@ export class TestBot {
         this.server = server;
         this.username = username;
         this.messages = [];
+        this.sounds = [];
+        this.titles = [];
+        this.spawned = [];
     }
 
     async join() {
         this.messages = [];
+        this.sounds = [];
+        this.titles = [];
+        this.spawned = [];
         this.bot = mineflayer.createBot({
             host: '127.0.0.1',
             port: SERVER_PORT,
@@ -51,6 +57,23 @@ export class TestBot {
                 console.log(`[raw] ${JSON.stringify(message.json)}`);
             }
         });
+
+        this.bot.on('soundEffectHeard', (name, position, volume, pitch) => this.sounds.push({
+            name,
+            pitch,
+            at: Date.now()
+        }));
+        this.bot.on('hardcodedSoundEffectHeard', (id, category, position, volume, pitch) =>
+            this.sounds.push({name: this.bot.registry?.sounds?.[id]?.name ?? String(id), pitch, at: Date.now()}));
+        this.bot.on('entitySpawn', entity => this.spawned.push(entity.name));
+        this.bot._client.on('set_title_text', packet => this.titles.push({
+            text: JSON.stringify(packet.text),
+            type: 'title'
+        }));
+        this.bot._client.on('set_title_subtitle', packet => this.titles.push({
+            text: JSON.stringify(packet.text),
+            type: 'subtitle'
+        }));
 
         await new Promise((resolve, reject) => {
             this.bot.once('spawn', resolve);
@@ -172,8 +195,8 @@ export class TestBot {
         return this.bot.blockAt(ground.offset(0, 1, 0));
     }
 
-    async placeHeads(spots, {expect = /HeadBlock placed/} = {}) {
-        await this.server.console(`give ${this.username} ${HEAD_ITEM} ${spots.length}`);
+    async holdHead(count = 1) {
+        await this.server.console(`give ${this.username} ${HEAD_ITEM} ${count}`);
         await this.bot.waitForTicks(10);
 
         const item = this.bot.inventory.items().find(stack => stack.name === 'player_head');
@@ -181,6 +204,15 @@ export class TestBot {
             throw new Error('The HeadBlocks head item was not given');
         }
         await this.bot.equip(item, 'hand');
+    }
+
+    async moveTo(x, y, z) {
+        await this.server.console(`tp ${this.username} ${x + 0.5} ${y} ${z + 0.5}`);
+        await this.bot.waitForTicks(20);
+    }
+
+    async placeHeads(spots, {expect = /HeadBlock placed/} = {}) {
+        await this.holdHead(spots.length);
 
         this.bot.setControlState('sneak', true);
         await this.bot.waitForTicks(5);

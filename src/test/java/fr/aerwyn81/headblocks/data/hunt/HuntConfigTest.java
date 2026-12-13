@@ -243,10 +243,8 @@ class HuntConfigTest {
     class Spin {
 
         @Test
-        void isSpinEnabled_fallsBackToConfigService_whenNoOverride() {
-            when(configService.spinEnabled()).thenReturn(true);
-
-            assertThat(config.isSpinEnabled()).isTrue();
+        void isSpinEnabled_isOff_whenNoOverride() {
+            assertThat(config.isSpinEnabled()).isFalse();
         }
 
         @Test
@@ -257,10 +255,8 @@ class HuntConfigTest {
         }
 
         @Test
-        void spinSpeed_fallsBackToConfigService_whenNoOverride() {
-            when(configService.spinSpeed()).thenReturn(2);
-
-            assertThat(config.getSpinSpeed()).isEqualTo(2);
+        void spinSpeed_hasADefault_whenNoOverride() {
+            assertThat(config.getSpinSpeed()).isEqualTo(HuntConfig.DEFAULT_SPIN_SPEED);
         }
 
         @Test

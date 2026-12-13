@@ -29,6 +29,8 @@ public class GuiService {
     private final OrderGui orderManager;
     private final HintGui hintManager;
     private final BehaviorSelectionGui behaviorSelectionManager;
+    private final HuntSettingsGui huntSettingsGui;
+    private final PresetsGui presetsGui;
     private final TimedConfigGui timedConfigManager;
     private final ScheduledConfigGui scheduledConfigManager;
     private final RequirementsGui requirementsGui;
@@ -56,6 +58,16 @@ public class GuiService {
         this.requirementsGui = new RequirementsGui(registry);
         this.catalogGui = new CatalogGui(registry);
         this.spawnConfigGui = new SpawnConfigGui(registry);
+        this.huntSettingsGui = new HuntSettingsGui(registry);
+        this.presetsGui = new PresetsGui(registry);
+    }
+
+    public HuntSettingsGui getHuntSettingsGui() {
+        return huntSettingsGui;
+    }
+
+    public PresetsGui getPresetsGui() {
+        return presetsGui;
     }
 
     // --- Instance methods ---

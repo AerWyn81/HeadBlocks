@@ -342,7 +342,7 @@ class HBHuntTest {
         hunt.addHead(UUID.randomUUID());
 
         Behavior target = mock(Behavior.class);
-        when(target.targetCount()).thenReturn(OptionalInt.of(10));
+        when(target.targetCount(any())).thenReturn(OptionalInt.of(10));
         hunt.setBehaviors(List.of(new FreeBehavior(), target));
 
         assertThat(hunt.getTargetCount()).isEqualTo(10);
@@ -354,7 +354,7 @@ class HBHuntTest {
         HBHunt hunt = new HBHunt(configService, "test", "Test", HuntState.ACTIVE, 1, "DIAMOND");
 
         Behavior target = mock(Behavior.class);
-        when(target.targetCount()).thenReturn(OptionalInt.of(5));
+        when(target.targetCount(any())).thenReturn(OptionalInt.of(5));
         hunt.setBehaviors(List.of(target));
 
         assertThat(hunt.isValid()).isTrue();

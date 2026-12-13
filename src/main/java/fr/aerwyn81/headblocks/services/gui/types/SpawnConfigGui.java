@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 public class SpawnConfigGui {
@@ -60,56 +61,46 @@ public class SpawnConfigGui {
         Runnable reopen = () -> openSettings(player);
         var menu = filledMenu(ls.message("Gui.SpawnConfigTitle"));
 
-        menu.setItem(0, 10, number(Material.PLAYER_HEAD, "Active", draft.active, 1, 1, 10,
-                value -> draft.active = value, reopen));
+        boolean area = draft.placement == SpawnBehavior.Placement.AREA;
+        menu.setItem(0, 4, choice(draft.perPlayer ? Material.ENDER_EYE : Material.ENDER_PEARL, "Mode", draft.perPlayer ? "PER_PLAYER" : "SHARED",
+                () -> draft.perPlayer = !draft.perPlayer, reopen));
+
+        if (draft.perPlayer) {
+            menu.setItem(0, 10, item(Material.CHEST_MINECART, "Pool", VALUE_PLACEHOLDER,
+                    draft.pool == 0 ? ls.message("Gui.SpawnConfigPoolAuto") : String.valueOf(draft.pool), event -> {
+                        int amount = event.isShiftClick() ? 10 : 1;
+                        draft.pool = Math.max(0, draft.pool + (event.isRightClick() ? -amount : amount));
+                        reopen.run();
+                    }));
+        } else {
+            menu.setItem(0, 10, number(Material.PLAYER_HEAD, "Active", draft.active, 1, 1, 10,
+                    value -> draft.active = value, reopen));
+        }
         menu.setItem(0, 11, number(Material.TARGET, "Goal", draft.goal, 1, 1, 10,
                 value -> draft.goal = value, reopen));
-        menu.setItem(0, 12, number(Material.HOPPER, "MaxTotal", draft.maxTotalSpawns, -1, 1, 10,
-                value -> draft.maxTotalSpawns = nextMaxTotal(value, draft.maxTotalSpawns), reopen));
-        menu.setItem(0, 14, choice(Material.GOLDEN_HELMET, "Completion", draft.completion.name(),
+        menu.setItem(0, 12, sharedOnly(draft, "MaxTotal", () -> number(Material.HOPPER, "MaxTotal", draft.maxTotalSpawns, -1, 1, 10,
+                value -> draft.maxTotalSpawns = nextMaxTotal(value, draft.maxTotalSpawns), reopen)));
+        menu.setItem(0, 13, choice(Material.GOLDEN_HELMET, "Completion", draft.completion.name(),
                 () -> draft.completion = draft.completion == SpawnCompletion.PER_PLAYER
                         ? SpawnCompletion.FIRST_WINS : SpawnCompletion.PER_PLAYER, reopen));
-        menu.setItem(0, 15, choice(Material.IRON_DOOR, "AfterGoal", draft.afterGoal.name(),
-                () -> draft.afterGoal = draft.afterGoal == AfterGoal.DENY ? AfterGoal.CONTINUE : AfterGoal.DENY, reopen));
+        menu.setItem(0, 14, sharedOnly(draft, "AfterGoal", () -> choice(Material.IRON_DOOR, "AfterGoal", draft.afterGoal.name(),
+                () -> draft.afterGoal = draft.afterGoal == AfterGoal.DENY ? AfterGoal.CONTINUE : AfterGoal.DENY, reopen)));
         menu.setItem(0, 16, templatesItem(draft));
 
         menu.setItem(0, 19, choice(Material.MAP, "Placement", draft.placement.name(),
                 () -> draft.placement = draft.placement == SpawnBehavior.Placement.POINTS
                         ? SpawnBehavior.Placement.AREA : SpawnBehavior.Placement.POINTS, reopen));
-        if (draft.placement == SpawnBehavior.Placement.AREA) {
-            menu.setItem(0, 20, toggle("Surface", draft.surface, () -> draft.surface = !draft.surface, reopen));
-            menu.setItem(0, 21, number(Material.COMPASS, "MaxTries", draft.maxTries, 1, 1, 10,
-                    value -> draft.maxTries = value, reopen));
-            menu.setItem(0, 23, choice(Material.GRASS_BLOCK, "BlockFilter", draft.filter.name(),
-                    () -> draft.filter = draft.filter == AreaOptions.BlockFilter.BLACKLIST
-                            ? AreaOptions.BlockFilter.WHITELIST : AreaOptions.BlockFilter.BLACKLIST, reopen));
-            menu.setItem(0, 24, blocksItem(player, draft, reopen));
-        }
+        menu.setItem(0, 20, area ? toggle("Surface", draft.surface, () -> draft.surface = !draft.surface, reopen)
+                : unused("Surface", "Gui.SpawnConfigAreaOnly"));
+        menu.setItem(0, 21, area ? number(Material.COMPASS, "MaxTries", draft.maxTries, 1, 1, 10,
+                value -> draft.maxTries = value, reopen) : unused("MaxTries", "Gui.SpawnConfigAreaOnly"));
+        menu.setItem(0, 22, area ? choice(Material.GRASS_BLOCK, "BlockFilter", draft.filter.name(),
+                () -> draft.filter = draft.filter == AreaOptions.BlockFilter.BLACKLIST
+                        ? AreaOptions.BlockFilter.WHITELIST : AreaOptions.BlockFilter.BLACKLIST, reopen)
+                : unused("BlockFilter", "Gui.SpawnConfigAreaOnly"));
+        menu.setItem(0, 23, area ? blocksItem(player, draft, reopen) : unused("Blocks", "Gui.SpawnConfigAreaOnly"));
 
-        menu.setItem(0, 28, toggle("OnFind", draft.onFind, () -> draft.onFind = !draft.onFind, reopen));
-        menu.setItem(0, 29, number(Material.CLOCK, "MinDelay", draft.minDelay, 0, 1, 10, value -> {
-            draft.minDelay = value;
-            draft.maxDelay = Math.max(draft.maxDelay, value);
-        }, reopen));
-        menu.setItem(0, 30, number(Material.CLOCK, "MaxDelay", draft.maxDelay, 0, 1, 10, value -> {
-            draft.maxDelay = value;
-            draft.minDelay = Math.min(draft.minDelay, value);
-        }, reopen));
-        menu.setItem(0, 31, toggle("OnStart", draft.onStart, () -> draft.onStart = !draft.onStart, reopen));
-        menu.setItem(0, 32, toggle("Interval", draft.interval, () -> draft.interval = !draft.interval, reopen));
-        menu.setItem(0, 33, number(Material.RECOVERY_COMPASS, "IntervalSeconds", draft.intervalSeconds, 60, 60, 600,
-                value -> draft.intervalSeconds = value, reopen));
-        menu.setItem(0, 34, toggle("ResetProgress", draft.resetProgress,
-                () -> draft.resetProgress = !draft.resetProgress, reopen));
-
-        menu.setItem(0, 37, toggle("Announce", draft.announce, () -> draft.announce = !draft.announce, reopen));
-        menu.setItem(0, 38, toggle("Log", draft.log, () -> draft.log = !draft.log, reopen));
-        menu.setItem(0, 39, toggle("Debug", draft.debug, () -> draft.debug = !draft.debug, reopen));
-        menu.setItem(0, 40, choice(Material.EXPERIENCE_BOTTLE, "Scoring", draft.scoring.name(),
-                () -> draft.scoring = draft.scoring == SpawnOptions.Scoring.HEADS
-                        ? SpawnOptions.Scoring.POINTS : SpawnOptions.Scoring.HEADS, reopen));
-        menu.setItem(0, 41, toggle("ResetOnActivate", draft.resetOnActivate,
-                () -> draft.resetOnActivate = !draft.resetOnActivate, reopen));
+        sharedOptions(menu, draft, reopen);
 
         if (draft.isValid()) {
             menu.setItem(0, 43, new ItemGUI(new ItemBuilder(Material.DIAMOND)
@@ -139,6 +130,49 @@ public class SpawnConfigGui {
                 : null);
 
         player.openInventory(menu.getInventory());
+    }
+
+    private void sharedOptions(HBMenu menu, SpawnDraft draft, Runnable reopen) {
+        menu.setItem(0, 28, sharedOnly(draft, "OnFind", () -> toggle("OnFind", draft.onFind, () -> draft.onFind = !draft.onFind, reopen)));
+        menu.setItem(0, 29, sharedOnly(draft, "MinDelay", () -> number(Material.CLOCK, "MinDelay", draft.minDelay, 0, 1, 10, value -> {
+            draft.minDelay = value;
+            draft.maxDelay = Math.max(draft.maxDelay, value);
+        }, reopen)));
+        menu.setItem(0, 30, sharedOnly(draft, "MaxDelay", () -> number(Material.CLOCK, "MaxDelay", draft.maxDelay, 0, 1, 10, value -> {
+            draft.maxDelay = value;
+            draft.minDelay = Math.min(draft.minDelay, value);
+        }, reopen)));
+        menu.setItem(0, 31, sharedOnly(draft, "OnStart", () -> toggle("OnStart", draft.onStart, () -> draft.onStart = !draft.onStart, reopen)));
+        menu.setItem(0, 32, sharedOnly(draft, "Interval", () -> toggle("Interval", draft.interval, () -> draft.interval = !draft.interval, reopen)));
+        menu.setItem(0, 33, sharedOnly(draft, "IntervalSeconds", () -> number(Material.RECOVERY_COMPASS, "IntervalSeconds", draft.intervalSeconds, 60, 60, 600,
+                value -> draft.intervalSeconds = value, reopen)));
+        menu.setItem(0, 34, sharedOnly(draft, "ResetProgress", () -> toggle("ResetProgress", draft.resetProgress,
+                () -> draft.resetProgress = !draft.resetProgress, reopen)));
+
+        menu.setItem(0, 37, sharedOnly(draft, "Announce", () -> toggle("Announce", draft.announce, () -> draft.announce = !draft.announce, reopen)));
+        menu.setItem(0, 38, sharedOnly(draft, "Log", () -> toggle("Log", draft.log, () -> draft.log = !draft.log, reopen)));
+        menu.setItem(0, 39, sharedOnly(draft, "Debug", () -> toggle("Debug", draft.debug, () -> draft.debug = !draft.debug, reopen)));
+        menu.setItem(0, 40, sharedOnly(draft, "Scoring", () -> choice(Material.EXPERIENCE_BOTTLE, "Scoring", draft.scoring.name(),
+                () -> draft.scoring = draft.scoring == SpawnOptions.Scoring.HEADS
+                        ? SpawnOptions.Scoring.POINTS : SpawnOptions.Scoring.HEADS, reopen)));
+        menu.setItem(0, 41, sharedOnly(draft, "ResetOnActivate", () -> toggle("ResetOnActivate", draft.resetOnActivate,
+                () -> draft.resetOnActivate = !draft.resetOnActivate, reopen)));
+    }
+
+    private ItemGUI sharedOnly(SpawnDraft draft, String key, Supplier<ItemGUI> item) {
+        return draft.perPlayer ? unused(key, "Gui.SpawnConfigSharedOnly") : item.get();
+    }
+
+    private ItemGUI unused(String key, String reasonKey) {
+        return unusedNamed(SPAWN_CONFIG_PREFIX + key, reasonKey);
+    }
+
+    private ItemGUI unusedNamed(String nameKey, String reasonKey) {
+        var ls = registry.getLanguageService();
+        return new ItemGUI(new ItemBuilder(Material.LIGHT_GRAY_STAINED_GLASS_PANE)
+                .setName("§8" + MessageUtils.unColorize(ls.message(nameKey)))
+                .setLore(ls.messageList(reasonKey))
+                .toItemStack());
     }
 
     private ItemGUI blocksItem(Player player, SpawnDraft draft, Runnable reopen) {
@@ -253,17 +287,19 @@ public class SpawnConfigGui {
 
         menu.setItem(0, 19, number(Material.ANVIL, "TemplateWeight", template.weight(), 0, 1, 10,
                 value -> draft.setWeight(templateId, value), reopen));
-        menu.setItem(0, 20, decimal(Material.EXPERIENCE_BOTTLE, "TemplatePoints", template.points(), -100_000, 100_000,
-                value -> draft.update(templateId, t -> t.withPoints(value)), reopen));
+        menu.setItem(0, 20, sharedOnly(draft, "TemplatePoints", () -> decimal(Material.EXPERIENCE_BOTTLE, "TemplatePoints", template.points(), -100_000, 100_000,
+                value -> draft.update(templateId, t -> t.withPoints(value)), reopen)));
         menu.setItem(0, 21, rewardsItem(player, template));
         menu.setItem(0, 22, decimal(Material.EMERALD, "TemplateRewardChance", template.rewardChance(), 0, 100,
                 value -> draft.update(templateId, t -> t.withRewardDraw(t.randomReward(), value)), reopen, 5, 25));
         menu.setItem(0, 23, toggle("TemplateRandomReward", template.randomReward(),
                 () -> draft.update(templateId, t -> t.withRewardDraw(!t.randomReward(), t.rewardChance())), reopen));
-        menu.setItem(0, 24, decimal(Material.TNT, "TemplateTrapChance", template.trapChance(), 0, 100,
-                value -> draft.update(templateId, t -> t.withTrap(value, t.trapCommands())), reopen, 5, 25));
-        menu.setItem(0, 25, trapCommandsItem(player, template, reopen));
-        menu.setItem(0, 31, particleItem(player, template, reopen));
+        menu.setItem(0, 24, sharedOnly(draft, "TemplateTrapChance", () -> decimal(Material.TNT, "TemplateTrapChance", template.trapChance(), 0, 100,
+                value -> draft.update(templateId, t -> t.withTrap(value, t.trapCommands())), reopen, 5, 25)));
+        menu.setItem(0, 25, draft.perPlayer ? unusedNamed("Gui.SpawnTemplateTrapCommands", "Gui.SpawnConfigSharedOnly")
+                : trapCommandsItem(player, template, reopen));
+        menu.setItem(0, 31, draft.perPlayer ? unusedNamed("Gui.SpawnTemplateParticle", "Gui.SpawnConfigSharedOnly")
+                : particleItem(player, template, reopen));
 
         menu.setPaginationButtonBuilder((type, inventory) -> type == HBPaginationButtonType.CLOSE_BUTTON
                 ? backButton(event -> openTemplates(player))

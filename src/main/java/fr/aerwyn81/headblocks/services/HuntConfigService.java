@@ -2,11 +2,11 @@ package fr.aerwyn81.headblocks.services;
 
 import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.data.HeadLocation;
+import fr.aerwyn81.headblocks.data.HintMode;
+import fr.aerwyn81.headblocks.data.Melody;
 import fr.aerwyn81.headblocks.data.TieredReward;
 import fr.aerwyn81.headblocks.data.head.visual.RenderMode;
-import fr.aerwyn81.headblocks.data.hunt.HBHunt;
-import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
-import fr.aerwyn81.headblocks.data.hunt.HuntState;
+import fr.aerwyn81.headblocks.data.hunt.*;
 import fr.aerwyn81.headblocks.data.hunt.behavior.Behavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.OrderedBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior;
@@ -15,6 +15,7 @@ import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementSet;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementType;
 import fr.aerwyn81.headblocks.data.hunt.requirement.types.AreaRequirement;
 import fr.aerwyn81.headblocks.utils.bukkit.PluginProvider;
+import fr.aerwyn81.headblocks.utils.config.YamlFiles;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
 import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
 import org.bukkit.configuration.ConfigurationSection;
@@ -25,12 +26,19 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
 
 public class HuntConfigService {
     private static final String RENDERING_MODE = "rendering.mode";
     private static final String RENDERING_SCALE = "rendering.scale";
     private static final String RENDERING_GLOW = "rendering.glow";
+    private static final String RENDERING_REVEAL_DISTANCE = "rendering.revealDistance";
     private static final String RENDERING = "rendering";
+    private static final String HEAD_CLICK_MELODY = "headClick.melody";
+    private static final String HEAD_CLICK_MELODY_SPEED = "headClick.melodySpeed";
+    private static final String HINTS_MESSAGE = "hints.message";
+    private static final String HINTS_MODE = "hints.mode";
     private static final String REQUIREMENTS = "requirements";
     private static final String DEFAULT = "default";
     private static final String HEAD_CLICK_TITLE_ENABLED = "headClick.title.enabled";
@@ -78,8 +86,11 @@ public class HuntConfigService {
     private File huntsDir;
 
     private final Map<String, YamlConfiguration> yamlCache = new ConcurrentHashMap<>();
+    private static final long SAVE_DELAY_TICKS = 20L;
     private final Set<String> savePendingHunts = ConcurrentHashMap.newKeySet();
+    private final Map<String, Queue<Consumer<YamlConfiguration>>> pendingLocations = new ConcurrentHashMap<>();
     private final HuntFileWriter writer = new HuntFileWriter(huntId -> new File(huntsDir, huntId + ".yml"));
+    private final HuntPresets presets;
 
     // --- Constructor ---
 
@@ -89,6 +100,7 @@ public class HuntConfigService {
         this.configService = configService;
         this.registry = registry;
         this.scheduler = scheduler;
+        this.presets = new HuntPresets(pluginProvider);
 
         initialize();
     }
@@ -106,9 +118,11 @@ public class HuntConfigService {
             LogUtil.error("Failed to create hunts directory: {0}", huntsDir.getAbsolutePath());
         }
 
-        if (!huntFileExists(DEFAULT)) {
+        if (!isGeneratedHunt(DEFAULT)) {
             generateDefaultFromConfig();
         }
+
+        presets.install();
     }
 
     public void flush() {
@@ -123,6 +137,7 @@ public class HuntConfigService {
                     continue;
                 }
                 revision = writer.revisionOf(huntId);
+                applyPendingLocations(huntId, yaml);
                 content = yaml.saveToString();
             }
 
@@ -162,6 +177,52 @@ public class HuntConfigService {
             return null;
         }
 
+        return loadHunt(yaml, id);
+    }
+
+    public List<String> presetNames() {
+        return presets.names();
+    }
+
+    public List<HuntPreset> presets() {
+        return presets.all();
+    }
+
+    public HuntPreset preset(String presetName) {
+        return presets.find(presetName);
+    }
+
+    public HBHunt previewPreset(String presetName, String huntId, String displayName) {
+        YamlConfiguration yaml = presetYaml(presetName, huntId, displayName);
+        return yaml == null ? null : loadHunt(yaml, huntId, false);
+    }
+
+    public HBHunt createFromPreset(String presetName, String huntId, String displayName) {
+        YamlConfiguration yaml = presetYaml(presetName, huntId, displayName);
+        if (yaml == null) {
+            return null;
+        }
+
+        HBHunt hunt = loadHunt(yaml, huntId);
+        yamlCache.put(huntId, yaml);
+        return hunt;
+    }
+
+    private YamlConfiguration presetYaml(String presetName, String huntId, String displayName) {
+        YamlConfiguration yaml = presets.hunt(presetName);
+        if (yaml != null) {
+            yaml.set("id", huntId);
+            yaml.set(DISPLAY_NAME, displayName);
+            yaml.set(STATE, HuntState.ACTIVE.name());
+        }
+        return yaml;
+    }
+
+    private HBHunt loadHunt(YamlConfiguration yaml, String id) {
+        return loadHunt(yaml, id, true);
+    }
+
+    private HBHunt loadHunt(YamlConfiguration yaml, String id, boolean registered) {
         String displayName = yaml.getString(DISPLAY_NAME, id);
         HuntState state = HuntState.of(yaml.getString(STATE, "ACTIVE"));
         int priority = yaml.getInt(PRIORITY, 1);
@@ -178,7 +239,7 @@ public class HuntConfigService {
 
         boolean hadLegacyZone = yaml.contains("behaviors.zone");
         if (hadLegacyZone) {
-            if (hasRequirements) {
+            if (hasRequirements && registered) {
                 LogUtil.warning("Hunt {0}: the leftover bounded zone was dropped, "
                         + "the requirements section takes precedence.", id);
             } else {
@@ -187,7 +248,7 @@ public class HuntConfigService {
         }
 
         hunt.setRequirements(requirements);
-        if (behaviors.stream().anyMatch(b -> b instanceof SpawnBehavior spawn && spawn.placement() == SpawnBehavior.Placement.AREA)
+        if (registered && behaviors.stream().anyMatch(b -> b instanceof SpawnBehavior spawn && spawn.placement() == SpawnBehavior.Placement.AREA)
                 && SpawnBehavior.areaOf(hunt) == null) {
             LogUtil.warning("Hunt {0}: heads spawning in the area need an area requirement, no head will appear.", id);
         }
@@ -195,7 +256,7 @@ public class HuntConfigService {
         HuntConfig huntConfig = loadHuntConfig(yaml);
         hunt.setConfig(huntConfig);
 
-        if (hadLegacyZone) {
+        if (hadLegacyZone && registered) {
             yamlCache.put(id, yaml);
             saveHunt(hunt);
         }
@@ -241,10 +302,21 @@ public class HuntConfigService {
             saveHuntConfig(yaml, hunt.getConfig());
 
             revision = writer.markChanged(hunt.getId());
+            applyPendingLocations(hunt.getId(), yaml);
             content = yaml.saveToString();
         }
 
         writer.write(hunt.getId(), content, revision);
+    }
+
+    private boolean isGeneratedHunt(String huntId) {
+        File file = new File(huntsDir, huntId + ".yml");
+        if (!file.exists()) {
+            return false;
+        }
+
+        var yaml = YamlFiles.loadOrNull(file);
+        return yaml == null || yaml.contains("id");
     }
 
     public boolean huntFileExists(String huntId) {
@@ -253,6 +325,7 @@ public class HuntConfigService {
 
     public void deleteHuntFile(String huntId) {
         yamlCache.remove(huntId);
+        pendingLocations.remove(huntId);
         savePendingHunts.remove(huntId);
         writer.forget(huntId);
 
@@ -319,7 +392,7 @@ public class HuntConfigService {
         }
 
         File defaultFile = new File(dir, "default.yml");
-        if (defaultFile.exists()) {
+        if (isGeneratedHunt(DEFAULT)) {
             return;
         }
 
@@ -340,12 +413,31 @@ public class HuntConfigService {
         writeDefaultDisplay(yaml, p);
         writeDefaultTieredRewards(yaml, p);
 
+        if (defaultFile.exists()) {
+            yaml = keepExistingValues(YamlConfiguration.loadConfiguration(defaultFile), yaml);
+        }
+
         try {
             yaml.save(defaultFile);
             LogUtil.success("hunts/default.yml generated successfully.");
         } catch (IOException e) {
             LogUtil.error("Failed to generate hunts/default.yml: {0}", e.getMessage());
         }
+    }
+
+    private static YamlConfiguration keepExistingValues(YamlConfiguration existing, YamlConfiguration generated) {
+        existing.set("id", DEFAULT);
+        for (String key : generated.getKeys(true)) {
+            if (existing.contains(key) || key.startsWith("behaviors") && existing.contains("behaviors")) {
+                continue;
+            }
+            if (!generated.isConfigurationSection(key)) {
+                existing.set(key, generated.get(key));
+            } else if (generated.getConfigurationSection(key).getKeys(false).isEmpty()) {
+                existing.createSection(key);
+            }
+        }
+        return existing;
     }
 
     private void writeDefaultHeadClick(YamlConfiguration yaml, String p) {
@@ -402,10 +494,6 @@ public class HuntConfigService {
         yaml.set(p + HINTS_DISTANCE, configService.hintDistanceBlocks());
         yaml.set(p + HINTS_FREQUENCY, configService.hintFrequency());
 
-        yaml.set(p + SPIN_ENABLED, configService.spinEnabled());
-        yaml.set(p + SPIN_SPEED, configService.spinSpeed());
-        yaml.set(p + SPIN_LINKED, configService.spinLinked());
-
         yaml.set(p + PARTICLES_FOUND_ENABLED, configService.particlesFoundEnabled());
         yaml.set(p + PARTICLES_FOUND_TYPE, configService.particlesFoundType());
         yaml.set(p + PARTICLES_FOUND_AMOUNT, configService.particlesFoundAmount());
@@ -449,6 +537,7 @@ public class HuntConfigService {
         }
 
         synchronized (yaml) {
+            applyPendingLocations(huntId, yaml);
             ConfigurationSection section = yaml.getConfigurationSection("locations");
             if (section == null) {
                 return locations;
@@ -475,11 +564,7 @@ public class HuntConfigService {
             return;
         }
 
-        synchronized (yaml) {
-            headLocation.saveInConfig(yaml);
-            writer.markChanged(huntId);
-        }
-
+        enqueueLocation(huntId, target -> headLocation.saveInConfig(target));
         debouncedSave(huntId, yaml);
     }
 
@@ -489,12 +574,25 @@ public class HuntConfigService {
             return;
         }
 
-        synchronized (yaml) {
-            yaml.set("locations." + headUuid, null);
-            writer.markChanged(huntId);
+        enqueueLocation(huntId, target -> target.set("locations." + headUuid, null));
+        debouncedSave(huntId, yaml);
+    }
+
+    private void enqueueLocation(String huntId, Consumer<YamlConfiguration> change) {
+        pendingLocations.computeIfAbsent(huntId, id -> new ConcurrentLinkedQueue<>()).add(change);
+        writer.markChanged(huntId);
+    }
+
+    private void applyPendingLocations(String huntId, YamlConfiguration yaml) {
+        var changes = pendingLocations.get(huntId);
+        if (changes == null) {
+            return;
         }
 
-        debouncedSave(huntId, yaml);
+        Consumer<YamlConfiguration> change;
+        while ((change = changes.poll()) != null) {
+            change.accept(yaml);
+        }
     }
 
     private YamlConfiguration getOrLoadHuntYaml(String huntId) {
@@ -519,6 +617,7 @@ public class HuntConfigService {
 
     public void invalidateAllYamlCaches() {
         yamlCache.clear();
+        pendingLocations.clear();
     }
 
     private void debouncedSave(String huntId, YamlConfiguration yaml) {
@@ -538,19 +637,21 @@ public class HuntConfigService {
                 return;
             }
 
-            String content;
-            long revision;
-            synchronized (yaml) {
-                revision = writer.revisionOf(huntId);
-                content = yaml.saveToString();
-            }
-
             scheduler.runTaskAsync(() -> {
-                if (yamlCache.get(huntId) == yaml) {
-                    writer.write(huntId, content, revision);
+                if (yamlCache.get(huntId) != yaml) {
+                    return;
                 }
+
+                String content;
+                long revision;
+                synchronized (yaml) {
+                    revision = writer.revisionOf(huntId);
+                    applyPendingLocations(huntId, yaml);
+                    content = yaml.saveToString();
+                }
+                writer.write(huntId, content, revision);
             });
-        }, 1L);
+        }, SAVE_DELAY_TICKS);
     }
 
     // --- Private helpers ---
@@ -639,6 +740,12 @@ public class HuntConfigService {
         if (yaml.contains(p + HEAD_CLICK_SOUND_ALREADY_OWN)) {
             hc.setHeadClickSoundAlreadyOwn(yaml.getString(p + HEAD_CLICK_SOUND_ALREADY_OWN));
         }
+        if (yaml.contains(p + HEAD_CLICK_MELODY)) {
+            hc.setHeadClickMelody(Melody.parse(yaml.getStringList(p + HEAD_CLICK_MELODY)));
+        }
+        if (yaml.contains(p + HEAD_CLICK_MELODY_SPEED)) {
+            hc.setHeadClickMelodySpeed(HuntSettings.clampMelodySpeed(yaml.getDouble(p + HEAD_CLICK_MELODY_SPEED)));
+        }
         if (yaml.contains(p + HEAD_CLICK_FIREWORK_ENABLED)) {
             hc.setFireworkEnabled(yaml.getBoolean(p + HEAD_CLICK_FIREWORK_ENABLED));
         }
@@ -679,6 +786,12 @@ public class HuntConfigService {
         if (yaml.contains(p + HINTS_FREQUENCY)) {
             hc.setHintFrequency(yaml.getInt(p + HINTS_FREQUENCY));
         }
+        if (yaml.contains(p + HINTS_MESSAGE)) {
+            hc.setHintMessage(yaml.getString(p + HINTS_MESSAGE));
+        }
+        if (yaml.contains(p + HINTS_MODE)) {
+            hc.setHintMode(HintMode.of(yaml.getString(p + HINTS_MODE)));
+        }
 
         if (yaml.contains(p + SPIN_ENABLED)) {
             hc.setSpinEnabled(yaml.getBoolean(p + SPIN_ENABLED));
@@ -704,6 +817,9 @@ public class HuntConfigService {
         }
         if (yaml.contains(p + RENDERING_GLOW)) {
             hc.setRenderGlow(yaml.getBoolean(p + RENDERING_GLOW));
+        }
+        if (yaml.contains(p + RENDERING_REVEAL_DISTANCE)) {
+            hc.setRevealDistance(HuntSettings.clampDistance(yaml.getInt(p + RENDERING_REVEAL_DISTANCE)));
         }
 
         if (yaml.contains(p + PARTICLES_FOUND_ENABLED)) {
@@ -782,6 +898,28 @@ public class HuntConfigService {
 
         if (hc.hasTieredRewards()) {
             saveTieredRewards(yaml, hc.getTieredRewards(), p);
+        }
+
+        if (hc.hasSpinConfig()) {
+            yaml.set(p + SPIN_ENABLED, hc.isSpinEnabled());
+        }
+        if (hc.hasSpinSpeed()) {
+            yaml.set(p + SPIN_SPEED, hc.getSpinSpeed());
+        }
+        if (hc.hasSpinLinked()) {
+            yaml.set(p + SPIN_LINKED, hc.isSpinLinked());
+        }
+        if (hc.hasHintsConfig()) {
+            yaml.set(p + "hints.enabled", hc.isHintsEnabled());
+        }
+        if (hc.hasHintDistance()) {
+            yaml.set(p + HINTS_DISTANCE, hc.getHintDistance());
+        }
+        if (hc.hasHeadClickMelodySpeed()) {
+            yaml.set(p + HEAD_CLICK_MELODY_SPEED, hc.getHeadClickMelodySpeed());
+        }
+        if (hc.hasRevealDistance()) {
+            yaml.set(p + RENDERING_REVEAL_DISTANCE, hc.getRevealDistance());
         }
 
         yaml.set(p + RENDERING_MODE, hc.hasRenderMode() ? hc.getRenderMode().name() : null);

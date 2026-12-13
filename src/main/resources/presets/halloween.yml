@@ -1,0 +1,47 @@
+# Halloween: pumpkins to find, open every year from one week before October 31 to one week after.
+#
+#   1. /hb hunt create <name> halloween
+#   2. Take a pumpkin from /hb give (Blocks) and place the pumpkins, or give the hunt an area
+#      and run /hb hunt place <name> 30 with the pumpkin in hand
+#   3. Adjust the texts and rewards in hunts/<name>.yml, then /hb reload
+#
+# Any key left out falls back to config.yml.
+preset:
+  name: 'Halloween pumpkins'
+  description:
+    - "Pumpkins to find, every year"
+    - "Open from October 24 to November 7"
+    - "Flame particles, sound hint up close"
+icon: JACK_O_LANTERN
+behaviors:
+  free: { }
+  scheduled:
+    mode: recurring
+    every: year
+    startRef: '10/24'
+    duration: '15d'
+config:
+  hints:
+    enabled: true
+    mode: SOUND
+    distance: 8
+    frequency: 3
+  particles:
+    notFound:
+      enabled: true
+      type: FLAME
+      amount: 2
+  headClick:
+    messages:
+      - '%prefix% &6You found a pumpkin! &7(%current%/%max%)'
+    title:
+      enabled: true
+      firstLine: '&6&lBoo!'
+      subTitle: '&7%current%/%max% pumpkins'
+      fadeIn: 5
+      stay: 40
+      fadeOut: 10
+  tieredRewards:
+    '30':
+      broadcast:
+        - '%prefix% &e%player% &6found every pumpkin!'

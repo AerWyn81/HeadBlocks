@@ -9,12 +9,17 @@ import fr.aerwyn81.headblocks.commands.HBAnnotations;
 import fr.aerwyn81.headblocks.commands.list.schedule.ScheduleCommandHandler;
 import fr.aerwyn81.headblocks.data.HeadLocation;
 import fr.aerwyn81.headblocks.data.PlayerProfileLight;
+import fr.aerwyn81.headblocks.data.head.visual.ContentKind;
 import fr.aerwyn81.headblocks.data.head.visual.RenderMode;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.data.hunt.behavior.Behavior;
+import fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.TimedBehavior;
+import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.AreaOptions;
+import fr.aerwyn81.headblocks.services.AreaPlacementService;
 import fr.aerwyn81.headblocks.utils.bukkit.HeadTargeting;
+import fr.aerwyn81.headblocks.utils.bukkit.HeadUtils;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
 import fr.aerwyn81.headblocks.utils.message.MessageUtils;
@@ -30,6 +35,7 @@ import java.util.stream.Stream;
 @HBAnnotations(command = "hunt", permission = "headblocks.admin")
 public class Hunt implements Cmd {
     private static final String RENDERING = "rendering";
+    private static final String PLACE = "place";
     private static final String RENDERING_PLACEHOLDER = "%rendering%";
     private static final String SCHEDULE = "schedule";
     private static final String MESSAGES_HUNT_USAGE = "Messages.HuntUsage";
@@ -54,10 +60,12 @@ public class Hunt implements Cmd {
 
     private final ServiceRegistry registry;
     private final ScheduleCommandHandler scheduleHandler;
+    private final AreaPlacementService areaPlacement;
 
     public Hunt(ServiceRegistry registry) {
         this.registry = registry;
         this.scheduleHandler = new ScheduleCommandHandler(registry);
+        this.areaPlacement = new AreaPlacementService(registry);
     }
 
     @Override
@@ -84,6 +92,7 @@ public class Hunt implements Cmd {
             case RESET -> handleReset(sender, args);
             case SCHEDULE -> handleSchedule(sender, args);
             case RENDERING -> handleRendering(sender, args);
+            case PLACE -> handlePlace(sender, args);
             default -> sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_USAGE));
         }
     }
@@ -104,19 +113,33 @@ public class Hunt implements Cmd {
             return;
         }
 
-        // If the sender is a player, open the behavior selection GUI
-        if (sender instanceof Player player) {
+        String huntId = name.toLowerCase();
+        String preset = args.length >= 4 ? args[3] : null;
+
+        if (preset == null && sender instanceof Player player) {
             registry.getGuiService().getBehaviorSelectionManager().open(player, name);
             return;
         }
 
-        // Console: create directly with FreeBehavior
-        String huntId = name.toLowerCase();
-        HBHunt hunt = new HBHunt(registry.getConfigService(), huntId, name, HuntState.ACTIVE, 1, "PLAYER_HEAD");
+        HBHunt hunt;
+        if (preset == null) {
+            hunt = new HBHunt(registry.getConfigService(), huntId, name, HuntState.ACTIVE, 1, "PLAYER_HEAD");
+        } else {
+            hunt = registry.getHuntConfigService().createFromPreset(preset, huntId, name);
+            if (hunt == null) {
+                sender.sendMessage(registry.getLanguageService().message("Messages.HuntPresetNotFound")
+                        .replace("%preset%", preset)
+                        .replace("%presets%", String.join(", ", registry.getHuntConfigService().presetNames())));
+                return;
+            }
+        }
 
         HuntCreateEvent createEvent = new HuntCreateEvent(hunt);
         Bukkit.getPluginManager().callEvent(createEvent);
         if (createEvent.isCancelled()) {
+            if (preset != null) {
+                registry.getHuntConfigService().deleteHuntFile(huntId);
+            }
             return;
         }
 
@@ -131,10 +154,93 @@ public class Hunt implements Cmd {
 
         registry.getHuntService().registerHunt(hunt);
         registry.getStorageService().incrementHuntVersion();
+        registry.getSpawnService().refresh(hunt);
 
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntCreated")
                 .replace(HUNT_PLACEHOLDER, hunt.getId())
                 .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+
+        if (sender instanceof Player player) {
+            registry.getHuntService().setSelectedHunt(player.getUniqueId(), hunt.getId());
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+        }
+    }
+
+    private void handlePlace(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(registry.getLanguageService().message(MESSAGES_PLAYER_ONLY));
+            return;
+        }
+
+        if (args.length < 4) {
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceUsage"));
+            return;
+        }
+
+        String huntId = args[2].toLowerCase();
+        HBHunt hunt = registry.getHuntService().getHuntById(huntId);
+        if (hunt == null) {
+            player.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_NOT_FOUND).replace(HUNT_PLACEHOLDER, huntId));
+            return;
+        }
+
+        int count = parseIntOrDefault(args[3], 0);
+        if (count <= 0) {
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceUsage"));
+            return;
+        }
+        int max = registry.getConfigService().placementMaxPerCommand();
+        if (count > max) {
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceTooMany")
+                    .replace("%max%", String.valueOf(max)));
+            return;
+        }
+
+        if (hunt.getBehaviors().stream().anyMatch(SpawnBehavior.class::isInstance)) {
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceSpawnHunt")
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+            return;
+        }
+
+        if (SpawnBehavior.areaOf(hunt) == null) {
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceNoArea")
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+            return;
+        }
+
+        var item = player.getInventory().getItemInMainHand();
+        var content = HeadUtils.isHeadBlocksItem(item) ? HeadUtils.getContent(item) : null;
+        if (content == null || content.kind() == ContentKind.FRAME) {
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceNoItem"));
+            return;
+        }
+
+        AreaOptions options;
+        try {
+            options = AreaOptions.fromArguments(Arrays.asList(args).subList(4, args.length));
+        } catch (IllegalArgumentException e) {
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceInvalidOption")
+                    .replace("%option%", e.getMessage()));
+            return;
+        }
+
+        player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceStarted")
+                .replace(COUNT_PLACEHOLDER, String.valueOf(count))
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+
+        areaPlacement.place(hunt, content, count, options, placed -> {
+            registry.getStorageService().incrementHuntVersion();
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPlaceDone")
+                    .replace("%placed%", String.valueOf(placed))
+                    .replace(COUNT_PLACEHOLDER, String.valueOf(count))
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+        });
     }
 
     private String nextFreeHuntName() {
@@ -1003,7 +1109,7 @@ public class Hunt implements Cmd {
     public ArrayList<String> tabComplete(CommandSender sender, String[] args) {
         if (args.length == 2) {
             return Stream.of("create", DELETE, ENABLE, DISABLE, "list", "info",
-                            SELECT, "active", "set", ASSIGN, TRANSFER, PROGRESS, "top", RESET, SCHEDULE, RENDERING)
+                            SELECT, "active", "set", ASSIGN, TRANSFER, PROGRESS, "top", RESET, SCHEDULE, RENDERING, PLACE)
                     .filter(s -> s.startsWith(args[1].toLowerCase())).collect(Collectors.toCollection(ArrayList::new));
         }
 
@@ -1017,7 +1123,7 @@ public class Hunt implements Cmd {
                             .collect(Collectors.toCollection(ArrayList::new));
                 }
                 case ENABLE, DISABLE, "info", SELECT, "set", ASSIGN, PROGRESS, "top", RESET, SCHEDULE,
-                     RENDERING -> {
+                     RENDERING, PLACE -> {
                     return registry.getHuntService().getHuntNames().stream()
                             .filter(n -> n.startsWith(args[2].toLowerCase()))
                             .collect(Collectors.toCollection(ArrayList::new));
@@ -1043,8 +1149,19 @@ public class Hunt implements Cmd {
                 return new ArrayList<>(scheduleHandler.tabComplete(args));
             }
 
+            if (PLACE.equals(sub) && args.length >= 5) {
+                return Stream.of("surface", "anywhere", "on:", "not:")
+                        .filter(s -> s.startsWith(args[args.length - 1].toLowerCase()))
+                        .collect(Collectors.toCollection(ArrayList::new));
+            }
+
             if (args.length == 4) {
                 switch (sub) {
+                    case "create" -> {
+                        return registry.getHuntConfigService().presetNames().stream()
+                                .filter(n -> n.startsWith(args[3].toLowerCase()))
+                                .collect(Collectors.toCollection(ArrayList::new));
+                    }
                     case ASSIGN -> {
                         return Stream.of("all", "radius")
                                 .filter(s -> s.startsWith(args[3].toLowerCase())).collect(Collectors.toCollection(ArrayList::new));

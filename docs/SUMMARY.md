@@ -7,6 +7,7 @@
 * [Overview](getting-started/README.md)
 * [Installation](getting-started/installation.md)
 * [First Steps](getting-started/first-steps.md)
+* [Presets](getting-started/presets.md)
 * [Commands and Permissions](getting-started/commands.md)
 
 ## Configuration (config.yml)

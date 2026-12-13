@@ -51,12 +51,26 @@ public class SpawnService {
     private final Map<String, SpawnState> states = new ConcurrentHashMap<>();
     private final Set<String> dirty = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Double> foundPoints = new ConcurrentHashMap<>();
+    private final SpawnPool pool;
     private ExecutorService writer;
     private Task flushTask;
 
     public SpawnService(ServiceRegistry registry, File dataFolder) {
+        this(registry, dataFolder, new SpawnPool(registry));
+    }
+
+    SpawnService(ServiceRegistry registry, File dataFolder, SpawnPool pool) {
         this.registry = registry;
         this.folder = new File(dataFolder, "spawns");
+        this.pool = pool;
+    }
+
+    public SpawnPool pool() {
+        return pool;
+    }
+
+    public boolean isPoolFilling(HBHunt hunt) {
+        return pool.isFilling(hunt);
     }
 
     public void start() {
@@ -68,6 +82,7 @@ public class SpawnService {
         purgeOrphanRows();
 
         for (HBHunt hunt : registry.getHuntService().getAllHunts()) {
+            pool.ensure(hunt);
             var behavior = behaviorOf(hunt);
             if (behavior == null) {
                 continue;
@@ -85,6 +100,7 @@ public class SpawnService {
     }
 
     public void stop() {
+        pool.cancelAll();
         if (flushTask != null) {
             flushTask.cancel();
             flushTask = null;
@@ -108,6 +124,11 @@ public class SpawnService {
     }
 
     public void onStateChanged(HBHunt hunt) {
+        if (SpawnPool.pooledOf(hunt) != null) {
+            reconfigure(hunt);
+            return;
+        }
+
         var behavior = behaviorOf(hunt);
         if (behavior == null || !hunt.isActive() || !behavior.options().resetOnActivate()) {
             reconfigure(hunt);
@@ -127,6 +148,12 @@ public class SpawnService {
     }
 
     public void reconfigure(HBHunt hunt) {
+        if (SpawnPool.pooledOf(hunt) != null) {
+            dropSharedHeads(hunt);
+            pool.ensure(hunt);
+            return;
+        }
+
         var behavior = behaviorOf(hunt);
         if (behavior == null) {
             return;
@@ -247,6 +274,7 @@ public class SpawnService {
     }
 
     public void deleteHunt(String huntId) {
+        pool.cancel(huntId);
         var state = states.remove(huntId);
         if (state != null) {
             state.cancelTasks();
@@ -279,6 +307,12 @@ public class SpawnService {
     }
 
     public void reroll(HBHunt hunt, boolean resetProgress) {
+        if (SpawnPool.pooledOf(hunt) != null) {
+            pool.reroll(hunt, placed -> {
+            });
+            return;
+        }
+
         var behavior = behaviorOf(hunt);
         if (behavior == null) {
             return;
@@ -316,6 +350,12 @@ public class SpawnService {
     }
 
     public void refresh(HBHunt hunt) {
+        if (SpawnPool.pooledOf(hunt) != null) {
+            pool.dropOffPoints(hunt);
+            pool.ensure(hunt);
+            return;
+        }
+
         var behavior = behaviorOf(hunt);
         if (behavior == null) {
             return;
@@ -336,6 +376,11 @@ public class SpawnService {
     }
 
     public void clear(HBHunt hunt) {
+        if (SpawnPool.pooledOf(hunt) != null) {
+            pool.clear(hunt);
+            return;
+        }
+
         var state = states.get(hunt.getId());
         if (state == null) {
             return;
@@ -347,6 +392,11 @@ public class SpawnService {
     }
 
     public Collection<HeadLocation> getActiveHeads(String huntId) {
+        var hunt = registry.getHuntService().getHuntById(huntId);
+        if (SpawnPool.pooledOf(hunt) != null) {
+            return registry.getHeadService().getHeadLocationsForHunt(hunt);
+        }
+
         var state = states.get(huntId);
         return state == null ? List.of() : state.active.values().stream().map(ActiveSpawn::head).toList();
     }
@@ -593,7 +643,8 @@ public class SpawnService {
     }
 
     private boolean isFree(Location location, Location avoid) {
-        if (registry.getHeadService().getHeadAt(location) != null) {
+        if (registry.getHeadService().getHeadAt(location) != null
+                || registry.getHeadService().getHeadAt(location.clone().add(0, -1, 0)) != null) {
             return false;
         }
 
@@ -809,9 +860,15 @@ public class SpawnService {
         return new File(folder, huntId + ".yml");
     }
 
+    private void dropSharedHeads(HBHunt hunt) {
+        if (states.containsKey(hunt.getId())) {
+            deleteHunt(hunt.getId());
+        }
+    }
+
     private static SpawnBehavior behaviorOf(HBHunt hunt) {
         for (var behavior : hunt.getBehaviors()) {
-            if (behavior instanceof SpawnBehavior spawnBehavior) {
+            if (behavior instanceof SpawnBehavior spawnBehavior && !spawnBehavior.perPlayer()) {
                 return spawnBehavior;
             }
         }

@@ -155,9 +155,7 @@ class HBHuntConfigTest {
     }
 
     @Test
-    void isSpinEnabled_noOverride_fallsBackToConfigService() {
-        when(configService.spinEnabled()).thenReturn(false);
-
+    void isSpinEnabled_noOverride_isOff() {
         HuntConfig config = newConfig();
 
         assertThat(config.isSpinEnabled()).isFalse();
@@ -549,9 +547,7 @@ class HBHuntConfigTest {
 
     @Test
     void getSpinSpeed_fallback() {
-        when(configService.spinSpeed()).thenReturn(2);
-
-        assertThat(newConfig().getSpinSpeed()).isEqualTo(2);
+        assertThat(newConfig().getSpinSpeed()).isEqualTo(HuntConfig.DEFAULT_SPIN_SPEED);
     }
 
     @Test
@@ -564,9 +560,7 @@ class HBHuntConfigTest {
 
     @Test
     void isSpinLinked_fallback() {
-        when(configService.spinLinked()).thenReturn(false);
-
-        assertThat(newConfig().isSpinLinked()).isFalse();
+        assertThat(newConfig().isSpinLinked()).isTrue();
     }
 
     // ---- Particles remaining ----

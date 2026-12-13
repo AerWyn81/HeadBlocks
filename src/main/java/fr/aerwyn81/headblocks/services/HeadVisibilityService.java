@@ -14,24 +14,47 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class HeadVisibilityService {
     private final ServiceRegistry registry;
     private final Map<UUID, Set<UUID>> foundHeads = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<UUID>> revealedHeads = new ConcurrentHashMap<>();
+    private final AtomicBoolean refreshQueued = new AtomicBoolean();
 
     public HeadVisibilityService(ServiceRegistry registry) {
         this.registry = registry;
     }
 
     public void onSpawned(HeadLocation head, List<Entity> entities) {
-        if (!isEnabled()) {
+        if (!isEnabled() && !isRestricted(head)) {
             return;
         }
 
         for (var player : Bukkit.getOnlinePlayers()) {
-            if (hasFound(player.getUniqueId(), head.getUuid())) {
+            if (!isVisible(player.getUniqueId(), head)) {
                 registry.getScheduler().runNow(player, () -> setVisible(player, head, entities, false));
             }
+        }
+    }
+
+    public void updateReveal(Player player, HeadLocation head, double distanceSq, int revealDistance) {
+        if (revealDistance <= 0) {
+            return;
+        }
+
+        var revealed = revealedHeads.computeIfAbsent(player.getUniqueId(), uuid -> ConcurrentHashMap.newKeySet());
+        boolean changed;
+        if (distanceSq <= (double) revealDistance * revealDistance) {
+            changed = revealed.add(head.getUuid());
+        } else if (distanceSq > (double) (revealDistance + 1) * (revealDistance + 1)) {
+            changed = revealed.remove(head.getUuid());
+        } else {
+            changed = false;
+        }
+
+        if (changed) {
+            setVisible(player, head, registry.getVisualService().entitiesOf(head), isVisible(player.getUniqueId(), head));
         }
     }
 
@@ -42,7 +65,7 @@ public class HeadVisibilityService {
         }
 
         if (registry.getVisualService().isEntityRendered(head)) {
-            if (isEnabled()) {
+            if (hidesFound(head)) {
                 setVisible(player, head, registry.getVisualService().entitiesOf(head), false);
             }
             return;
@@ -67,7 +90,7 @@ public class HeadVisibilityService {
 
         var head = registry.getHeadService().getHeadByUUID(headUuid);
         if (head != null) {
-            setVisible(player, head, registry.getVisualService().entitiesOf(head), true);
+            setVisible(player, head, registry.getVisualService().entitiesOf(head), isVisible(player.getUniqueId(), head));
         }
     }
 
@@ -97,15 +120,40 @@ public class HeadVisibilityService {
             packetHiding.onPlayerJoin(player);
         }
 
-        loadFoundHeads(player);
+        if (needsFoundHeads()) {
+            loadFoundHeads(player);
+        } else {
+            refreshEntities(player);
+        }
     }
 
     public void loadOnlinePlayers() {
-        Bukkit.getOnlinePlayers().forEach(this::loadFoundHeads);
+        if (needsFoundHeads()) {
+            Bukkit.getOnlinePlayers().forEach(this::loadFoundHeads);
+        } else {
+            Bukkit.getOnlinePlayers().forEach(this::refreshEntitiesOnItsThread);
+        }
+    }
+
+    private void refreshEntitiesOnItsThread(Player player) {
+        registry.getScheduler().runNow(player, () -> refreshEntities(player));
+    }
+
+    public void onHeadRemoved(HeadLocation head) {
+        var hunt = registry.getHuntService().getHuntById(head.getHuntId());
+        if (hunt == null || !hunt.hidesFoundHeads() || !refreshQueued.compareAndSet(false, true)) {
+            return;
+        }
+
+        registry.getScheduler().runTask(() -> {
+            refreshQueued.set(false);
+            Bukkit.getOnlinePlayers().forEach(this::refreshEntitiesOnItsThread);
+        });
     }
 
     public void onQuit(UUID playerUuid) {
         foundHeads.remove(playerUuid);
+        revealedHeads.remove(playerUuid);
 
         var packetHiding = packetHiding();
         if (packetHiding != null) {
@@ -114,16 +162,50 @@ public class HeadVisibilityService {
     }
 
     public void refreshEntities(Player player) {
-        var enabled = isEnabled();
         registry.getVisualService().forEachSpawned((head, entities) ->
-                setVisible(player, head, entities, !(enabled && hasFound(player.getUniqueId(), head.getUuid()))));
+                setVisible(player, head, entities, isVisible(player.getUniqueId(), head)));
+    }
+
+    public boolean isVisible(UUID playerUuid, HeadLocation head) {
+        var hunt = registry.getHuntService().getHuntById(head.getHuntId());
+        if ((isEnabled() || (hunt != null && hunt.hidesFoundHeads())) && hasFound(playerUuid, head.getUuid())) {
+            return false;
+        }
+
+        if (hunt == null) {
+            return true;
+        }
+
+        if (hunt.getConfig().getRevealDistance() > 0 && !isRevealed(playerUuid, head.getUuid())) {
+            return false;
+        }
+
+        return hunt.assigns(playerUuid, head.getUuid());
+    }
+
+    private boolean isRestricted(HeadLocation head) {
+        var hunt = registry.getHuntService().getHuntById(head.getHuntId());
+        return hunt != null && (hunt.getConfig().getRevealDistance() > 0 || hunt.hidesFoundHeads());
+    }
+
+    private boolean hidesFound(HeadLocation head) {
+        if (isEnabled()) {
+            return true;
+        }
+        var hunt = registry.getHuntService().getHuntById(head.getHuntId());
+        return hunt != null && hunt.hidesFoundHeads();
+    }
+
+    private boolean needsFoundHeads() {
+        return isEnabled() || registry.getHuntService().getAllHunts().stream().anyMatch(HBHunt::hidesFoundHeads);
+    }
+
+    public boolean isRevealed(UUID playerUuid, UUID headUuid) {
+        var revealed = revealedHeads.get(playerUuid);
+        return revealed != null && revealed.contains(headUuid);
     }
 
     private void loadFoundHeads(Player player) {
-        if (!isEnabled()) {
-            return;
-        }
-
         registry.getStorageService().getHeadsPlayer(player.getUniqueId()).whenComplete(player, heads -> {
             if (heads == null || !player.isOnline()) {
                 return;

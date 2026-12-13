@@ -197,10 +197,13 @@ For hunts using the [spawning heads](../configuration/hunts.md#spawning-heads) b
 | `/hb spawn <hunt> point list`           | List the spots with their number                                                                          |
 | `/hb spawn <hunt> point show`           | Highlight the spots with particles for 15 seconds                                                         |
 | `/hb spawn <hunt> config`               | Open the [configuration menu](../configuration/behaviors-gui.md#spawning-heads-configuration) of the hunt |
+| `/hb spawn <hunt> config --confirm`     | Apply the settings saved from the menu that place the heads per player again (their progress is lost)     |
 | `/hb spawn <hunt> add [n]`              | Make `n` extra heads appear now (1 by default). They are not replaced once found                          |
 | `/hb spawn <hunt> heads`                | List the heads currently present, click one to teleport to it                                             |
 | `/hb spawn <hunt> reroll [reset]`       | Draw all heads again, and reset the progress of every player with `reset`                                 |
 | `/hb spawn <hunt> clear`                | Remove the heads currently present. They come back with the next draw                                     |
+
+With [heads per player](../configuration/hunts.md#heads-per-player), these commands act on the pool: `add` places more heads in it, `heads` lists it, `reroll` replaces it with a new one (the progress on the old heads is lost) and `clear` removes it until the next start or `reroll`.
 
 ## Hunt Commands
 
@@ -210,9 +213,27 @@ All hunt commands require `headblocks.admin`.
 
 Create a new hunt (alphanumeric + hyphens only). Omit the name and the hunt is named with the lowest free number (`1`, then `2`, `3`, ...).
 
-|               |          |
-|---------------|----------|
-| **Arguments** | `[name]` |
+With a [preset](presets.md), the hunt is created from it right away and selected. Without one, players get the [Behavior GUI](../configuration/behaviors-gui.md).
+
+|               |                   |
+|---------------|-------------------|
+| **Arguments** | `[name] [preset]` |
+
+### /hb hunt place
+
+Place `count` copies of the head held in hand at random spots of the hunt's [area](../configuration/hunts.md#area). Hold a head taken from `/hb give`, any content works except item frames. The heads are placed one per tick, a message tells how many could be placed.
+
+|               |                                                                  |
+|---------------|------------------------------------------------------------------|
+| **Arguments** | `<hunt> <count> [surface\|anywhere] [on:<blocks>\|not:<blocks>]` |
+
+- `surface` (default): on top of the ground. `anywhere`: at any height of the area, caves included.
+- `on:STONE,GRASS_BLOCK`: only on these blocks. `not:SAND,WATER`: never on these blocks.
+- Not available for hunts with spawning heads, which place their heads themselves.
+
+```
+/hb hunt place christmas 150 on:SNOW_BLOCK,GRASS_BLOCK
+```
 
 ### /hb hunt delete
 

@@ -293,4 +293,52 @@ class AreaOptionsTest {
 
         assertThat(pick(behavior(true, BlockFilter.BLACKLIST, List.of()))).isNull();
     }
+
+    @Test
+    void randomColumn_ignoresTheLoadedChunks() {
+        lenient().when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(false);
+
+        var location = AreaOptions.randomColumn(SpawnBehavior.areaOf(hunt));
+
+        assertThat(location.getBlockX()).isBetween(0, 31);
+        assertThat(location.getBlockZ()).isBetween(0, 31);
+        assertThat(AreaOptions.randomColumn(null)).isNull();
+    }
+
+    @Test
+    void fromArguments_noArgument_isTheDefault() {
+        assertThat(AreaOptions.fromArguments(List.of())).isEqualTo(AreaOptions.DEFAULT);
+    }
+
+    @Test
+    void fromArguments_readsTheModeAndTheBlocks() {
+        var onStone = AreaOptions.fromArguments(List.of("anywhere", "on:stone,GRASS_BLOCK"));
+        var notSand = AreaOptions.fromArguments(List.of("not:SAND"));
+
+        assertThat(onStone.surface()).isFalse();
+        assertThat(onStone.filter()).isEqualTo(BlockFilter.WHITELIST);
+        assertThat(onStone.blocks()).containsExactlyInAnyOrder(Material.STONE, Material.GRASS_BLOCK);
+        assertThat(notSand.surface()).isTrue();
+        assertThat(notSand.filter()).isEqualTo(BlockFilter.BLACKLIST);
+        assertThat(notSand.blocks()).containsExactly(Material.SAND);
+    }
+
+    @Test
+    void fromArguments_unknownOptionOrBlock_isRejected() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> AreaOptions.fromArguments(List.of("sky")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("sky");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> AreaOptions.fromArguments(List.of("on:STONE,NOPE")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("on:STONE,NOPE");
+    }
+
+    @Test
+    void onlyOnStone_placesOnStoneOnly() {
+        column = y -> y <= 63 ? Material.STONE : Material.AIR;
+
+        var onStone = pick(AreaOptions.fromArguments(List.of("on:STONE")));
+
+        assertThat(onStone).isNotNull();
+        assertThat(onStone.getBlockY()).isEqualTo(64);
+        assertThat(pick(AreaOptions.fromArguments(List.of("on:DIRT")))).isNull();
+    }
 }

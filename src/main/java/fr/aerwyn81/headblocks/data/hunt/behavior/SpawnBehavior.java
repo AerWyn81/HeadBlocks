@@ -13,12 +13,14 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
 public class SpawnBehavior implements Behavior {
 
     public static final String ID = "spawn";
+    public static final int AUTO_POOL_FACTOR = 3;
 
     public enum Placement {
         POINTS, AREA;
@@ -40,10 +42,26 @@ public class SpawnBehavior implements Behavior {
     private final RespawnPolicy respawn;
     private final SpawnOptions options;
     private final Map<String, SpawnTemplate> templates;
+    private final boolean perPlayer;
+    private final int pool;
+    private final Map<UUID, Draw> draws = new ConcurrentHashMap<>();
+
+    private record Draw(int headsVersion, Set<UUID> heads) {
+    }
 
     public SpawnBehavior(ServiceRegistry registry, Placement placement, List<SpawnPoint> points, AreaOptions area,
                          int active, int goal, int maxTotalSpawns, SpawnCompletion completion, AfterGoal afterGoal,
                          RespawnPolicy respawn, SpawnOptions options, Collection<SpawnTemplate> templates) {
+        this(registry, placement, points, area, active, goal, maxTotalSpawns, completion, afterGoal, respawn, options,
+                templates, false, 0);
+    }
+
+    public SpawnBehavior(ServiceRegistry registry, Placement placement, List<SpawnPoint> points, AreaOptions area,
+                         int active, int goal, int maxTotalSpawns, SpawnCompletion completion, AfterGoal afterGoal,
+                         RespawnPolicy respawn, SpawnOptions options, Collection<SpawnTemplate> templates,
+                         boolean perPlayer, int pool) {
+        this.perPlayer = perPlayer;
+        this.pool = Math.max(0, pool);
         this.registry = registry;
         this.placement = placement;
         this.points = List.copyOf(points);
@@ -83,7 +101,22 @@ public class SpawnBehavior implements Behavior {
 
     public SpawnBehavior withPoints(List<SpawnPoint> newPoints) {
         return new SpawnBehavior(registry, placement, newPoints, area, active, goal, maxTotalSpawns, completion,
-                afterGoal, respawn, options, templates.values());
+                afterGoal, respawn, options, templates.values(), perPlayer, pool);
+    }
+
+    public boolean perPlayer() {
+        return perPlayer;
+    }
+
+    public int pool() {
+        return pool;
+    }
+
+    public int poolSize() {
+        if (placement == Placement.POINTS) {
+            return points.size();
+        }
+        return pool > 0 ? Math.max(pool, goal) : goal * AUTO_POOL_FACTOR;
     }
 
     public Location pickPoint(Predicate<Location> isFree) {
@@ -165,12 +198,49 @@ public class SpawnBehavior implements Behavior {
     }
 
     @Override
-    public OptionalInt targetCount() {
-        return OptionalInt.of(goal);
+    public OptionalInt targetCount(HBHunt hunt) {
+        return OptionalInt.of(perPlayer && hunt != null ? Math.min(goal, hunt.getHeadCount()) : goal);
+    }
+
+    @Override
+    public boolean hidesFoundHeads() {
+        return perPlayer;
+    }
+
+    @Override
+    public boolean assigns(UUID playerUuid, UUID headUuid, HBHunt hunt) {
+        if (!perPlayer || !hunt.containsHead(headUuid)) {
+            return true;
+        }
+
+        int version = hunt.getHeadsVersion();
+        var draw = draws.get(playerUuid);
+        if (draw == null || draw.headsVersion() != version) {
+            draw = new Draw(version, PlayerDraw.draw(playerUuid, hunt.getHeadUUIDs(), goal));
+            draws.put(playerUuid, draw);
+        }
+        return draw.heads().contains(headUuid);
+    }
+
+    @Override
+    public void forget(UUID playerUuid) {
+        draws.remove(playerUuid);
     }
 
     @Override
     public BehaviorResult canPlayerClick(Player player, HeadLocation head, HBHunt hunt) {
+        if (perPlayer) {
+            if (registry.getSpawnService().isPoolFilling(hunt)) {
+                return BehaviorResult.deny(registry.getLanguageService().message("Messages.SpawnPoolFilling"));
+            }
+            if (foundCount(player, hunt) >= targetCount(hunt).getAsInt()) {
+                return BehaviorResult.deny(registry.getLanguageService().message("Messages.SpawnGoalReached")
+                        .replace("%hunt%", hunt.getDisplayName()));
+            }
+            return assigns(player.getUniqueId(), head.getUuid(), hunt) ? BehaviorResult.allow()
+                    : BehaviorResult.deny(registry.getLanguageService().message("Messages.SpawnHeadNotYours"));
+        }
+
         if (!registry.getHeadService().isSpawned(head.getUuid()) || afterGoal == AfterGoal.CONTINUE) {
             return BehaviorResult.allow();
         }
@@ -216,6 +286,9 @@ public class SpawnBehavior implements Behavior {
         respawn.saveTo(section.createSection("respawn"));
         options.saveTo(section);
 
+        section.set("perPlayer", perPlayer);
+        section.set("pool", pool);
+
         var templatesSection = section.createSection("templates");
         templates.values().forEach(template -> template.saveTo(templatesSection.createSection(template.id())));
     }
@@ -254,7 +327,9 @@ public class SpawnBehavior implements Behavior {
                 AfterGoal.of(section.getString("afterGoal")),
                 RespawnPolicy.fromConfig(section.getConfigurationSection("respawn")),
                 SpawnOptions.fromConfig(section),
-                readTemplates(section.getConfigurationSection("templates")));
+                readTemplates(section.getConfigurationSection("templates")),
+                section.getBoolean("perPlayer", false),
+                section.getInt("pool", 0));
     }
 
     private static List<SpawnTemplate> readTemplates(ConfigurationSection section) {

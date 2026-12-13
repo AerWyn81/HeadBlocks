@@ -7,6 +7,7 @@ import fr.aerwyn81.headblocks.data.head.visual.HeadContent;
 import fr.aerwyn81.headblocks.data.head.visual.RenderMode;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.HuntPreset;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.data.hunt.behavior.*;
 import fr.aerwyn81.headblocks.data.hunt.behavior.schedule.*;
@@ -90,9 +91,6 @@ class HBHuntConfigServiceTest {
         lenient().when(configService.hologramsNotFoundLines()).thenReturn(new ArrayList<>());
         lenient().when(configService.hintDistanceBlocks()).thenReturn(16);
         lenient().when(configService.hintFrequency()).thenReturn(5);
-        lenient().when(configService.spinEnabled()).thenReturn(true);
-        lenient().when(configService.spinSpeed()).thenReturn(1);
-        lenient().when(configService.spinLinked()).thenReturn(true);
         lenient().when(configService.particlesFoundEnabled()).thenReturn(true);
         lenient().when(configService.particlesFoundType()).thenReturn("REDSTONE");
         lenient().when(configService.particlesFoundAmount()).thenReturn(3);
@@ -837,7 +835,7 @@ class HBHuntConfigServiceTest {
         HuntConfig hc = hunt.getConfig();
         // Should fall back to ConfigService defaults since no config. section exists
         assertThat(hc.isHeadClickTitleEnabled()).isFalse();
-        assertThat(hc.isSpinEnabled()).isTrue();
+        assertThat(hc.isSpinEnabled()).isFalse();
         assertThat(hc.getHintDistance()).isEqualTo(16);
         assertThat(hc.getParticlesFoundAmount()).isEqualTo(3);
     }
@@ -875,9 +873,7 @@ class HBHuntConfigServiceTest {
         assertThat(yaml.getStringList(p + "holograms.notFound.lines")).containsExactly("NotFound line");
         assertThat(yaml.getInt(p + "hints.distance")).isEqualTo(24);
         assertThat(yaml.getInt(p + "hints.frequency")).isEqualTo(8);
-        assertThat(yaml.getBoolean(p + "spin.enabled")).isFalse();
-        assertThat(yaml.getInt(p + "spin.speed")).isEqualTo(2);
-        assertThat(yaml.getBoolean(p + "spin.linked")).isFalse();
+        assertThat(yaml.contains(p + "spin")).isFalse();
         assertThat(yaml.getBoolean(p + "particles.found.enabled")).isTrue();
         assertThat(yaml.getString(p + "particles.found.type")).isEqualTo("FLAME");
         assertThat(yaml.getInt(p + "particles.found.amount")).isEqualTo(10);
@@ -922,9 +918,6 @@ class HBHuntConfigServiceTest {
         lenient().when(configService.hologramsNotFoundLines()).thenReturn(new ArrayList<>(List.of("NotFound line")));
         lenient().when(configService.hintDistanceBlocks()).thenReturn(24);
         lenient().when(configService.hintFrequency()).thenReturn(8);
-        lenient().when(configService.spinEnabled()).thenReturn(false);
-        lenient().when(configService.spinSpeed()).thenReturn(2);
-        lenient().when(configService.spinLinked()).thenReturn(false);
         lenient().when(configService.particlesFoundEnabled()).thenReturn(true);
         lenient().when(configService.particlesFoundType()).thenReturn("FLAME");
         lenient().when(configService.particlesFoundAmount()).thenReturn(10);
@@ -1277,6 +1270,55 @@ class HBHuntConfigServiceTest {
             var saved = YamlConfiguration.loadConfiguration(new File(tempDir.toFile(), "hunts/flush-race.yml"));
             assertThat(saved.contains("locations." + first)).isTrue();
             assertThat(saved.contains("locations." + second)).isTrue();
+        }
+
+        @Test
+        void queuedLocation_isWrittenByTheNextSaveOfTheHunt() {
+            var hunt = new HBHunt(configService, "queued", "Queued", HuntState.ACTIVE, 1, "CHEST");
+            huntConfigService.saveHunt(hunt);
+            UUID headUuid = UUID.randomUUID();
+            doReturn(null).when(scheduler).runTaskLater(any(Runnable.class), anyLong());
+
+            huntConfigService.saveLocationInHunt("queued", new HeadLocation("h", headUuid, "queued", "world",
+                    1.5, 64.0, 2.5, -1, false, false, new ArrayList<>()));
+            huntConfigService.saveHunt(hunt);
+
+            var saved = YamlConfiguration.loadConfiguration(new File(tempDir.toFile(), "hunts/queued.yml"));
+            assertThat(saved.contains("locations." + headUuid)).isTrue();
+        }
+
+        @Test
+        void locationSavedThenRemoved_isNotWritten() {
+            huntConfigService.saveHunt(new HBHunt(configService, "gone", "Gone", HuntState.ACTIVE, 1, "CHEST"));
+            UUID headUuid = UUID.randomUUID();
+            doReturn(null).when(scheduler).runTaskLater(any(Runnable.class), anyLong());
+
+            huntConfigService.saveLocationInHunt("gone", new HeadLocation("h", headUuid, "gone", "world",
+                    1.5, 64.0, 2.5, -1, false, false, new ArrayList<>()));
+            huntConfigService.removeLocationFromHunt("gone", headUuid);
+            huntConfigService.flush();
+
+            var saved = YamlConfiguration.loadConfiguration(new File(tempDir.toFile(), "hunts/gone.yml"));
+            assertThat(saved.contains("locations." + headUuid)).isFalse();
+        }
+
+        @Test
+        void debouncedSave_serializesOnTheAsyncThreadOnly() {
+            huntConfigService.saveHunt(new HBHunt(configService, "offmain", "Off main", HuntState.ACTIVE, 1, "CHEST"));
+            ArgumentCaptor<Runnable> debounced = ArgumentCaptor.forClass(Runnable.class);
+            ArgumentCaptor<Runnable> async = ArgumentCaptor.forClass(Runnable.class);
+            doReturn(null).when(scheduler).runTaskLater(debounced.capture(), eq(20L));
+            doReturn(null).when(scheduler).runTaskAsync(async.capture());
+            UUID headUuid = UUID.randomUUID();
+            File file = new File(tempDir.toFile(), "hunts/offmain.yml");
+
+            huntConfigService.saveLocationInHunt("offmain", new HeadLocation("h", headUuid, "offmain", "world",
+                    1.5, 64.0, 2.5, -1, false, false, new ArrayList<>()));
+            debounced.getValue().run();
+            assertThat(YamlConfiguration.loadConfiguration(file).contains("locations." + headUuid)).isFalse();
+
+            async.getValue().run();
+            assertThat(YamlConfiguration.loadConfiguration(file).contains("locations." + headUuid)).isTrue();
         }
 
         @Test
@@ -1944,5 +1986,322 @@ class HBHuntConfigServiceTest {
 
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(new File(tempDir.toFile(), "hunts/plain.yml"));
         assertThat(yaml.contains("config.rendering")).isFalse();
+    }
+
+    @Nested
+    class NewSettingsAndPresets {
+        private File presetsDir() {
+            return new File(tempDir.toFile(), "presets");
+        }
+
+        private void bundledPresetsAvailable() {
+            lenient().when(pluginProvider.getResource(anyString())).thenAnswer(invocation ->
+                    getClass().getClassLoader().getResourceAsStream(invocation.getArgument(0)));
+            huntConfigService.initialize();
+        }
+
+        @Test
+        void partialDefaultHunt_fromTheSpinMigration_isCompletedAndKeepsTheSpin() throws IOException {
+            huntConfigService.deleteHuntFile("default");
+            var defaultFile = new File(tempDir.toFile(), "hunts/default.yml");
+            java.nio.file.Files.writeString(defaultFile.toPath(), "config:\n  spin:\n    enabled: true\n");
+
+            huntConfigService.initialize();
+
+            var yaml = YamlConfiguration.loadConfiguration(defaultFile);
+            assertThat(yaml.getString("id")).isEqualTo("default");
+            assertThat(yaml.getBoolean("config.spin.enabled")).isTrue();
+            assertThat(huntConfigService.loadHunt(defaultFile).getConfig().isSpinEnabled()).isTrue();
+        }
+
+        @Test
+        void handWrittenDefaultHunt_keepsItsOwnValues() throws IOException {
+            when(configService.headClickMessages()).thenReturn(List.of("from config.yml"));
+            huntConfigService.deleteHuntFile("default");
+            var defaultFile = new File(tempDir.toFile(), "hunts/default.yml");
+            java.nio.file.Files.writeString(defaultFile.toPath(),
+                    "displayName: Lobby\nconfig:\n  headClick:\n    messages:\n      - mine\n");
+
+            huntConfigService.initialize();
+
+            var yaml = YamlConfiguration.loadConfiguration(defaultFile);
+            assertThat(yaml.getString("id")).isEqualTo("default");
+            assertThat(yaml.getString("displayName")).isEqualTo("Lobby");
+            assertThat(yaml.getStringList("config.headClick.messages")).containsExactly("mine");
+        }
+
+        @Test
+        void unreadableDefaultHunt_isLeftAsItIs() throws IOException {
+            huntConfigService.deleteHuntFile("default");
+            var defaultFile = new File(tempDir.toFile(), "hunts/default.yml");
+            java.nio.file.Files.writeString(defaultFile.toPath(), "displayName: Lobby\nlocations:\n\tbad: [\n");
+            var before = java.nio.file.Files.readString(defaultFile.toPath());
+
+            huntConfigService.initialize();
+
+            assertThat(java.nio.file.Files.readString(defaultFile.toPath())).isEqualTo(before);
+        }
+
+        @Test
+        void handWrittenDefaultHunt_keepsItsOwnBehaviors() throws IOException {
+            huntConfigService.deleteHuntFile("default");
+            var defaultFile = new File(tempDir.toFile(), "hunts/default.yml");
+            java.nio.file.Files.writeString(defaultFile.toPath(), "behaviors:\n  ordered: {}\n");
+
+            huntConfigService.initialize();
+
+            var yaml = YamlConfiguration.loadConfiguration(defaultFile);
+            assertThat(yaml.getConfigurationSection("behaviors").getKeys(false)).containsExactly("ordered");
+        }
+
+        @Test
+        void saveAndLoad_settingsOfTheMenu_roundTrip() {
+            HBHunt hunt = new HBHunt(configService, "tuned", "Tuned", HuntState.ACTIVE, 1, "CHEST");
+            new fr.aerwyn81.headblocks.data.hunt.HuntSettings(true, 4, 0.75, 10).applyTo(hunt.getConfig());
+
+            huntConfigService.saveHunt(hunt);
+            var loaded = huntConfigService.loadHunt(new File(tempDir.toFile(), "hunts/tuned.yml")).getConfig();
+
+            assertThat(loaded.isSpinEnabled()).isTrue();
+            assertThat(loaded.getRevealDistance()).isEqualTo(4);
+            assertThat(loaded.getHeadClickMelodySpeed()).isEqualTo(0.75);
+            assertThat(loaded.isHintsEnabled()).isTrue();
+            assertThat(loaded.getHintDistance()).isEqualTo(10);
+        }
+
+        @Test
+        void saveAndLoad_spawnPerPlayer_roundTrips() {
+            HBHunt hunt = new HBHunt(configService, "gifts", "Gifts", HuntState.ACTIVE, 1, "CHEST");
+            hunt.setBehaviors(List.of(new FreeBehavior(), SpawnBehaviors.perPlayer(registry, SpawnBehavior.Placement.AREA,
+                    List.of(), 50, 150, List.of(new SpawnTemplate("gift", "", 1, HeadContent.head("tex"), List.of())))));
+
+            huntConfigService.saveHunt(hunt);
+            var loaded = (SpawnBehavior) huntConfigService.loadHunt(new File(tempDir.toFile(), "hunts/gifts.yml")).getBehaviors().get(1);
+
+            assertThat(loaded.perPlayer()).isTrue();
+            assertThat(loaded.pool()).isEqualTo(150);
+            assertThat(loaded.goal()).isEqualTo(50);
+        }
+
+        @Test
+        void loadHuntConfig_readsMelodyHintMessageAndRevealDistance() throws IOException {
+            File file = new File(tempDir.toFile(), "hunts/tuned.yml");
+            YamlConfiguration yaml = new YamlConfiguration();
+            yaml.set("id", "tuned");
+            yaml.set("config.headClick.melody", List.of("BLOCK_NOTE_BLOCK_BELL:1.0:0", "BLOCK_NOTE_BLOCK_BELL:2.0:4"));
+            yaml.set("config.hints.message", "&bClose!");
+            yaml.set("config.headClick.melodySpeed", 0.5);
+            yaml.set("config.rendering.revealDistance", -3);
+            yaml.save(file);
+
+            HuntConfig config = huntConfigService.loadHunt(file).getConfig();
+
+            assertThat(config.getHeadClickMelody().notes()).hasSize(2);
+            assertThat(config.getHintMessage()).isEqualTo("&bClose!");
+            assertThat(config.getHeadClickMelodySpeed()).isEqualTo(0.5);
+            assertThat(config.getRevealDistance()).isZero();
+        }
+
+        @Test
+        void initialize_installsTheBundledPresets() {
+            bundledPresetsAvailable();
+
+            assertThat(huntConfigService.presetNames()).containsExactlyElementsOf(HuntPresets.BUNDLED.stream().sorted().toList());
+        }
+
+        @Test
+        void initialize_keepsAnEditedPreset() throws IOException {
+            presetsDir().mkdirs();
+            var edited = new File(presetsDir(), "lobby.yml");
+            java.nio.file.Files.writeString(edited.toPath(), "icon: STONE\n");
+
+            bundledPresetsAvailable();
+
+            assertThat(java.nio.file.Files.readString(edited.toPath())).isEqualTo("icon: STONE\n");
+        }
+
+        @Test
+        void createFromPreset_unknownPreset_returnsNull() {
+            bundledPresetsAvailable();
+
+            assertThat(huntConfigService.createFromPreset("nope", "x", "X")).isNull();
+            assertThat(huntConfigService.createFromPreset("../hunts/default", "x", "X")).isNull();
+        }
+
+        @Test
+        void createFromPreset_ignoresTheIdentityAndHeadsOfThePresetFile() throws IOException {
+            presetsDir().mkdirs();
+            YamlConfiguration preset = new YamlConfiguration();
+            preset.set("id", "other");
+            preset.set("displayName", "Other");
+            preset.set("state", "ARCHIVED");
+            preset.set("locations." + UUID.randomUUID() + ".x", 1);
+            preset.set("icon", "STONE");
+            preset.save(new File(presetsDir(), "custom.yml"));
+
+            HBHunt hunt = huntConfigService.createFromPreset("custom", "mine", "Mine");
+            huntConfigService.saveHunt(hunt);
+            YamlConfiguration written = YamlConfiguration.loadConfiguration(new File(tempDir.toFile(), "hunts/mine.yml"));
+
+            assertThat(hunt.getId()).isEqualTo("mine");
+            assertThat(hunt.getDisplayName()).isEqualTo("Mine");
+            assertThat(hunt.getState()).isEqualTo(HuntState.ACTIVE);
+            assertThat(hunt.getIcon()).isEqualTo("STONE");
+            assertThat(written.getString("id")).isEqualTo("mine");
+            assertThat(written.contains("locations")).isFalse();
+        }
+
+        @Test
+        void presetDisplayName_comesFromThePresetOrItsCapitalizedFileName() throws IOException {
+            bundledPresetsAvailable();
+            new YamlConfiguration().save(new File(presetsDir(), "winter.yml"));
+
+            assertThat(huntConfigService.preset("christmas").displayName()).isEqualTo("Christmas gifts");
+            assertThat(huntConfigService.preset("winter").displayName()).isEqualTo("Winter");
+        }
+
+        @Test
+        void presets_listsEveryPresetWithItsBehaviorsButFree() {
+            bundledPresetsAvailable();
+
+            assertThat(huntConfigService.presets()).extracting(HuntPreset::name)
+                    .containsExactlyElementsOf(HuntPresets.BUNDLED.stream().sorted().toList());
+            assertThat(huntConfigService.preset("christmas").behaviors()).contains("scheduled", "spawn").doesNotContain("free");
+            assertThat(huntConfigService.preset("nope")).isNull();
+        }
+
+        @Test
+        void initialize_bringsBackADeletedBundledPresetAsShipped() {
+            bundledPresetsAvailable();
+            assertThat(new File(presetsDir(), "halloween.yml").delete()).isTrue();
+
+            huntConfigService.initialize();
+
+            assertThat(huntConfigService.presetNames()).contains("halloween");
+        }
+
+        @Test
+        void previewPreset_writesNothing() {
+            bundledPresetsAvailable();
+
+            var preview = huntConfigService.previewPreset("christmas", "noel", "Noel");
+            huntConfigService.flush();
+
+            assertThat(preview.getBehaviors()).extracting(b -> b.getId()).contains("scheduled", "spawn");
+            assertThat(new File(tempDir.toFile(), "hunts/noel.yml")).doesNotExist();
+            assertThat(huntConfigService.huntFileExists("noel")).isFalse();
+        }
+
+        @Test
+        void previewPreset_withALegacyZone_writesNothing() throws IOException {
+            bundledPresetsAvailable();
+            var yaml = new YamlConfiguration();
+            yaml.createSection("behaviors.free");
+            writeLegacyZone(yaml);
+            yaml.save(new File(presetsDir(), "old.yml"));
+
+            assertThat(huntConfigService.previewPreset("old", "test", "Test")).isNotNull();
+            huntConfigService.flush();
+
+            assertThat(new File(tempDir.toFile(), "hunts/test.yml")).doesNotExist();
+        }
+
+        @Test
+        void bundledPresets_allHaveADescriptionKeptOutOfTheHunt() {
+            bundledPresetsAvailable();
+
+            for (String preset : HuntPresets.BUNDLED) {
+                assertThat(huntConfigService.preset(preset).description()).as(preset).isNotEmpty();
+                huntConfigService.createFromPreset(preset, "p-" + preset, preset);
+            }
+            huntConfigService.flush();
+            for (String preset : HuntPresets.BUNDLED) {
+                var hunt = huntConfigService.createFromPreset(preset, "q-" + preset, preset);
+                huntConfigService.saveHunt(hunt);
+                var written = YamlConfiguration.loadConfiguration(new File(tempDir.toFile(), "hunts/q-" + preset + ".yml"));
+                assertThat(written.contains("preset")).as(preset).isFalse();
+            }
+        }
+
+        @Test
+        void bundledLobbyPreset_spinsWithAnActionBarHint() {
+            bundledPresetsAvailable();
+
+            HBHunt hunt = huntConfigService.createFromPreset("lobby", "spawn", "Spawn");
+
+            assertThat(hunt.getBehaviors()).extracting(Behavior::getId).containsExactly("free");
+            assertThat(hunt.getConfig().isSpinEnabled()).isTrue();
+            assertThat(hunt.getConfig().getHintMode()).isEqualTo(fr.aerwyn81.headblocks.data.HintMode.ACTIONBAR);
+            assertThat(hunt.getConfig().getTieredRewards()).extracting(TieredReward::level).containsExactlyInAnyOrder(5, 10, 20);
+        }
+
+        @Test
+        void bundledTrailPreset_isOrdered() {
+            bundledPresetsAvailable();
+
+            HBHunt hunt = huntConfigService.createFromPreset("trail", "path", "Path");
+
+            assertThat(hunt.getBehaviors()).extracting(Behavior::getId).containsExactly("free", "ordered");
+            assertThat(hunt.getConfig().getHintMessage()).contains("%arrow%");
+        }
+
+        @Test
+        void bundledSpeedrunPreset_isTimed() {
+            bundledPresetsAvailable();
+
+            HBHunt hunt = huntConfigService.createFromPreset("speedrun", "run", "Run");
+
+            var timed = (TimedBehavior) hunt.getBehaviors().stream().filter(TimedBehavior.class::isInstance).findFirst().orElseThrow();
+            assertThat(timed.limitSeconds()).isEqualTo(300);
+            assertThat(hunt.getConfig().getHintMode()).isEqualTo(fr.aerwyn81.headblocks.data.HintMode.SOUND);
+        }
+
+        @Test
+        void bundledEasterPreset_spawnsSharedEggsWithTraps() {
+            bundledPresetsAvailable();
+
+            HBHunt hunt = huntConfigService.createFromPreset("easter", "eggs", "Eggs");
+
+            var spawn = (SpawnBehavior) hunt.getBehaviors().stream().filter(SpawnBehavior.class::isInstance).findFirst().orElseThrow();
+            assertThat(spawn.perPlayer()).isFalse();
+            assertThat(spawn.placement()).isEqualTo(SpawnBehavior.Placement.POINTS);
+            assertThat(spawn.active()).isEqualTo(3);
+            assertThat(spawn.template("rotten").trapChance()).isEqualTo(100);
+            assertThat(spawn.template("golden").rewards()).hasSize(2);
+            assertThat(spawn.templates()).allSatisfy(template -> assertThat(template.content()).isNotNull());
+        }
+
+        @Test
+        void bundledHalloweenPreset_opensEveryYear() {
+            bundledPresetsAvailable();
+
+            HBHunt hunt = huntConfigService.createFromPreset("halloween", "pumpkins", "Pumpkins");
+
+            var scheduled = (ScheduledBehavior) hunt.getBehaviors().stream().filter(ScheduledBehavior.class::isInstance).findFirst().orElseThrow();
+            var mode = (RecurringScheduleMode) scheduled.getScheduleMode();
+            assertThat(mode.every()).isEqualTo(RecurrenceUnit.YEAR);
+            assertThat(mode.startRef()).isEqualTo("10/24");
+            assertThat(mode.duration()).isEqualTo(Duration.ofDays(15));
+        }
+
+        @Test
+        void bundledChristmasPreset_givesEachPlayerTheirOwnGifts() {
+            bundledPresetsAvailable();
+
+            HBHunt hunt = huntConfigService.createFromPreset("christmas", "christmas", "Christmas");
+            HuntConfig config = hunt.getConfig();
+
+            var spawn = (SpawnBehavior) hunt.getBehaviors().stream().filter(SpawnBehavior.class::isInstance).findFirst().orElseThrow();
+            assertThat(spawn.perPlayer()).isTrue();
+            assertThat(spawn.placement()).isEqualTo(SpawnBehavior.Placement.AREA);
+            assertThat(spawn.goal()).isEqualTo(20);
+            assertThat(spawn.poolSize()).isEqualTo(60);
+            assertThat(hunt.getBehaviors()).anyMatch(ScheduledBehavior.class::isInstance);
+            assertThat(config.getRevealDistance()).isEqualTo(4);
+            assertThat(config.getRenderMode()).isEqualTo(RenderMode.DISPLAY);
+            assertThat(config.getHintMode()).isEqualTo(fr.aerwyn81.headblocks.data.HintMode.ACTIONBAR);
+            assertThat(config.getHeadClickMelody().notes()).hasSize(11);
+            assertThat(config.getTieredRewards()).extracting(TieredReward::level).containsExactly(20);
+        }
     }
 }

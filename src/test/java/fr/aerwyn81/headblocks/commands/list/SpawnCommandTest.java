@@ -386,6 +386,7 @@ class SpawnCommandTest {
     @Test
     void tabComplete_rerollSuggestsReset() {
         assertThat(command.tabComplete(player, new String[]{"spawn", "spawnhunt", "reroll", ""})).containsExactly("reset");
+        assertThat(command.tabComplete(player, new String[]{"spawn", "spawnhunt", "config", ""})).containsExactly("--confirm");
         assertThat(command.tabComplete(player, new String[]{"spawn", "spawnhunt", "clear", ""})).isEmpty();
         assertThat(command.tabComplete(player, new String[]{"spawn", "spawnhunt", "point", "add", ""})).isEmpty();
     }
@@ -517,5 +518,98 @@ class SpawnCommandTest {
         verify(spawnService).reconfigure(hunt);
         verify(areaEnforcementService).sanitizeAreaHunts();
         verify(player).sendMessage("Messages.SpawnNeedsArea");
+    }
+
+    private fr.aerwyn81.headblocks.services.SpawnPool usePerPlayer(int pool) {
+        hunt.setBehaviors(List.of(new FreeBehavior(), fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehaviors.perPlayer(registry,
+                SpawnBehavior.Placement.AREA, List.of(), 2, pool,
+                List.of(new SpawnTemplate("basic", "", 1, HeadContent.head("tex"), List.of())))));
+        var spawnPool = mock(fr.aerwyn81.headblocks.services.SpawnPool.class);
+        lenient().when(spawnService.pool()).thenReturn(spawnPool);
+        return spawnPool;
+    }
+
+    @Test
+    void perPlayer_addWhileThePoolIsPlaced_saysSoInsteadOfAddingNothing() {
+        var spawnPool = usePerPlayer(4);
+        when(spawnService.isPoolFilling(hunt)).thenReturn(true);
+
+        command.perform(player, new String[]{"spawn", "spawnhunt", "add", "3"});
+
+        verify(player).sendMessage("Messages.SpawnPoolFilling");
+        verify(spawnPool, never()).add(any(), anyInt(), any());
+    }
+
+    private void confirmConfig() {
+        command.perform(player, new String[]{"spawn", "spawnhunt", "config", "--confirm"});
+    }
+
+    @Test
+    void perPlayer_newSettings_waitForTheConfirmation() {
+        var spawnPool = usePerPlayer(4);
+        lenient().when(player.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
+        var draft = SpawnDraft.of(fixed());
+        draft.pool = 6;
+
+        command.applyConfig(player, hunt, draft);
+
+        verify(player).sendMessage("Messages.SpawnPoolReplaceConfirm");
+        verifyNoInteractions(spawnPool);
+        verify(huntConfigService, never()).saveHunt(hunt);
+        assertThat(fixed().pool()).isEqualTo(4);
+    }
+
+    @Test
+    void confirmWithoutPendingConfig_changesNothing() {
+        usePerPlayer(4);
+        lenient().when(player.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
+
+        confirmConfig();
+
+        verify(player).sendMessage("Messages.SpawnConfigNothingToConfirm");
+        verify(huntConfigService, never()).saveHunt(hunt);
+    }
+
+    @Test
+    void perPlayer_switchedToShared_removesThePool() {
+        var spawnPool = usePerPlayer(4);
+        lenient().when(player.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
+        var draft = SpawnDraft.of(fixed());
+        draft.perPlayer = false;
+
+        command.applyConfig(player, hunt, draft);
+        confirmConfig();
+
+        verify(spawnPool).clear(hunt);
+        verify(spawnService).reconfigure(hunt);
+        assertThat(fixed().perPlayer()).isFalse();
+    }
+
+    @Test
+    void perPlayer_newSettings_placesThePoolAgain() {
+        var spawnPool = usePerPlayer(4);
+        lenient().when(player.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
+        var draft = SpawnDraft.of(fixed());
+        draft.pool = 6;
+
+        command.applyConfig(player, hunt, draft);
+        confirmConfig();
+
+        assertThat(fixed().pool()).isEqualTo(6);
+        verify(spawnPool).reroll(eq(hunt), any());
+        verify(spawnPool, never()).clear(hunt);
+        verify(spawnService, never()).reconfigure(hunt);
+        verify(player).sendMessage("Messages.SpawnPoolReplaced");
+    }
+
+    @Test
+    void perPlayer_sameSettings_keepsThePool() {
+        usePerPlayer(4);
+
+        command.applyConfig(player, hunt, SpawnDraft.of(fixed()));
+
+        verify(spawnService.pool(), never()).reroll(any(), any());
+        verify(spawnService).reconfigure(hunt);
+        verify(player, never()).sendMessage("Messages.SpawnPoolReplaced");
     }
 }

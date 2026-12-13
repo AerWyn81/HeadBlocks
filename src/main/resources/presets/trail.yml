@@ -1,0 +1,39 @@
+# Trail: heads must be found in a set order, each one leading to the next with an action bar hint.
+#
+#   1. /hb hunt create <name> trail
+#   2. Place the heads, then set their order with /hb options order
+#   3. Adjust the texts and rewards in hunts/<name>.yml, then /hb reload
+#
+# Any key left out falls back to config.yml.
+preset:
+  name: 'Ordered trail'
+  description:
+    - "Heads to find in a set order"
+    - "Set the order with /hb options order"
+    - "The action bar points to the next head"
+icon: COMPASS
+behaviors:
+  free: { }
+  ordered: { }
+config:
+  hints:
+    enabled: true
+    mode: ACTIONBAR
+    distance: 24
+    frequency: 1
+    message: '%prefix% &eThe next head is close &7(%arrow%)'
+  headClick:
+    messages:
+      - '%prefix% &aStep &e%current%&a/&e%max% &avalidated!'
+    title:
+      enabled: true
+      firstLine: '&e&lStep %current%'
+      subTitle: '&7%left% left'
+      fadeIn: 5
+      stay: 30
+      fadeOut: 10
+  holograms:
+    found:
+      enabled: false
+    notFound:
+      enabled: false

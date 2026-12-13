@@ -638,6 +638,7 @@ class OnPlayerInteractEventTest {
 
             // Default HuntConfig stubs for the "already claimed" path
             lenient().when(huntConfig.getHeadClickSoundFound()).thenReturn("");
+            lenient().when(huntConfig.getHeadClickMelody()).thenReturn(fr.aerwyn81.headblocks.data.Melody.EMPTY);
             lenient().when(huntConfig.getHeadClickSoundAlreadyOwn()).thenReturn("");
             lenient().when(huntConfig.isHeadClickTitleEnabled()).thenReturn(false);
             lenient().when(huntConfig.isFireworkEnabled()).thenReturn(false);

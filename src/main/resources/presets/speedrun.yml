@@ -1,0 +1,42 @@
+# Speedrun: a timed run, started on a pressure plate, to find every head as fast as possible.
+#
+#   1. /hb hunt create <name>, pick this preset and validate: the Timed menu places the start plate
+#      From the console: /hb hunt create <name> speedrun, then put the plate position
+#      in behaviors.timed.startPlate (world, x, y, z)
+#   3. Place the heads, adjust the time limit and the texts in hunts/<name>.yml, then /hb reload
+#
+# Any key left out falls back to config.yml.
+preset:
+  name: 'Speedrun'
+  description:
+    - "Timed run started on a pressure plate"
+    - "5 minutes to find every head, as often as wanted"
+    - "Start plate placed when validating"
+icon: CLOCK
+behaviors:
+  free: { }
+  timed:
+    repeatable: true
+    limitSeconds: 300
+    resetOnExpire: true
+config:
+  hints:
+    enabled: true
+    mode: SOUND
+    distance: 8
+    frequency: 2
+  headClick:
+    messages:
+      - '%prefix% &a%current%&7/&a%max% &7- keep running!'
+    title:
+      enabled: true
+      firstLine: '&b%current%/%max%'
+      subTitle: ''
+      fadeIn: 0
+      stay: 15
+      fadeOut: 5
+  holograms:
+    found:
+      enabled: false
+    notFound:
+      enabled: false

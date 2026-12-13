@@ -1,5 +1,7 @@
 package fr.aerwyn81.headblocks.data.hunt;
 
+import fr.aerwyn81.headblocks.data.HintMode;
+import fr.aerwyn81.headblocks.data.Melody;
 import fr.aerwyn81.headblocks.data.TieredReward;
 import fr.aerwyn81.headblocks.data.head.visual.RenderMode;
 import fr.aerwyn81.headblocks.services.ConfigService;
@@ -11,6 +13,10 @@ import java.util.List;
  * Null fields inherit from ConfigService (global config.yml defaults).
  */
 public class HuntConfig {
+    public static final boolean DEFAULT_SPIN_ENABLED = false;
+    public static final int DEFAULT_SPIN_SPEED = 20;
+    public static final boolean DEFAULT_SPIN_LINKED = true;
+
     private final ConfigService configService;
 
     // HeadClick
@@ -23,6 +29,8 @@ public class HuntConfig {
     private Integer headClickTitleFadeOut;
     private String headClickSoundFound;
     private String headClickSoundAlreadyOwn;
+    private Melody headClickMelody;
+    private Double headClickMelodySpeed;
     private Boolean fireworkEnabled;
     private List<String> headClickCommands;
     private Boolean headClickEjectEnabled;
@@ -39,6 +47,8 @@ public class HuntConfig {
     private Boolean hintsEnabled;
     private Integer hintDistance;
     private Integer hintFrequency;
+    private String hintMessage;
+    private HintMode hintMode;
 
     // Spin
     private Boolean spinEnabled;
@@ -49,6 +59,7 @@ public class HuntConfig {
     private RenderMode renderMode;
     private Double renderScale;
     private Boolean renderGlow;
+    private Integer revealDistance;
 
     // Particles
     private Boolean particlesFoundEnabled;
@@ -137,6 +148,22 @@ public class HuntConfig {
 
     public void setHeadClickSoundAlreadyOwn(String sound) {
         this.headClickSoundAlreadyOwn = sound;
+    }
+
+    public Melody getHeadClickMelody() {
+        return headClickMelody != null ? headClickMelody : configService.headClickMelody();
+    }
+
+    public void setHeadClickMelody(Melody melody) {
+        this.headClickMelody = melody;
+    }
+
+    public double getHeadClickMelodySpeed() {
+        return headClickMelodySpeed != null ? headClickMelodySpeed : configService.headClickMelodySpeed();
+    }
+
+    public void setHeadClickMelodySpeed(Double speed) {
+        this.headClickMelodySpeed = speed;
     }
 
     public boolean isFireworkEnabled() {
@@ -240,10 +267,26 @@ public class HuntConfig {
         this.hintFrequency = frequency;
     }
 
+    public String getHintMessage() {
+        return hintMessage != null ? hintMessage : configService.hintActionBarMessage();
+    }
+
+    public void setHintMessage(String message) {
+        this.hintMessage = message;
+    }
+
+    public HintMode getHintMode() {
+        return hintMode;
+    }
+
+    public void setHintMode(HintMode mode) {
+        this.hintMode = mode;
+    }
+
     // --- Spin getters with fallback ---
 
     public boolean isSpinEnabled() {
-        return spinEnabled != null ? spinEnabled : configService.spinEnabled();
+        return spinEnabled != null ? spinEnabled : DEFAULT_SPIN_ENABLED;
     }
 
     public void setSpinEnabled(Boolean enabled) {
@@ -251,7 +294,7 @@ public class HuntConfig {
     }
 
     public int getSpinSpeed() {
-        return spinSpeed != null ? spinSpeed : configService.spinSpeed();
+        return spinSpeed != null ? spinSpeed : DEFAULT_SPIN_SPEED;
     }
 
     public void setSpinSpeed(Integer speed) {
@@ -259,7 +302,7 @@ public class HuntConfig {
     }
 
     public boolean isSpinLinked() {
-        return spinLinked != null ? spinLinked : configService.spinLinked();
+        return spinLinked != null ? spinLinked : DEFAULT_SPIN_LINKED;
     }
 
     public void setSpinLinked(Boolean linked) {
@@ -290,6 +333,14 @@ public class HuntConfig {
 
     public void setRenderGlow(Boolean renderGlow) {
         this.renderGlow = renderGlow;
+    }
+
+    public int getRevealDistance() {
+        return revealDistance != null ? revealDistance : configService.renderingRevealDistance();
+    }
+
+    public void setRevealDistance(Integer distance) {
+        this.revealDistance = distance;
     }
 
     // --- Particles getters with fallback ---
@@ -392,5 +443,25 @@ public class HuntConfig {
 
     public boolean hasHintsConfig() {
         return hintsEnabled != null;
+    }
+
+    public boolean hasHintDistance() {
+        return hintDistance != null;
+    }
+
+    public boolean hasSpinSpeed() {
+        return spinSpeed != null;
+    }
+
+    public boolean hasSpinLinked() {
+        return spinLinked != null;
+    }
+
+    public boolean hasRevealDistance() {
+        return revealDistance != null;
+    }
+
+    public boolean hasHeadClickMelodySpeed() {
+        return headClickMelodySpeed != null;
     }
 }

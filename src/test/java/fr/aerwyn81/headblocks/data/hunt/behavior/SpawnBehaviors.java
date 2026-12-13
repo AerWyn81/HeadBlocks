@@ -38,4 +38,10 @@ public final class SpawnBehaviors {
         return area(registry, true, 20, AreaOptions.BlockFilter.BLACKLIST, List.of(), 1, 1, -1, SpawnCompletion.PER_PLAYER,
                 AfterGoal.DENY, RespawnPolicy.DEFAULT, SpawnOptions.DEFAULT, List.of());
     }
+
+    public static SpawnBehavior perPlayer(ServiceRegistry registry, SpawnBehavior.Placement placement, List<SpawnPoint> points,
+                                          int goal, int pool, Collection<SpawnTemplate> templates) {
+        return new SpawnBehavior(registry, placement, points, AreaOptions.DEFAULT, 1, goal, -1, SpawnCompletion.PER_PLAYER,
+                AfterGoal.DENY, RespawnPolicy.DEFAULT, SpawnOptions.DEFAULT, templates, true, pool);
+    }
 }

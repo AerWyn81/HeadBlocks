@@ -8,6 +8,7 @@ import fr.aerwyn81.headblocks.data.hunt.behavior.Behavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnDraft;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnPoint;
+import fr.aerwyn81.headblocks.services.SpawnPool;
 import fr.aerwyn81.headblocks.services.SpawnService;
 import fr.aerwyn81.headblocks.utils.bukkit.HeadUtils;
 import fr.aerwyn81.headblocks.utils.bukkit.ParticlesUtils;
@@ -17,10 +18,14 @@ import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
@@ -38,11 +43,16 @@ public class Spawn implements Cmd {
     private static final String COUNT_PLACEHOLDER = "%count%";
     private static final String CLEAR = "clear";
     private static final String HUNT_PLACEHOLDER = "%hunt%";
+    private static final String CONFIRM = "--confirm";
 
     private static final int TARGET_DISTANCE = 10;
     private static final int SHOW_SECONDS = 15;
 
     private final ServiceRegistry registry;
+    private final Map<UUID, PendingConfig> pendingConfigs = new ConcurrentHashMap<>();
+
+    private record PendingConfig(String huntId, SpawnDraft draft) {
+    }
 
     public Spawn(ServiceRegistry registry) {
         this.registry = registry;
@@ -80,7 +90,13 @@ public class Spawn implements Cmd {
                             .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
                 }
             }
-            case CONFIG -> openConfig(sender, hunt, behavior);
+            case CONFIG -> {
+                if (args.length > 3 && args[3].equalsIgnoreCase(CONFIRM)) {
+                    confirmConfig(sender, hunt);
+                } else {
+                    openConfig(sender, hunt, behavior);
+                }
+            }
             case "add" -> addHeads(sender, hunt, args);
             case HEADS -> listHeads(sender, hunt);
             case REROLL -> {
@@ -111,10 +127,23 @@ public class Spawn implements Cmd {
             }
         }
 
-        int spawned = registry.getSpawnService().addHeads(hunt, count);
+        int requested = count;
+        if (SpawnPool.pooledOf(hunt) != null) {
+            if (registry.getSpawnService().isPoolFilling(hunt)) {
+                sender.sendMessage(registry.getLanguageService().message("Messages.SpawnPoolFilling"));
+                return;
+            }
+            registry.getSpawnService().pool().add(hunt, count, placed -> sendHeadsAdded(sender, hunt, placed, requested));
+            return;
+        }
+
+        sendHeadsAdded(sender, hunt, registry.getSpawnService().addHeads(hunt, count), requested);
+    }
+
+    private void sendHeadsAdded(CommandSender sender, HBHunt hunt, int spawned, int requested) {
         sender.sendMessage(registry.getLanguageService().message("Messages.SpawnHeadsAdded")
                 .replace(COUNT_PLACEHOLDER, String.valueOf(spawned))
-                .replace("%requested%", String.valueOf(count))
+                .replace("%requested%", String.valueOf(requested))
                 .replace(HUNT_PLACEHOLDER, hunt.getId())
                 .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
     }
@@ -173,19 +202,66 @@ public class Spawn implements Cmd {
         }
 
         draft.points = new ArrayList<>(current.points());
+        var updated = draft.build(registry);
+        if (current.perPlayer() && !sameSettings(current, updated)) {
+            pendingConfigs.put(player.getUniqueId(), new PendingConfig(hunt.getId(), draft));
+            player.sendMessage(registry.getLanguageService().message("Messages.SpawnPoolReplaceConfirm")
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+            return;
+        }
+
+        save(player, hunt, current, updated);
+    }
+
+    private void confirmConfig(CommandSender sender, HBHunt hunt) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(registry.getLanguageService().message(PLAYER_ONLY));
+            return;
+        }
+
+        var pending = pendingConfigs.remove(player.getUniqueId());
+        var current = behaviorOf(hunt);
+        if (pending == null || !pending.huntId().equals(hunt.getId()) || current == null) {
+            player.sendMessage(registry.getLanguageService().message("Messages.SpawnConfigNothingToConfirm")
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+            return;
+        }
+
+        pending.draft().points = new ArrayList<>(current.points());
+        save(player, hunt, current, pending.draft().build(registry));
+    }
+
+    private void save(Player player, HBHunt hunt, SpawnBehavior current, SpawnBehavior updated) {
         var behaviors = new ArrayList<Behavior>(hunt.getBehaviors());
-        behaviors.replaceAll(behavior -> behavior == current ? draft.build(registry) : behavior);
+        behaviors.replaceAll(behavior -> behavior == current ? updated : behavior);
         hunt.setBehaviors(behaviors);
 
         registry.getHuntConfigService().saveHunt(hunt);
         registry.getStorageService().incrementHuntVersion();
         registry.getAreaEnforcementService().sanitizeAreaHunts();
-        registry.getSpawnService().reconfigure(hunt);
+
+        boolean replacesPool = current.perPlayer() && updated.perPlayer() && !sameSettings(current, updated);
+        if (current.perPlayer() && !updated.perPlayer()) {
+            registry.getSpawnService().pool().clear(hunt);
+        }
+        if (replacesPool) {
+            registry.getSpawnService().pool().reroll(hunt, placed -> {
+            });
+        } else {
+            registry.getSpawnService().reconfigure(hunt);
+        }
 
         player.sendMessage(registry.getLanguageService().message("Messages.SpawnConfigSaved")
                 .replace(HUNT_PLACEHOLDER, hunt.getId())
                 .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
-        if (draft.placement == SpawnBehavior.Placement.AREA && SpawnBehavior.areaOf(hunt) == null) {
+        if (replacesPool) {
+            player.sendMessage(registry.getLanguageService().message("Messages.SpawnPoolReplaced")
+                    .replace(HUNT_PLACEHOLDER, hunt.getId())
+                    .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+        }
+        if (updated.placement() == SpawnBehavior.Placement.AREA && SpawnBehavior.areaOf(hunt) == null) {
             player.sendMessage(registry.getLanguageService().message("Messages.SpawnNeedsArea"));
         }
     }
@@ -329,6 +405,14 @@ public class Spawn implements Cmd {
         registry.getSpawnService().refresh(hunt);
     }
 
+    static boolean sameSettings(SpawnBehavior first, SpawnBehavior second) {
+        var a = new YamlConfiguration();
+        var b = new YamlConfiguration();
+        first.saveTo(a.createSection("spawn"));
+        second.saveTo(b.createSection("spawn"));
+        return a.saveToString().equals(b.saveToString());
+    }
+
     private static SpawnBehavior behaviorOf(HBHunt hunt) {
         for (Behavior behavior : hunt.getBehaviors()) {
             if (behavior instanceof SpawnBehavior spawn) {
@@ -357,6 +441,7 @@ public class Spawn implements Cmd {
             case 4 -> switch (args[2].toLowerCase()) {
                 case POINT -> List.of("add", "remove", "list", "show");
                 case REROLL -> List.of("reset");
+                case CONFIG -> List.of(CONFIRM);
                 default -> List.of();
             };
             default -> List.of();

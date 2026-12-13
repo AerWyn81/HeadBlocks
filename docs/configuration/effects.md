@@ -40,19 +40,25 @@ The display frequency and view distance are controlled by [internalTask](global-
 ## Spin
 
 ```yaml
-spin:
-  enabled: false
-  speed: 20
-  linked: true
+# in a hunt file
+config:
+  spin:
+    enabled: false
+    speed: 20
+    linked: true
 ```
 
-Make heads rotate continuously.
+Make the heads of a hunt rotate continuously. Spin is set per hunt, in its [hunt file](hunts.md#per-hunt-configuration): a hunt that does not set it does not spin.
 
-| Option      | Description                                                                                                                      |
-|-------------|----------------------------------------------------------------------------------------------------------------------------------|
-| **enabled** | Enable/disable spin animation                                                                                                    |
-| **speed**   | Rotation speed in ticks (only used when `linked` is `false`)                                                                     |
-| **linked**  | `true`: all heads rotate synchronously using `internalTask.delay`. `false`: each head rotates independently with a 5-tick offset |
+| Option      | Description                                                                                                                                |
+|-------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| **enabled** | Enable/disable spin animation (default `false`)                                                                                            |
+| **speed**   | Rotation speed in ticks, only used when `linked` is `false` (default `20`)                                                                 |
+| **linked**  | `true` (default): all heads rotate synchronously using `internalTask.delay`. `false`: each head rotates independently with a 5-tick offset |
+
+{% hint style="info" %}
+Before 3.7.0, spin was a global `spin` section of `config.yml`. On the first start of 3.7.0, its values are copied to every hunt that did not set its own, then the section is removed from `config.yml`: a server that had spin enabled keeps it on all its hunts.
+{% endhint %}
 
 ## Hint
 

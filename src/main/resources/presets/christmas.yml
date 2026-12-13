@@ -1,0 +1,99 @@
+# Christmas: every December, gifts float in an area and each player has their own ones to find.
+# A gift only shows up when the player comes close, the action bar warns them a few blocks before,
+# and finding one plays a short tune.
+#
+#   1. /hb hunt create <name>, pick this preset and validate: the menus ask for the area (turn "block exit" off)
+#      From the console: /hb hunt create <name> christmas, add the area under requirements
+#      in hunts/<name>.yml, then /hb reload
+#   2. Once the hunt has its area, 60 gifts are placed in it and each player draws their own 20
+#   3. Adjust the gifts, rewards and texts with /hb spawn <name> config or in hunts/<name>.yml,
+#      /hb spawn <name> reroll places a new pool
+#
+# Any key left out falls back to config.yml.
+preset:
+  name: 'Christmas gifts'
+  description:
+    - "Every December, gifts floating in an area"
+    - "Each player has their own 20 gifts to find"
+    - "Revealed up close, action bar hint, Jingle Bells"
+    - "The area is asked for when validating"
+icon: SNOWBALL
+behaviors:
+  free: { }
+  scheduled:
+    mode: recurring
+    every: year
+    startRef: '12/01'
+    duration: '31d'
+  spawn:
+    placement: AREA
+    perPlayer: true
+    pool: 60
+    goal: 20
+    surface: true
+    templates:
+      red:
+        name: 'Red gift'
+        weight: 4
+        content: { kind: BLOCK, value: RED_SHULKER_BOX }
+      green:
+        name: 'Green gift'
+        weight: 4
+        content: { kind: BLOCK, value: GREEN_SHULKER_BOX }
+      snow:
+        name: 'Snow gift'
+        weight: 1
+        content: { kind: BLOCK, value: WHITE_SHULKER_BOX }
+        rewards:
+          - { type: COMMAND, value: 'give %player% minecraft:cookie 8' }
+config:
+  rendering:
+    mode: DISPLAY
+    revealDistance: 4
+  spin:
+    enabled: true
+  hints:
+    enabled: true
+    mode: ACTIONBAR
+    distance: 10
+    frequency: 1
+    message: '%prefix% &bA gift is close! &7(%arrow%)'
+  particles:
+    notFound:
+      enabled: true
+      type: END_ROD
+      amount: 2
+  holograms:
+    found:
+      enabled: false
+    notFound:
+      enabled: false
+  headClick:
+    messages:
+      - '%prefix% &bYou found a gift! &7(%current%/%max%)'
+    title:
+      enabled: true
+      firstLine: '&b&lFound!'
+      subTitle: '&f%current%&7/&f%max%'
+      fadeIn: 5
+      stay: 40
+      fadeOut: 10
+    firework:
+      enabled: true
+    melodySpeed: 1.0
+    melody:
+      - BLOCK_NOTE_BLOCK_BELL:0.89:0
+      - BLOCK_NOTE_BLOCK_BELL:0.89:6
+      - BLOCK_NOTE_BLOCK_BELL:0.89:12
+      - BLOCK_NOTE_BLOCK_BELL:0.89:24
+      - BLOCK_NOTE_BLOCK_BELL:0.89:30
+      - BLOCK_NOTE_BLOCK_BELL:0.89:36
+      - BLOCK_NOTE_BLOCK_BELL:0.89:48
+      - BLOCK_NOTE_BLOCK_BELL:1.06:54
+      - BLOCK_NOTE_BLOCK_BELL:0.71:60
+      - BLOCK_NOTE_BLOCK_BELL:0.79:66
+      - BLOCK_NOTE_BLOCK_BELL:0.89:72
+  tieredRewards:
+    '20':
+      broadcast:
+        - '%prefix% &e%player% &bfound all their gifts!'

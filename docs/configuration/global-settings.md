@@ -118,6 +118,17 @@ rendering:
 
 How newly placed heads and blocks are rendered: as real blocks (`BLOCK`) or as display entities (`DISPLAY`). Each hunt can override it. Heads already placed keep their rendering until converted with `/hb hunt rendering`. See [Heads, Blocks and Mobs](rendering.md#rendering).
 
+## placement
+
+```yaml
+placement:
+  maxPerCommand: 1000
+```
+
+The most heads [`/hb hunt place`](../getting-started/commands.md#hb-hunt-place) puts down with one command. The heads are placed a few per tick in the background, so a big count takes a while but does not slow the server down. Expect about 80 heads per second.
+
+Up to about 10,000 heads per server is comfortable. Far beyond that, every head is still an entity the server tracks: memory and `/hb reload` time grow with it.
+
 ## hideFoundHeads
 
 ```yaml

@@ -64,6 +64,7 @@ public class HeadService {
     private final Map<UUID, HeadLocation> spawnedHeads = new ConcurrentHashMap<>();
     private final List<java.util.function.Consumer<HeadLocation>> spawnLostListeners = new CopyOnWriteArrayList<>();
     private final List<java.util.function.Consumer<HeadLocation>> spawnDiscardedListeners = new CopyOnWriteArrayList<>();
+    private final List<java.util.function.Consumer<HeadLocation>> removedListeners = new CopyOnWriteArrayList<>();
 
     public static String HB_KEY = "HB_HEAD";
     public static String HB_HUNT_KEY = "HB_HUNT";
@@ -239,10 +240,19 @@ public class HeadService {
     }
 
     public UUID saveHeadLocation(Location location, HeadContent content, float yaw, String huntId) throws InternalException {
-        UUID uniqueUuid = InternalUtils.generateNewUUID(headLocations.stream().map(HeadLocation::getUuid).toList());
+        return saveHeadLocation(location, content, yaw, huntId, false);
+    }
+
+    public UUID saveHeadLocation(Location location, HeadContent content, float yaw, String huntId, boolean deferStorage)
+            throws InternalException {
+        UUID uniqueUuid = InternalUtils.generateNewUUID(headsByUuid.keySet());
 
         var texture = content != null && content.kind() == ContentKind.HEAD ? content.value() : "";
-        storageService.createOrUpdateHead(uniqueUuid, texture);
+        if (deferStorage) {
+            storageService.createOrUpdateHeadLater(uniqueUuid, texture);
+        } else {
+            storageService.createOrUpdateHead(uniqueUuid, texture);
+        }
 
         var headLocation = new HeadLocation("", uniqueUuid, location, huntId);
         headLocation.setContent(content);
@@ -332,6 +342,10 @@ public class HeadService {
 
     public void onSpawnedLost(java.util.function.Consumer<HeadLocation> listener) {
         spawnLostListeners.add(listener);
+    }
+
+    public void onRemoved(java.util.function.Consumer<HeadLocation> listener) {
+        removedListeners.add(listener);
     }
 
     public void onSpawnedDiscarded(java.util.function.Consumer<HeadLocation> listener) {
@@ -466,6 +480,7 @@ public class HeadService {
             if (spinTaskId != null) {
                 spinTaskId.cancel();
             }
+            removedListeners.forEach(listener -> listener.accept(headLocation));
         }
     }
 

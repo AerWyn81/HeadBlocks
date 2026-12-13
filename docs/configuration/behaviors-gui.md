@@ -18,16 +18,50 @@ For the per-head menus opened by `/hb options` (Hint, Order, Rewards), see [Opti
 
 Toggle the behaviors you want, then validate.
 
-| Element            | Icon          | Action                                                              |
-|--------------------|---------------|---------------------------------------------------------------------|
-| **Requirements**   | Book          | LEFT CLICK → open the Requirements menu                             |
-| **Ordered**        | Lime/Gray Dye | LEFT CLICK → toggle the Ordered behavior                            |
-| **Scheduled**      | Lime/Gray Dye | LEFT CLICK → toggle the Scheduled behavior                          |
-| **Timed**          | Lime/Gray Dye | LEFT CLICK → toggle the Timed behavior                              |
-| **Spawning heads** | Lime/Gray Dye | LEFT CLICK → toggle the Spawning heads behavior (unselects Ordered) |
-| **Validate**       | Diamond       | LEFT CLICK → create the hunt (chains into the config menus below)   |
+The behaviors sit on the left of the middle row, Requirements and Settings on its right. Presets and Validate are on the bottom row.
+
+| Element                 | Icon                                        | Action                                                                                                                                   |
+|-------------------------|---------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| **Ordered**             | Lime/Gray Dye                               | LEFT CLICK → toggle the Ordered behavior                                                                                                 |
+| **Scheduled**           | Lime/Gray Dye                               | LEFT CLICK → toggle the Scheduled behavior                                                                                               |
+| **Timed**               | Lime/Gray Dye                               | LEFT CLICK → toggle the Timed behavior                                                                                                   |
+| **Spawning heads**      | Lime/Gray Dye                               | LEFT CLICK → toggle the Spawning heads behavior (unselects Ordered)                                                                      |
+| **Start from a preset** | Knowledge Book (Enchanted Book once loaded) | LEFT CLICK → open the [preset](../getting-started/presets.md) picker, the lore shows the loaded preset · SHIFT + RIGHT CLICK → unload it |
+| **Requirements**        | Book                                        | LEFT CLICK → open the Requirements menu                                                                                                  |
+| **Settings**            | Comparator                                  | LEFT CLICK → open the Settings menu                                                                                                      |
+| **Validate**            | Diamond                                     | LEFT CLICK → create the hunt (chains into the config menus below)                                                                        |
 
 A green dye means selected, gray means not selected. If Timed or Scheduled are selected, validating opens their configuration menus in turn before the hunt is created. Spawning heads opens its own configuration first. Ordered and Spawning heads cannot be selected together. When the heads are placed in the area and there is no area requirement, validating opens the Requirements menu. Requirements are configured in their own menu and the item shows how many are set.
+
+---
+
+## Presets
+
+Lists the files of `plugins/HeadBlocks/presets/`, each with its icon, its name and its description.
+
+| Element  | Icon               | Action                                     |
+|----------|--------------------|--------------------------------------------|
+| A preset | Icon of the preset | LEFT CLICK → load it in the Behaviors menu |
+| **Back** | Back icon          | LEFT CLICK → go back to the Behaviors menu |
+
+Loading a preset replaces the selected behaviors and the settings with those of the preset, and keeps the **requirements** already set. Change anything, then **Validate**: the Spawning heads, Timed and Scheduled menus open filled with the values of the preset, and the Requirements menu opens when the heads are placed in an area without one. The hunt takes everything else of the preset (texts, effects, rewards, icon).
+
+---
+
+## Settings
+
+Settings of the hunt that would otherwise inherit from `config.yml`. They are written to the hunt file only when this menu is validated.
+
+| Element             | Icon          | Action                                                                                                                                             |
+|---------------------|---------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Spin**            | Lime/Gray Dye | LEFT CLICK → toggle the [spin](effects.md#spin) of the heads                                                                                       |
+| **Reveal distance** | Ender Eye     | LEFT CLICK → +1 (SHIFT +5) &nbsp;·&nbsp; RIGHT CLICK → -1 (SHIFT -5), 0 = always visible ([details](rendering.md#reveal-distance))                 |
+| **Hint distance**   | Compass       | LEFT CLICK → +1 (SHIFT +5) &nbsp;·&nbsp; RIGHT CLICK → -1 (SHIFT -5), 0 = hints off                                                                |
+| **Melody speed**    | Note Block    | LEFT CLICK → +0.25 (SHIFT +0.05) &nbsp;·&nbsp; RIGHT CLICK → -0.25 (SHIFT -0.05) &nbsp;·&nbsp; DROP (Q) → listen ([details](head-click.md#melody)) |
+| **Validate**        | Diamond       | LEFT CLICK → keep the settings and go back to the Behaviors menu                                                                                   |
+| **Back**            | Back icon     | LEFT CLICK → discard the changes and go back to the Behaviors menu                                                                                 |
+
+Distances go from 0 to 64 blocks, the melody speed from 0.25 to 4.
 
 ---
 
@@ -119,29 +153,35 @@ First pick the hunt in the paginated list, then set the threshold.
 
 Opened when validating with **Spawning heads** selected, or with `/hb spawn <hunt> config` for an existing hunt. Numbers: **LEFT CLICK** → +, **RIGHT CLICK** → -, hold **SHIFT** for a bigger step.
 
-| Element                          | Icon              | Action                                                          |
-|----------------------------------|-------------------|-----------------------------------------------------------------|
-| **Heads present at once**        | Player Head       | Number: heads visible at the same time                          |
-| **Heads to find**                | Target            | Number: the goal of each player                                 |
-| **Maximum spawns**               | Hopper            | Number: total heads that can appear (below 1 = unlimited)       |
-| **Completion**                   | Golden Helmet     | LEFT CLICK → per player / first to the goal wins                |
-| **Once the goal is reached**     | Iron Door         | LEFT CLICK → cannot click anymore / keeps finding heads         |
-| **Templates**                    | Chest             | LEFT CLICK → open the templates                                 |
-| **Respawn when found**           | Lime/Gray Dye     | LEFT CLICK → toggle                                             |
-| **Minimum / maximum delay**      | Clock             | Number: seconds before a found head reappears                   |
-| **Spawn when the hunt starts**   | Lime/Gray Dye     | LEFT CLICK → toggle                                             |
-| **Redraw regularly**             | Lime/Gray Dye     | LEFT CLICK → toggle                                             |
-| **Redraw interval**              | Recovery Compass  | Number: seconds between two draws (steps of 60, SHIFT: 600)     |
-| **Reset progress on redraw**     | Lime/Gray Dye     | LEFT CLICK → toggle                                             |
-| **Announce spawns**              | Lime/Gray Dye     | LEFT CLICK → toggle the broadcast when heads appear             |
-| **Log file**                     | Lime/Gray Dye     | LEFT CLICK → toggle `spawns/<hunt>.log`                         |
-| **Debug traces**                 | Lime/Gray Dye     | LEFT CLICK → toggle the admin traces of each spawn              |
-| **Score**                        | Experience Bottle | LEFT CLICK → heads found / points of the heads                  |
-| **Reset progress on activation** | Lime/Gray Dye     | LEFT CLICK → toggle: everyone starts from zero when the hunt is enabled again |
-| **Validate**                     | Diamond/Barrier   | LEFT CLICK → save (needs a template with a weight above 0)      |
-| **Back**                         | Back icon         | LEFT CLICK → discard the changes                                |
+The **Mode** at the top picks how the heads behave. Every option keeps its place: an option the current mode or placement does not use is shown as a light gray pane that says why.
 
-**Placement** (Map) switches between **Points** and **Area**. With **Area**, the second row holds its own options:
+| Element                          | Icon                                          | Action                                                                                                                                                                                              |
+|----------------------------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Mode**                         | Ender Pearl (Shared) / Ender Eye (Per player) | LEFT CLICK → **Shared**: everyone looks for the same heads, which move and respawn · **Per player**: heads placed once, each player gets their own selection ([details](hunts.md#heads-per-player)) |
+| **Heads present at once**        | Player Head                                   | Number: heads visible at the same time (Shared)                                                                                                                                                     |
+| **Heads placed**                 | Chest Minecart                                | Number, same slot in Per player mode: heads placed in the area (0 = auto, 3 times the heads to find)                                                                                                |
+| **Heads to find**                | Target                                        | Number: the goal of each player                                                                                                                                                                     |
+| **Maximum spawns**               | Hopper                                        | Number: total heads that can appear (below 1 = unlimited)                                                                                                                                           |
+| **Completion**                   | Golden Helmet                                 | LEFT CLICK → per player / first to the goal wins                                                                                                                                                    |
+| **Once the goal is reached**     | Iron Door                                     | LEFT CLICK → cannot click anymore / keeps finding heads                                                                                                                                             |
+| **Templates**                    | Chest                                         | LEFT CLICK → open the templates                                                                                                                                                                     |
+| **Respawn when found**           | Lime/Gray Dye                                 | LEFT CLICK → toggle                                                                                                                                                                                 |
+| **Minimum / maximum delay**      | Clock                                         | Number: seconds before a found head reappears                                                                                                                                                       |
+| **Spawn when the hunt starts**   | Lime/Gray Dye                                 | LEFT CLICK → toggle                                                                                                                                                                                 |
+| **Redraw regularly**             | Lime/Gray Dye                                 | LEFT CLICK → toggle                                                                                                                                                                                 |
+| **Redraw interval**              | Recovery Compass                              | Number: seconds between two draws (steps of 60, SHIFT: 600)                                                                                                                                         |
+| **Reset progress on redraw**     | Lime/Gray Dye                                 | LEFT CLICK → toggle                                                                                                                                                                                 |
+| **Announce spawns**              | Lime/Gray Dye                                 | LEFT CLICK → toggle the broadcast when heads appear                                                                                                                                                 |
+| **Log file**                     | Lime/Gray Dye                                 | LEFT CLICK → toggle `spawns/<hunt>.log`                                                                                                                                                             |
+| **Debug traces**                 | Lime/Gray Dye                                 | LEFT CLICK → toggle the admin traces of each spawn                                                                                                                                                  |
+| **Score**                        | Experience Bottle                             | LEFT CLICK → heads found / points of the heads                                                                                                                                                      |
+| **Reset progress on activation** | Lime/Gray Dye                                 | LEFT CLICK → toggle: everyone starts from zero when the hunt is enabled again                                                                                                                       |
+| **Validate**                     | Diamond/Barrier                               | LEFT CLICK → save (needs a template with a weight above 0)                                                                                                                                          |
+| **Back**                         | Back icon                                     | LEFT CLICK → discard the changes                                                                                                                                                                    |
+
+Respawn, redraw, announce, log, debug, score, reset on activation, maximum spawns and once the goal is reached only apply to **Shared**.
+
+**Placement** (Map) switches between **Points** and **Area**. The options next to it only apply to **Area**:
 
 | Element                  | Icon          | Action                                                         |
 |--------------------------|---------------|----------------------------------------------------------------|
@@ -169,6 +209,8 @@ Opened when validating with **Spawning heads** selected, or with `/hb spawn <hun
 | **Trap chance (%)**     | TNT               | Number: chance that the head is a trap                                           |
 | **Trap commands**       | Command Block     | LEFT CLICK → type a command in the chat · SHIFT + RIGHT CLICK → clear            |
 | **Particle**            | Blaze Powder      | LEFT CLICK → type `NAME [amount] [r,g,b ...]` · SHIFT + RIGHT CLICK → remove     |
+
+With heads per player, **Points**, **Trap chance**, **Trap commands** and **Particle** are greyed out: they only apply to shared heads.
 
 ### Template rewards
 

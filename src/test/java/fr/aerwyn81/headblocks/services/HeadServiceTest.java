@@ -70,6 +70,16 @@ class HeadServiceTest {
 
     private HeadService headService;
 
+    private void spinConfig(boolean enabled, boolean linked, int speed) {
+        lenient().when(huntService.configOf(any())).thenAnswer(invocation -> {
+            var config = new HuntConfig(configService);
+            config.setSpinEnabled(enabled);
+            config.setSpinLinked(linked);
+            config.setSpinSpeed(speed);
+            return config;
+        });
+    }
+
     @BeforeEach
     void setUp() throws Exception {
         headService = new HeadService(configService, storageService, languageService, scheduler);
@@ -1039,11 +1049,10 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 UUID result = headService.saveHeadLocation(loc, "texture123", "default");
 
@@ -1057,11 +1066,10 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
@@ -1075,10 +1083,9 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             when(configService.hologramsEnabled()).thenReturn(true);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(UUID.randomUUID());
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(UUID.randomUUID());
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
@@ -1091,10 +1098,9 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             when(configService.hologramsEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(UUID.randomUUID());
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(UUID.randomUUID());
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
@@ -1109,10 +1115,9 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             when(configService.hologramsEnabled()).thenReturn(true);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(UUID.randomUUID());
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(UUID.randomUUID());
 
                 assertThatNoException().isThrownBy(() -> headService.saveHeadLocation(loc, "tex", "default"));
 
@@ -1125,7 +1130,7 @@ class HeadServiceTest {
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 doThrow(new InternalException("db error")).when(storageService).createOrUpdateHead(generatedUuid, "tex");
 
@@ -1140,12 +1145,11 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID uuid1 = UUID.randomUUID();
                 UUID uuid2 = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(uuid1, uuid2);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(uuid1, uuid2);
 
                 UUID result1 = headService.saveHeadLocation(loc, "t1", "default");
                 UUID result2 = headService.saveHeadLocation(loc, "t2", "default");
@@ -1384,7 +1388,6 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             headService.loadLocations();
 
@@ -1406,7 +1409,6 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(false);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             headService.loadLocations();
 
@@ -1431,7 +1433,6 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(false);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<HeadUtils> huStatic = mockStatic(HeadUtils.class)) {
                 huStatic.when(() -> HeadUtils.getHeadTexture(block)).thenReturn("texture123");
@@ -1459,7 +1460,6 @@ class HeadServiceTest {
             when(storageService.isHeadExist(uuid1)).thenThrow(new RuntimeException("storage failure"));
             when(storageService.isHeadExist(uuid2)).thenReturn(true);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             headService.loadLocations();
 
@@ -1481,9 +1481,7 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(true);
-            when(configService.spinLinked()).thenReturn(false);
-            when(configService.spinSpeed()).thenReturn(5);
+            spinConfig(true, false, 5);
             when(scheduler.runTaskTimer(nullable(Location.class), any(Runnable.class), eq(5L), eq(5L))).thenReturn(task(99));
 
             headService.loadLocations();
@@ -1505,8 +1503,7 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(true);
-            when(configService.spinLinked()).thenReturn(false);
+            spinConfig(true, false, 20);
 
             headService.loadLocations();
 
@@ -1529,9 +1526,7 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(true);
-            when(configService.spinLinked()).thenReturn(false);
-            when(configService.spinSpeed()).thenReturn(5);
+            spinConfig(true, false, 5);
             when(scheduler.runTaskTimer(nullable(Location.class), any(Runnable.class), eq(5L), eq(5L))).thenReturn(task(2));
 
             headService.loadLocations();
@@ -1553,7 +1548,7 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(false);
+            spinConfig(false, true, 20);
 
             headService.loadLocations();
 
@@ -1574,8 +1569,7 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(true);
-            when(configService.spinLinked()).thenReturn(true);
+            spinConfig(true, true, 20);
 
             headService.loadLocations();
 
@@ -1598,9 +1592,7 @@ class HeadServiceTest {
             when(storageService.isHeadExist(uuid1)).thenReturn(true);
             when(storageService.isHeadExist(uuid2)).thenReturn(true);
             lenient().when(configService.databaseEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(true);
-            when(configService.spinLinked()).thenReturn(false);
-            when(configService.spinSpeed()).thenReturn(3);
+            spinConfig(true, false, 3);
             when(scheduler.runTaskTimer(nullable(Location.class), any(Runnable.class), eq(5L), eq(3L))).thenReturn(task(10));
             when(scheduler.runTaskTimer(nullable(Location.class), any(Runnable.class), eq(10L), eq(3L))).thenReturn(task(20));
 
@@ -1639,7 +1631,6 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(inSyncUuid)).thenReturn(true);
             when(configService.databaseEnabled()).thenReturn(true);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             // Database returns both in-sync and out-of-sync heads
             ArrayList<UUID> dbHeads = new ArrayList<>(List.of(inSyncUuid, outOfSyncUuid));
@@ -1668,7 +1659,6 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             when(configService.databaseEnabled()).thenReturn(true);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             // DB returns empty -> all heads should be created
             when(storageService.getHeadsByServerId()).thenReturn(new ArrayList<>());
@@ -1708,7 +1698,6 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             when(configService.databaseEnabled()).thenReturn(true);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             // DB contains only the same head -- no out-of-sync
             ArrayList<UUID> dbHeads = new ArrayList<>(List.of(uuid));
@@ -1732,7 +1721,6 @@ class HeadServiceTest {
             when(huntConfigService.loadLocationsFromHunt("hunt1")).thenReturn(List.of(mockHL));
             when(storageService.isHeadExist(uuid)).thenReturn(true);
             when(configService.databaseEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             headService.loadLocations();
 
@@ -2122,14 +2110,12 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(true);
-            when(configService.spinLinked()).thenReturn(false);
-            when(configService.spinSpeed()).thenReturn(7);
+            spinConfig(true, false, 7);
             when(scheduler.runTaskTimer(nullable(Location.class), any(Runnable.class), eq(5L), eq(7L))).thenReturn(task(55));
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
@@ -2143,11 +2129,11 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(false);
+            spinConfig(false, true, 20);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
@@ -2161,12 +2147,11 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(true);
-            when(configService.spinLinked()).thenReturn(true);
+            spinConfig(true, true, 20);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
@@ -2366,14 +2351,12 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            when(configService.spinEnabled()).thenReturn(true);
-            when(configService.spinLinked()).thenReturn(false);
-            when(configService.spinSpeed()).thenReturn(10);
+            spinConfig(true, false, 10);
             when(scheduler.runTaskTimer(nullable(Location.class), any(Runnable.class), eq(5L), eq(10L))).thenReturn(task(42));
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 // saveHeadLocation calls doAddHeadToSpin with offset=1
                 headService.saveHeadLocation(loc, "tex", "default");
@@ -2557,11 +2540,10 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
@@ -2575,11 +2557,10 @@ class HeadServiceTest {
             Location loc = mock(Location.class);
 
             lenient().when(configService.hologramsEnabled()).thenReturn(false);
-            lenient().when(configService.spinEnabled()).thenReturn(false);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
                 UUID generatedUuid = UUID.randomUUID();
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(generatedUuid);
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(generatedUuid);
 
                 headService.saveHeadLocation(loc, "tex", "default");
 
@@ -2745,7 +2726,7 @@ class HeadServiceTest {
             when(huntService.configOf("halloween")).thenReturn(displayConfig);
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(UUID.randomUUID());
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(UUID.randomUUID());
 
                 headService.saveHeadLocation(mock(Location.class), "tex", "halloween");
             }
@@ -2764,7 +2745,7 @@ class HeadServiceTest {
             when(scheduler.runTaskTimer(eq(location), any(Runnable.class), eq(5L), eq(7L))).thenReturn(task(7));
 
             try (MockedStatic<InternalUtils> mocked = mockStatic(InternalUtils.class)) {
-                mocked.when(() -> InternalUtils.generateNewUUID(anyList())).thenReturn(UUID.randomUUID());
+                mocked.when(() -> InternalUtils.generateNewUUID(anyCollection())).thenReturn(UUID.randomUUID());
 
                 headService.saveHeadLocation(location, "tex", "halloween");
             }

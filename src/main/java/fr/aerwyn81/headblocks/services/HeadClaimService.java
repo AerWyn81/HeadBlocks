@@ -227,6 +227,10 @@ public class HeadClaimService {
             }
         }
 
+        huntConfig.getHeadClickMelody()
+                .withSpeed(huntConfig.getHeadClickMelodySpeed())
+                .play(player, registry.getScheduler());
+
         if (huntConfig.isHeadClickTitleEnabled()) {
             String firstLine = registry.getPlaceholdersService().parse(player.getName(), player.getUniqueId(),
                     headLocation, huntConfig.getHeadClickTitleFirstLine(), hunt.getId());

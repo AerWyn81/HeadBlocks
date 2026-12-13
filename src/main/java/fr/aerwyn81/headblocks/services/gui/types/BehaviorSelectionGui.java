@@ -3,6 +3,8 @@ package fr.aerwyn81.headblocks.services.gui.types;
 import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.api.events.HuntCreateEvent;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
+import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.HuntSettings;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.data.hunt.behavior.*;
 import fr.aerwyn81.headblocks.data.hunt.behavior.schedule.ScheduleMode;
@@ -23,6 +25,7 @@ import java.util.stream.IntStream;
 
 public class BehaviorSelectionGui {
     private static final String HUNT_PLACEHOLDER = "%hunt%";
+    private static final String PRESET_PLACEHOLDER = "%preset%";
 
     private static final String ORDERED = "ordered";
     private static final String SCHEDULED = "scheduled";
@@ -33,66 +36,133 @@ public class BehaviorSelectionGui {
     private final ConcurrentHashMap<UUID, String> pendingHuntNames = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, RequirementSet> pendingRequirements = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, SpawnDraft> pendingSpawn = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, HuntSettings> pendingSettings = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, PresetChoice> pendingPresets = new ConcurrentHashMap<>();
+
+    private record PresetChoice(String name, String displayName, HBHunt preview) {
+        Optional<Behavior> behavior(String id) {
+            return preview.getBehaviors().stream().filter(behavior -> behavior.getId().equals(id)).findFirst();
+        }
+    }
 
     public BehaviorSelectionGui(ServiceRegistry registry) {
         this.registry = registry;
     }
 
     public void open(Player player, String huntName) {
+        begin(player, huntName);
+        buildAndOpenGui(player);
+    }
+
+    void begin(Player player, String huntName) {
         pendingHuntNames.put(player.getUniqueId(), huntName);
         selectedBehaviors.put(player.getUniqueId(), new HashSet<>());
         pendingRequirements.remove(player.getUniqueId());
         pendingSpawn.remove(player.getUniqueId());
+        pendingSettings.remove(player.getUniqueId());
+        pendingPresets.remove(player.getUniqueId());
+        registry.getGuiService().getTimedConfigManager().clearState(player.getUniqueId());
+        registry.getGuiService().getScheduledConfigManager().clearState(player.getUniqueId());
+    }
 
-        buildAndOpenGui(player);
+    void select(Player player, String behaviorId) {
+        toggleBehavior(player, behaviorId);
+    }
+
+    void useSettings(Player player, HuntSettings settings) {
+        pendingSettings.put(player.getUniqueId(), settings);
     }
 
     public void buildAndOpenGui(Player player) {
         var menu = new HBMenu(registry.getPluginProvider().getJavaPlugin(), registry.getGuiService(),
-                registry.getLanguageService().message("Gui.BehaviorSelectionTitle"), false, 2);
+                registry.getLanguageService().message("Gui.BehaviorSelectionTitle"), false, 3);
 
-        // Borders
-        int[] borders = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 17};
-        IntStream.range(0, borders.length).map(i -> borders.length - i - 1).forEach(
-                index -> menu.setItem(0, borders[index],
-                        new ItemGUI(new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).setName("§7").toItemStack()))
-        );
+        IntStream.range(0, 27).forEach(index -> menu.setItem(0, index,
+                new ItemGUI(new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).setName("§7").toItemStack())));
 
         Set<String> selected = selectedBehaviors.getOrDefault(player.getUniqueId(), new HashSet<>());
 
-        menu.setItem(0, 10, createRequirementsItem(player));
-
-        // Slot 11: Ordered
-        menu.setItem(0, 11, createBehaviorItem(ORDERED,
+        menu.setItem(0, 10, createBehaviorItem(ORDERED,
                 registry.getLanguageService().message("Gui.BehaviorOrderedName"),
                 registry.getLanguageService().messageList("Gui.BehaviorOrderedLore"),
                 selected.contains(ORDERED)));
 
-        // Slot 12: Scheduled
-        menu.setItem(0, 12, createBehaviorItem(SCHEDULED,
+        menu.setItem(0, 11, createBehaviorItem(SCHEDULED,
                 registry.getLanguageService().message("Gui.BehaviorScheduledName"),
                 registry.getLanguageService().messageList("Gui.BehaviorScheduledLore"),
                 selected.contains(SCHEDULED)));
 
-        // Slot 13: Timed
-        menu.setItem(0, 13, createBehaviorItem(TIMED,
+        menu.setItem(0, 12, createBehaviorItem(TIMED,
                 registry.getLanguageService().message("Gui.BehaviorTimedName"),
                 registry.getLanguageService().messageList("Gui.BehaviorTimedLore"),
                 selected.contains(TIMED)));
 
-        menu.setItem(0, 14, createBehaviorItem(SpawnBehavior.ID,
+        menu.setItem(0, 13, createBehaviorItem(SpawnBehavior.ID,
                 registry.getLanguageService().message("Gui.BehaviorSpawnName"),
                 registry.getLanguageService().messageList("Gui.BehaviorSpawnLore"),
                 selected.contains(SpawnBehavior.ID)));
 
-        // Slot 15: Validate button
-        menu.setItem(0, 15, new ItemGUI(new ItemBuilder(Material.DIAMOND)
+        menu.setItem(0, 19, createPresetsItem(player));
+
+        menu.setItem(0, 15, createRequirementsItem(player));
+
+        menu.setItem(0, 16, new ItemGUI(new ItemBuilder(Material.COMPARATOR)
+                .setName(registry.getLanguageService().message("Gui.BehaviorSettingsName"))
+                .setLore(registry.getLanguageService().messageList("Gui.BehaviorSettingsLore"))
+                .toItemStack(), true)
+                .addOnClickEvent(event -> openSettings((Player) event.getWhoClicked())));
+
+        menu.setItem(0, 25, new ItemGUI(new ItemBuilder(Material.DIAMOND)
                 .setName(registry.getLanguageService().message("Gui.ValidateCreate"))
                 .setLore(registry.getLanguageService().messageList("Gui.ValidateCreateLore"))
                 .toItemStack(), true)
                 .addOnClickEvent(event -> handleValidate((Player) event.getWhoClicked())));
 
         player.openInventory(menu.getInventory());
+    }
+
+    private ItemGUI createPresetsItem(Player player) {
+        var ls = registry.getLanguageService();
+        var preset = pendingPresets.get(player.getUniqueId());
+        List<String> lore = new ArrayList<>(ls.messageList("Gui.BehaviorPresetsLore"));
+        if (preset != null) {
+            ls.messageList("Gui.BehaviorPresetsLoaded").forEach(line -> lore.add(line.replace(PRESET_PLACEHOLDER, preset.displayName())));
+        }
+
+        return new ItemGUI(new ItemBuilder(preset != null ? Material.ENCHANTED_BOOK : Material.KNOWLEDGE_BOOK)
+                .setName(ls.message("Gui.BehaviorPresetsName"))
+                .setLore(lore)
+                .toItemStack(), true)
+                .addOnClickEvent(event -> {
+                    var clicker = (Player) event.getWhoClicked();
+                    if (event.isShiftClick() && event.isRightClick()) {
+                        unloadPreset(clicker);
+                        buildAndOpenGui(clicker);
+                    } else {
+                        openPresets(clicker);
+                    }
+                });
+    }
+
+    void unloadPreset(Player player) {
+        UUID uuid = player.getUniqueId();
+        if (removePreset(uuid) == null) {
+            return;
+        }
+
+        selectedBehaviors.put(uuid, new HashSet<>());
+        pendingSpawn.remove(uuid);
+        pendingSettings.remove(uuid);
+        registry.getGuiService().getTimedConfigManager().clearState(uuid);
+        registry.getGuiService().getScheduledConfigManager().clearState(uuid);
+    }
+
+    private PresetChoice removePreset(UUID uuid) {
+        var preset = pendingPresets.remove(uuid);
+        if (preset != null && preset.preview().getRequirements() != null) {
+            pendingRequirements.remove(uuid, preset.preview().getRequirements());
+        }
+        return preset;
     }
 
     private ItemGUI createRequirementsItem(Player player) {
@@ -123,6 +193,24 @@ public class BehaviorSelectionGui {
                     buildAndOpenGui(player);
                 },
                 this::buildAndOpenGui);
+    }
+
+    private void openSettings(Player player) {
+        UUID uuid = player.getUniqueId();
+        var preset = pendingPresets.get(uuid);
+        var config = preset != null ? preset.preview().getConfig() : new HuntConfig(registry.getConfigService());
+        var current = pendingSettings.getOrDefault(uuid, HuntSettings.of(config));
+
+        registry.getGuiService().getHuntSettingsGui().open(player, current, config.getHeadClickMelody(),
+                settings -> {
+                    pendingSettings.put(uuid, settings);
+                    buildAndOpenGui(player);
+                },
+                this::buildAndOpenGui);
+    }
+
+    private void openPresets(Player player) {
+        registry.getGuiService().getPresetsGui().open(player, preset -> loadPreset(player, preset), this::buildAndOpenGui);
     }
 
     private ItemGUI createBehaviorItem(String behaviorId, String name, List<String> lore, boolean isSelected) {
@@ -160,6 +248,16 @@ public class BehaviorSelectionGui {
 
     private static final Set<String> EXCLUSIVE = Set.of(ORDERED, SpawnBehavior.ID);
 
+    public boolean needsScheduleConfig(UUID playerUuid) {
+        var selected = selectedBehaviors.get(playerUuid);
+        return selected != null && selected.contains(SCHEDULED);
+    }
+
+    public void openScheduleConfig(Player player, Location plateLocation, boolean repeatable, int limitSeconds,
+                                   boolean resetOnExpire) {
+        registry.getGuiService().getScheduledConfigManager().open(player, plateLocation, repeatable, limitSeconds, resetOnExpire);
+    }
+
     private boolean hasArea(Player player) {
         var requirements = pendingRequirements.get(player.getUniqueId());
         return requirements != null && requirements.findOrNull(AreaRequirement.class) != null;
@@ -178,7 +276,11 @@ public class BehaviorSelectionGui {
         }
 
         if (selected != null && selected.contains(SpawnBehavior.ID) && !pendingSpawn.containsKey(player.getUniqueId())) {
-            registry.getGuiService().getSpawnConfigGui().open(player, new SpawnDraft(),
+            var preset = pendingPresets.get(player.getUniqueId());
+            var prefill = preset == null ? new SpawnDraft() : preset.behavior(SpawnBehavior.ID)
+                    .map(behavior -> SpawnDraft.of((SpawnBehavior) behavior))
+                    .orElseGet(SpawnDraft::new);
+            registry.getGuiService().getSpawnConfigGui().open(player, prefill,
                     draft -> {
                         pendingSpawn.put(player.getUniqueId(), draft);
                         handleValidate(player);
@@ -192,8 +294,8 @@ public class BehaviorSelectionGui {
             return;
         }
 
-        if (selected != null && selected.contains(SCHEDULED)) {
-            registry.getGuiService().getScheduledConfigManager().open(player, null, true, 0, false);
+        if (needsScheduleConfig(player.getUniqueId())) {
+            openScheduleConfig(player, null, true, 0, false);
             return;
         }
 
@@ -223,10 +325,13 @@ public class BehaviorSelectionGui {
 
     public void createHunt(Player player, Location plateLocation, boolean repeatable,
                            int limitSeconds, boolean resetOnExpire, ScheduleMode scheduleMode) {
-        String huntName = pendingHuntNames.remove(player.getUniqueId());
-        Set<String> selected = selectedBehaviors.remove(player.getUniqueId());
-        RequirementSet requirements = pendingRequirements.remove(player.getUniqueId());
-        SpawnDraft spawnDraft = pendingSpawn.remove(player.getUniqueId());
+        UUID uuid = player.getUniqueId();
+        String huntName = pendingHuntNames.remove(uuid);
+        Set<String> selected = selectedBehaviors.remove(uuid);
+        RequirementSet requirements = pendingRequirements.remove(uuid);
+        SpawnDraft spawnDraft = pendingSpawn.remove(uuid);
+        HuntSettings settings = pendingSettings.remove(uuid);
+        PresetChoice preset = pendingPresets.remove(uuid);
 
         if (huntName == null) {
             player.closeInventory();
@@ -234,45 +339,29 @@ public class BehaviorSelectionGui {
         }
 
         String huntId = huntName.toLowerCase();
-        HBHunt hunt = new HBHunt(registry.getConfigService(), huntId, huntName, HuntState.ACTIVE, 1, "PLAYER_HEAD");
+        HBHunt hunt = preset == null ? null : registry.getHuntConfigService().createFromPreset(preset.name(), huntId, huntName);
+        if (hunt == null) {
+            hunt = new HBHunt(registry.getConfigService(), huntId, huntName, HuntState.ACTIVE, 1, "PLAYER_HEAD");
+        }
+        hunt.setBehaviors(buildBehaviors(selected, plateLocation, repeatable, limitSeconds, resetOnExpire, scheduleMode,
+                spawnDraft));
+        if (preset == null || requirements != null) {
+            hunt.setRequirements(requirements);
+        }
+        if (settings != null) {
+            settings.applyTo(hunt.getConfig());
+        }
 
-        // Build behaviors list
-        List<Behavior> behaviors = buildBehaviors(selected, plateLocation, repeatable, limitSeconds, resetOnExpire, scheduleMode, spawnDraft);
-
-        hunt.setBehaviors(behaviors);
-        hunt.setRequirements(requirements);
-
-        HuntCreateEvent createEvent = new HuntCreateEvent(hunt);
-        Bukkit.getPluginManager().callEvent(createEvent);
-        if (createEvent.isCancelled()) {
-            player.closeInventory();
+        if (!register(player, hunt)) {
+            if (preset != null) {
+                registry.getHuntConfigService().deleteHuntFile(huntId);
+            }
             return;
         }
 
-        registry.getHuntConfigService().saveHunt(hunt);
-
-        try {
-            registry.getStorageService().createHuntInDb(hunt.getId(), hunt.getDisplayName(), hunt.getState().name());
-        } catch (Exception e) {
-            player.sendMessage(registry.getLanguageService().message("Messages.StorageError"));
-            player.closeInventory();
-            return;
-        }
-
-        registry.getHuntService().registerHunt(hunt);
-        registry.getStorageService().incrementHuntVersion();
         if (spawnDraft != null && spawnDraft.placement == SpawnBehavior.Placement.AREA) {
             registry.getSpawnService().refresh(hunt);
         }
-
-        player.closeInventory();
-
-        player.sendMessage(registry.getLanguageService().message("Messages.HuntCreated")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
-
-        registry.getHuntService().setSelectedHunt(player.getUniqueId(), hunt.getId());
-        player.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
-                .replace(HUNT_PLACEHOLDER, hunt.getId()));
 
         if (selected != null && selected.contains(ORDERED)) {
             player.sendMessage(registry.getLanguageService().message("Messages.HuntOrderedHint"));
@@ -284,6 +373,96 @@ public class BehaviorSelectionGui {
         }
     }
 
+    private void loadPreset(Player player, String presetName) {
+        if (pendingHuntNames.get(player.getUniqueId()) == null) {
+            player.closeInventory();
+            return;
+        }
+
+        usePreset(player, presetName);
+        buildAndOpenGui(player);
+    }
+
+    boolean usePreset(Player player, String presetName) {
+        UUID uuid = player.getUniqueId();
+        String huntName = pendingHuntNames.get(uuid);
+        if (huntName == null) {
+            return false;
+        }
+
+        var info = registry.getHuntConfigService().preset(presetName);
+        HBHunt preview = info == null ? null : registry.getHuntConfigService().previewPreset(presetName, huntName.toLowerCase(), huntName);
+        if (preview == null) {
+            player.sendMessage(registry.getLanguageService().message("Messages.HuntPresetNotFound")
+                    .replace(PRESET_PLACEHOLDER, presetName)
+                    .replace("%presets%", String.join(", ", registry.getHuntConfigService().presetNames())));
+            return false;
+        }
+
+        var preset = new PresetChoice(presetName, info.displayName(), preview);
+        Set<String> selected = new HashSet<>();
+        for (String id : List.of(ORDERED, SCHEDULED, TIMED, SpawnBehavior.ID)) {
+            if (preset.behavior(id).isPresent()) {
+                selected.add(id);
+            }
+        }
+
+        removePreset(uuid);
+        pendingPresets.put(uuid, preset);
+        selectedBehaviors.put(uuid, selected);
+        pendingSpawn.remove(uuid);
+        pendingSettings.remove(uuid);
+        if (preview.getRequirements() != null && !preview.getRequirements().isEmpty()) {
+            pendingRequirements.put(uuid, preview.getRequirements());
+        }
+        var timedGui = registry.getGuiService().getTimedConfigManager();
+        var scheduledGui = registry.getGuiService().getScheduledConfigManager();
+        timedGui.clearState(uuid);
+        scheduledGui.clearState(uuid);
+        preset.behavior(TIMED).map(TimedBehavior.class::cast)
+                .ifPresent(timed -> timedGui.prefill(uuid, timed.repeatable(), timed.limitSeconds(), timed.resetOnExpire()));
+        preset.behavior(SCHEDULED).map(behavior -> ((ScheduledBehavior) behavior).getScheduleMode())
+                .ifPresent(mode -> scheduledGui.prefill(uuid, mode));
+
+        player.sendMessage(registry.getLanguageService().message("Messages.HuntPresetLoaded")
+                .replace(PRESET_PLACEHOLDER, info.displayName()));
+        return true;
+    }
+
+    private boolean register(Player player, HBHunt hunt) {
+        HuntCreateEvent createEvent = new HuntCreateEvent(hunt);
+        Bukkit.getPluginManager().callEvent(createEvent);
+        if (createEvent.isCancelled()) {
+            player.closeInventory();
+            return false;
+        }
+
+        registry.getHuntConfigService().saveHunt(hunt);
+
+        try {
+            registry.getStorageService().createHuntInDb(hunt.getId(), hunt.getDisplayName(), hunt.getState().name());
+        } catch (Exception e) {
+            player.sendMessage(registry.getLanguageService().message("Messages.StorageError"));
+            player.closeInventory();
+            return false;
+        }
+
+        registry.getHuntService().registerHunt(hunt);
+        registry.getStorageService().incrementHuntVersion();
+
+        player.closeInventory();
+
+        player.sendMessage(registry.getLanguageService().message("Messages.HuntCreated")
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
+
+        registry.getHuntService().setSelectedHunt(player.getUniqueId(), hunt.getId());
+        player.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
+                .replace(HUNT_PLACEHOLDER, hunt.getId())
+                .replace("%displayName%", hunt.getDisplayName()));
+        return true;
+    }
+
     public Set<String> getSelectedBehaviors(UUID playerUuid) {
         return selectedBehaviors.get(playerUuid);
     }
@@ -293,5 +472,7 @@ public class BehaviorSelectionGui {
         selectedBehaviors.remove(playerUuid);
         pendingRequirements.remove(playerUuid);
         pendingSpawn.remove(playerUuid);
+        pendingSettings.remove(playerUuid);
+        pendingPresets.remove(playerUuid);
     }
 }

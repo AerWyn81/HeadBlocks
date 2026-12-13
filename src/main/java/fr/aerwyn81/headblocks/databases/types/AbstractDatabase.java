@@ -11,6 +11,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @SuppressWarnings({"SqlSourceToSinkFlow"})
@@ -108,6 +109,36 @@ public abstract class AbstractDatabase implements Database {
             ps.setString(2, texture);
             ps.setString(3, serverId);
             ps.executeUpdate();
+        } catch (Exception ex) {
+            throw new InternalException(ex);
+        }
+    }
+
+    @Override
+    public void createNewHeads(Map<UUID, String> texturesByHead, String serverId) throws InternalException {
+        if (texturesByHead.isEmpty()) {
+            return;
+        }
+
+        try (var conn = dataSource.getConnection();
+             var ps = conn.prepareStatement(getUpdateHeadSql())) {
+            boolean autoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                for (var entry : texturesByHead.entrySet()) {
+                    ps.setString(1, entry.getKey().toString());
+                    ps.setString(2, entry.getValue());
+                    ps.setString(3, serverId);
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+                conn.commit();
+            } catch (Exception ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(autoCommit);
+            }
         } catch (Exception ex) {
             throw new InternalException(ex);
         }

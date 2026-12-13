@@ -176,6 +176,21 @@ class HBHuntServiceTest {
     }
 
     @Test
+    void forgetPlayer_clearsTheSelectionAndTheBehaviorsState() {
+        UUID player = UUID.randomUUID();
+        var behavior = mock(fr.aerwyn81.headblocks.data.hunt.behavior.Behavior.class);
+        var hunt = new HBHunt(configService, "custom", "Custom", HuntState.ACTIVE, 1, "D");
+        hunt.setBehaviors(List.of(behavior));
+        huntService.registerHunt(hunt);
+        huntService.setSelectedHunt(player, "custom");
+
+        huntService.forgetPlayer(player);
+
+        assertThat(huntService.getSelectedHunt(player)).isEqualTo("default");
+        verify(behavior).forget(player);
+    }
+
+    @Test
     void unregisterHunt_revertsSelectionOfEveryPlayerOnIt() {
         UUID onDeleted = UUID.randomUUID();
         UUID onKept = UUID.randomUUID();
@@ -207,6 +222,23 @@ class HBHuntServiceTest {
         assertThat(huntService.getSelectedHunt(onRemoved)).isEqualTo("default");
         huntService.registerHunt(new HBHunt(configService, "removed", "Removed", HuntState.ACTIVE, 1, "D"));
         assertThat(huntService.getSelectedHunt(onRemoved)).isEqualTo("default");
+    }
+
+    @Test
+    void remoteChange_keepsTheHeadsOfTheHunts() {
+        UUID head = UUID.randomUUID();
+        var before = new HBHunt(configService, "xmas", "Xmas", HuntState.ACTIVE, 1, "D");
+        before.addHead(head);
+        huntService.registerHunt(before);
+        when(huntConfigService.loadHunts()).thenReturn(new ArrayList<>(List.of(
+                new HBHunt(configService, "xmas", "Xmas", HuntState.ACTIVE, 1, "D"))));
+        when(storageService.getHuntVersion()).thenReturn(1L);
+
+        huntService.checkRemoteChanges();
+
+        var after = huntService.getHuntById("xmas");
+        assertThat(after).isNotSameAs(before);
+        assertThat(after.getHeadUUIDs()).containsExactly(head);
     }
 
     @Test
@@ -285,10 +317,10 @@ class HBHuntServiceTest {
 
     @Test
     void configOf_unknownOrNullHunt_returnsTheGlobalConfig() {
-        when(configService.spinSpeed()).thenReturn(7);
+        when(configService.hintDistanceBlocks()).thenReturn(7);
 
-        assertThat(huntService.configOf("gone").getSpinSpeed()).isEqualTo(7);
-        assertThat(huntService.configOf(null).getSpinSpeed()).isEqualTo(7);
+        assertThat(huntService.configOf("gone").getHintDistance()).isEqualTo(7);
+        assertThat(huntService.configOf(null).getHintDistance()).isEqualTo(7);
     }
 
     @Test

@@ -171,6 +171,11 @@ public class HuntService {
         selectedHunt.remove(playerUUID);
     }
 
+    public void forgetPlayer(UUID playerUUID) {
+        clearSelectedHunt(playerUUID);
+        huntsById.values().forEach(hunt -> hunt.getBehaviors().forEach(behavior -> behavior.forget(playerUUID)));
+    }
+
     // --- Head transfer ---
 
     public void transferHead(HeadLocation headLocation, String toHuntId) {
@@ -206,7 +211,15 @@ public class HuntService {
             long remoteVersion = storageService.getHuntVersion();
             if (remoteVersion != knownHuntVersion) {
                 LogUtil.info("Hunt version changed ({0} -> {1}), re-syncing hunts...", knownHuntVersion, remoteVersion);
+                var heads = new HashMap<String, List<UUID>>();
+                huntsById.values().forEach(hunt -> heads.put(hunt.getId(), List.copyOf(hunt.getHeadUUIDs())));
                 initialize();
+                heads.forEach((huntId, uuids) -> {
+                    var hunt = huntsById.get(huntId);
+                    if (hunt != null) {
+                        uuids.forEach(hunt::addHead);
+                    }
+                });
             }
         } catch (Exception e) {
             LogUtil.error("Failed to check remote hunt version: {0}", e.getMessage());

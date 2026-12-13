@@ -25,13 +25,14 @@ export function scenario(name, {players = [], platform, plugin} = {}) {
         await server.stop();
     });
 
-    async function restart({plugin} = {}) {
+    async function restart({plugin, whileStopped} = {}) {
         const online = [admin, ...Object.values(bots)];
         for (const bot of online) {
             bot.quit();
             await bot.disconnected();
         }
         await server.stop();
+        await whileStopped?.();
         if (plugin) {
             server.installPlugin(plugin);
         }

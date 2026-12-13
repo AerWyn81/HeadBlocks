@@ -2013,4 +2013,131 @@ class StorageServiceTest {
 
         verify(database, times(5)).getTopScoresForHunt("h");
     }
+
+    @Nested
+    class DeferredHeads {
+
+        @BeforeEach
+        void setUp() throws InternalException {
+            lenient().when(storage.getCachedHeads()).thenReturn(Set.of());
+        }
+
+        @Test
+        void createOrUpdateHeadLater_writesTheHeadInTheBackground() throws InternalException {
+            UUID head = UUID.randomUUID();
+
+            service.createOrUpdateHeadLater(head, "tex");
+
+            verify(database, timeout(5_000)).createNewHeads(argThat(heads -> "tex".equals(heads.get(head))), eq(""));
+            verify(database, never()).createNewHead(any(), any(), any());
+        }
+
+        @Test
+        void addHead_ofAHeadNotWrittenYet_writesItFirst() throws InternalException {
+            UUID head = UUID.randomUUID();
+            UUID player = UUID.randomUUID();
+
+            service.createOrUpdateHeadLater(head, "tex");
+            service.addHeadForHunt(player, head, "hunt");
+
+            var order = inOrder(database);
+            order.verify(database).createNewHeads(argThat(heads -> heads.containsKey(head)), eq(""));
+            order.verify(database).addHeadForHunt(player, head, "hunt");
+        }
+
+        @Test
+        void addHead_whileTheHeadIsBeingWritten_waitsForTheWrite() throws Exception {
+            UUID head = UUID.randomUUID();
+            UUID player = UUID.randomUUID();
+            var writing = new java.util.concurrent.CountDownLatch(1);
+            var release = new java.util.concurrent.CountDownLatch(1);
+            doAnswer(invocation -> {
+                writing.countDown();
+                release.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                return null;
+            }).when(database).createNewHeads(any(), any());
+
+            service.createOrUpdateHeadLater(head, "tex");
+            assertThat(writing.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var adding = java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    service.addHeadForHunt(player, head, "hunt");
+                } catch (InternalException ex) {
+                    throw new RuntimeException(ex);
+                }
+            });
+
+            verify(database, after(300).never()).addHeadForHunt(any(), any(), any());
+            release.countDown();
+            adding.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            verify(database).addHeadForHunt(player, head, "hunt");
+        }
+
+        @Test
+        void close_waitsForTheWriteInProgressBeforeClosingTheDatabase() throws Exception {
+            var writing = new java.util.concurrent.CountDownLatch(1);
+            var release = new java.util.concurrent.CountDownLatch(1);
+            doAnswer(invocation -> {
+                writing.countDown();
+                release.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                return null;
+            }).when(database).createNewHeads(any(), any());
+
+            service.createOrUpdateHeadLater(UUID.randomUUID(), "tex");
+            assertThat(writing.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var closing = java.util.concurrent.CompletableFuture.runAsync(service::close);
+
+            verify(database, after(300).never()).close();
+            release.countDown();
+            closing.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            verify(database).close();
+        }
+
+        @Test
+        void headCreatedWhileClosed_isKeptForTheNextWrite() throws InternalException {
+            UUID head = UUID.randomUUID();
+            service.close();
+
+            service.createOrUpdateHeadLater(head, "tex");
+
+            verify(database, after(300).never()).createNewHeads(any(), any());
+            service.flushPendingHeads();
+            verify(database).createNewHeads(argThat(heads -> heads.containsKey(head)), eq(""));
+        }
+
+        @Test
+        void failedWrite_isTriedAgainOnTheNextFlush() throws InternalException {
+            UUID head = UUID.randomUUID();
+            doThrow(new InternalException(new Exception("down"))).doNothing().when(database).createNewHeads(any(), any());
+            service.close();
+            service.createOrUpdateHeadLater(head, "tex");
+
+            service.flushPendingHeads();
+            service.flushPendingHeads();
+            service.flushPendingHeads();
+
+            verify(database, times(2)).createNewHeads(argThat(heads -> heads.containsKey(head)), eq(""));
+        }
+
+        @Test
+        void close_writesThePendingHeads() throws InternalException {
+            UUID head = UUID.randomUUID();
+
+            service.createOrUpdateHeadLater(head, "tex");
+            service.close();
+
+            var order = inOrder(database);
+            order.verify(database).createNewHeads(argThat(heads -> heads.containsKey(head)), eq(""));
+            order.verify(database).close();
+        }
+
+        @Test
+        void databaseFailure_isLoggedNotThrown() throws InternalException {
+            doThrow(new InternalException(new Exception("down"))).when(database).createNewHeads(any(), any());
+
+            service.createOrUpdateHeadLater(UUID.randomUUID(), "tex");
+
+            assertThatCode(() -> service.flushPendingHeads()).doesNotThrowAnyException();
+        }
+    }
 }

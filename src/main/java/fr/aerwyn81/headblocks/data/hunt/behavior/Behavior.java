@@ -7,6 +7,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 import java.util.OptionalInt;
+import java.util.UUID;
 
 @SuppressWarnings("unused")
 public interface Behavior {
@@ -23,8 +24,19 @@ public interface Behavior {
         return false;
     }
 
-    default OptionalInt targetCount() {
+    default OptionalInt targetCount(HBHunt hunt) {
         return OptionalInt.empty();
+    }
+
+    default boolean assigns(UUID playerUuid, UUID headUuid, HBHunt hunt) {
+        return true;
+    }
+
+    default boolean hidesFoundHeads() {
+        return false;
+    }
+
+    default void forget(UUID playerUuid) {
     }
 
     default BehaviorResult tryCommit(Player player, HeadLocation head, HBHunt hunt) {

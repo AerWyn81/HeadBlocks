@@ -1,0 +1,47 @@
+# Lobby: heads hidden around the spawn, spinning, with an action bar hint when a player is close.
+#
+#   1. /hb hunt create <name> lobby
+#   2. Place the heads, the new hunt is already selected
+#   3. Adjust the texts and the tiered rewards in hunts/<name>.yml, then /hb reload
+#
+# Any key left out falls back to config.yml.
+preset:
+  name: 'Lobby heads'
+  description:
+    - "Heads hidden around the spawn"
+    - "Spinning heads, action bar hint at 12 blocks"
+    - "Rewards at 5, 10 and 20 heads found"
+icon: BEACON
+behaviors:
+  free: { }
+config:
+  spin:
+    enabled: true
+  hints:
+    enabled: true
+    mode: ACTIONBAR
+    distance: 12
+    frequency: 1
+    message: '%prefix% &eA head is close! &7(%arrow%)'
+  headClick:
+    messages:
+      - '%prefix% &aYou found a head! &7(%current%/%max%)'
+    title:
+      enabled: true
+      firstLine: '&a&lHead found!'
+      subTitle: '&7%progress%'
+      fadeIn: 5
+      stay: 40
+      fadeOut: 10
+    firework:
+      enabled: true
+  tieredRewards:
+    '5':
+      messages:
+        - '%prefix% &65 heads found, keep going!'
+    '10':
+      messages:
+        - '%prefix% &610 heads found!'
+    '20':
+      broadcast:
+        - '%prefix% &e%player% &7found 20 heads of the lobby!'

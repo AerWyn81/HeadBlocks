@@ -109,6 +109,61 @@ test('heads, progress and spawned heads survive a restart', async () => {
     await player.waitForMessage(/You found a new head! \(2\/2\)/, {since: chat});
 });
 
+function withArea(hunt, radius) {
+    const origin = admin.bot.entity.position.floored();
+    server.editYaml(`hunts/${hunt}.yml`, yaml => {
+        yaml.deleteIn(['behaviors', 'scheduled']);
+        yaml.setIn(['requirements'], yaml.createNode({
+            mode: 'ALL',
+            list: {
+                0: {
+                    type: 'area', blockExit: false, resetOnLeave: false, messageMode: 'CHAT',
+                    area: {
+                        type: 'cuboid', world: 'world',
+                        min: {x: origin.x - radius, y: origin.y - 3, z: origin.z - radius},
+                        max: {x: origin.x + radius, y: origin.y + 3, z: origin.z + radius}
+                    }
+                }
+            },
+        }));
+    });
+    return origin;
+}
+
+async function headsOf(hunt, count) {
+    for (let i = 0; i < 60; i++) {
+        const reply = await server.console('hb hunt list');
+        if (Number(reply.match(new RegExp(`- ${hunt} \\(.*Heads: (\\d+)`))?.[1] ?? 0) >= count) {
+            break;
+        }
+        await admin.bot.waitForTicks(10);
+    }
+    await server.flushHuntFiles();
+    return Object.keys(server.readYaml(`hunts/${hunt}.yml`)?.locations ?? {});
+}
+
+test('heads per player fill their pool on the region threads', async () => {
+    assert.match(await server.console('hb hunt create gifts christmas'), /has been created/);
+    withArea('gifts', 12);
+    server.editYaml('hunts/gifts.yml', yaml => {
+        yaml.setIn(['behaviors', 'spawn', 'pool'], 6);
+        yaml.setIn(['behaviors', 'spawn', 'goal'], 2);
+    });
+    await admin.command('hb reload', /successfully reloaded/);
+
+    assert.equal((await headsOf('gifts', 6)).length, 6);
+});
+
+test('hunt place scatters heads on the region threads', async () => {
+    assert.match(await server.console('hb hunt create scatter'), /has been created/);
+    withArea('scatter', 12);
+    await admin.command('hb reload', /successfully reloaded/);
+    await admin.holdHead();
+
+    await admin.command('hb hunt place scatter 8', /8\/8 head\(s\) placed in the area/, {timeout: 30_000});
+    assert.equal((await headsOf('scatter', 8)).length, 8);
+});
+
 test('no HeadBlocks error in the console', () => {
     const errors = server.errors().filter(line => /HeadBlocks/i.test(line));
     assert.deepEqual(errors, []);

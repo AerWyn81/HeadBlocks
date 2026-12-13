@@ -1363,4 +1363,60 @@ class SpawnServiceTest {
             assertThat(head.getLocation().getZ() - head.getLocation().getBlockZ()).isEqualTo(0.5);
         });
     }
+
+    // --- Heads per player ---
+
+    private SpawnPool perPlayerHunt(HuntState state) {
+        var pool = mock(SpawnPool.class);
+        service = new SpawnService(registry, dataFolder.toFile(), pool);
+        useHunt(SpawnBehaviors.perPlayer(registry, fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior.Placement.AREA,
+                List.of(), 3, 0, List.of(new SpawnTemplate("basic", "Basic", 1, HeadContent.head("tex"), List.of()))), state);
+        return pool;
+    }
+
+    @Test
+    void perPlayer_start_placesThePoolWithoutSharedSpawns() {
+        var pool = perPlayerHunt(HuntState.ACTIVE);
+
+        service.start();
+
+        verify(pool).ensure(hunt);
+        assertThat(spawned()).isEmpty();
+        assertThat(stateFile()).doesNotExist();
+    }
+
+    @Test
+    void perPlayer_commands_goThroughThePool() throws Exception {
+        var pool = perPlayerHunt(HuntState.ACTIVE);
+        var heads = List.of(mock(HeadLocation.class));
+        when(headService.getHeadLocationsForHunt(hunt)).thenReturn(heads);
+
+        service.reroll(hunt, true);
+        service.clear(hunt);
+        service.refresh(hunt);
+        service.reconfigure(hunt);
+
+        verify(pool).reroll(eq(hunt), any());
+        verify(pool).clear(hunt);
+        verify(pool, times(2)).ensure(hunt);
+        assertThat(service.getActiveHeads("spawnhunt")).isEqualTo(heads);
+        verify(storageService, never()).deletePlayerProgressForHunt(any());
+    }
+
+    @Test
+    void sharedHunt_switchedToPerPlayer_dropsItsSharedHeads() throws Exception {
+        var pool = mock(SpawnPool.class);
+        service = new SpawnService(registry, dataFolder.toFile(), pool);
+        useHunt(spawnPoints(3, 2, -1, onFind(0)), HuntState.ACTIVE);
+        service.start();
+        assertThat(spawned()).hasSize(2);
+        clearInvocations(pool, headService);
+
+        hunt.setBehaviors(List.of(new FreeBehavior(), SpawnBehaviors.perPlayer(registry,
+                fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior.Placement.AREA, List.of(), 3, 0, List.of())));
+        service.reconfigure(hunt);
+
+        verify(headService, times(2)).removeSpawnedHead(any());
+        verify(pool).ensure(hunt);
+    }
 }

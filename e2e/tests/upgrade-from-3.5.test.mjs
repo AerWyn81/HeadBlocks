@@ -42,13 +42,30 @@ test(`heads and progress made with ${PREVIOUS}`, async () => {
     assert.deepEqual(backups(), []);
 });
 
+let defaultSpinBefore;
+let legacySpinBefore;
+
 test(`the database of ${PREVIOUS} is backed up and migrated on the first start`, async () => {
     const since = server.mark();
+    await server.flushHuntFiles();
+    server.editYaml('config.yml', yaml => yaml.setIn(['spin', 'enabled'], true));
+    defaultSpinBefore = server.readYaml('hunts/default.yml').config?.spin?.enabled;
+    legacySpinBefore = server.readYaml('hunts/legacy.yml').config?.spin?.enabled;
 
     await restart({plugin: pluginJar()});
 
     assert.equal(backups().length, 1, 'one backup of the SQLite database');
     assert.deepEqual(server.errors(since), []);
+});
+
+test('the global spin of config.yml moved to the hunts', async () => {
+    assert.equal(server.readYaml('config.yml').spin, undefined, 'no spin left in config.yml');
+    assert.equal(server.readYaml('hunts/legacy.yml').config.spin.enabled, legacySpinBefore ?? true,
+        'a hunt without its own spin now spins');
+    assert.equal(server.readYaml('hunts/default.yml').config.spin.enabled, defaultSpinBefore ?? true,
+        'a hunt that set its own spin keeps it');
+    assert.ok(server.readYaml('config.yml').headClick.melody !== undefined, 'the new keys are added');
+    assert.equal(server.readYaml('config.yml').rendering.revealDistance, 0);
 });
 
 test('the progress made before the upgrade is kept per hunt', async () => {

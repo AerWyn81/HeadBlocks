@@ -5,6 +5,7 @@ import fr.aerwyn81.headblocks.utils.internal.InternalException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public interface Database {
@@ -30,6 +31,8 @@ public interface Database {
     void updatePlayerInfo(PlayerProfileLight profile) throws InternalException;
 
     void createNewHead(UUID hUUID, String texture, String serverIdentifier) throws InternalException;
+
+    void createNewHeads(Map<UUID, String> texturesByHead, String serverIdentifier) throws InternalException;
 
     void createSpawnHead(UUID hUUID, String texture, double points, String serverIdentifier) throws InternalException;
 

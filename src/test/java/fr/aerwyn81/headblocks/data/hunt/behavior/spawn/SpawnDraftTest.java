@@ -92,4 +92,19 @@ class SpawnDraftTest {
 
         assertThat(draft.build(registry).placement()).isEqualTo(fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior.Placement.POINTS);
     }
+
+    @Test
+    void perPlayerDraft_buildThenOf_keepsEverything() {
+        var draft = new SpawnDraft();
+        draft.perPlayer = true;
+        draft.pool = 40;
+        draft.goal = 12;
+        draft.addTemplate(HeadContent.head("a"));
+
+        var built = draft.build(registry);
+
+        assertThat(built.perPlayer()).isTrue();
+        assertThat(built.pool()).isEqualTo(40);
+        assertThat(SpawnDraft.of(built)).usingRecursiveComparison().isEqualTo(draft);
+    }
 }

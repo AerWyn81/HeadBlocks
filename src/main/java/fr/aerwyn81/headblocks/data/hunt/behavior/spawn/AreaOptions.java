@@ -51,6 +51,17 @@ public record AreaOptions(boolean surface, int maxTries, BlockFilter filter, Set
         return null;
     }
 
+    public static Location randomColumn(AreaProvider area) {
+        var bounds = area == null ? null : area.getBounds();
+        var world = area == null ? null : Bukkit.getWorld(area.getWorldName());
+        if (bounds == null || world == null) {
+            return null;
+        }
+
+        var random = ThreadLocalRandom.current();
+        return new Location(world, random.nextInt(bounds[0], bounds[3] + 1), bounds[1], random.nextInt(bounds[2], bounds[5] + 1));
+    }
+
     public Location pickInChunk(AreaProvider area, Location column, Predicate<Location> isFree) {
         var bounds = area == null ? null : area.getBounds();
         var world = column.getWorld();
@@ -115,6 +126,30 @@ public record AreaOptions(boolean surface, int maxTries, BlockFilter filter, Set
         }
         return new AreaOptions(section.getBoolean("surface", true), section.getInt("maxTries", 20),
                 BlockFilter.of(section.getString("blocks.mode")), parseBlocks(section.getStringList("blocks.list")));
+    }
+
+    public static AreaOptions fromArguments(List<String> arguments) {
+        boolean surface = DEFAULT.surface();
+        var filter = DEFAULT.filter();
+        List<Material> blocks = List.of();
+
+        for (String argument : arguments) {
+            var lower = argument.toLowerCase();
+            if ("surface".equals(lower) || "anywhere".equals(lower)) {
+                surface = "surface".equals(lower);
+            } else if (lower.startsWith("on:") || lower.startsWith("not:")) {
+                var names = List.of(argument.substring(argument.indexOf(':') + 1).split(","));
+                blocks = parseBlocks(names);
+                if (blocks.size() != names.size()) {
+                    throw new IllegalArgumentException(argument);
+                }
+                filter = lower.startsWith("on:") ? BlockFilter.WHITELIST : BlockFilter.BLACKLIST;
+            } else {
+                throw new IllegalArgumentException(argument);
+            }
+        }
+
+        return new AreaOptions(surface, DEFAULT.maxTries(), filter, blocks);
     }
 
     public static List<Material> parseBlocks(Collection<String> names) {

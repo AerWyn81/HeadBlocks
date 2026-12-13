@@ -1,5 +1,6 @@
 package fr.aerwyn81.headblocks.platform;
 
+import fr.aerwyn81.headblocks.utils.bukkit.InventoryViews;
 import fr.aerwyn81.headblocks.utils.scheduler.BukkitSchedulerAdapter;
 import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
 import org.bukkit.Bukkit;
@@ -38,9 +39,7 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public Inventory topInventory(HumanEntity viewer) {
-        var view = viewer.getOpenInventory();
-
-        return view == null ? null : view.getTopInventory();
+        return InventoryViews.topInventory(viewer);
     }
 
     // Declared in plugin.yml, so aliases and description are already registered by the server.

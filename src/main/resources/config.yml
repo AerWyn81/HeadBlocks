@@ -154,6 +154,13 @@ headClick:
     alreadyOwn: block_note_block_didgeridoo
     notOwn: block_note_block_bell
 
+  # A short tune played to the player when a head is found, one note per line: SOUND:pitch:tick
+  # pitch goes from 0.5 to 2.0 (1.0 = F#), tick is when the note plays after the click (20 ticks = 1 second)
+  # Keep [] for no melody
+  melody: [ ]
+  # Speed of the melody without rewriting it: 1.0 plays the ticks as written, 0.5 twice slower, 2.0 twice faster
+  melodySpeed: 1.0
+
   # A list of commands
   # Keep [] for no command
   commands:
@@ -231,14 +238,6 @@ floatingParticles:
       - 0,255,50
     amount: 3
 
-# Spin mode, heads will spin forever
-# Set linked to false will not turn heads identically
-# If linked is true, the speed used is configurable above: internalTask.delay
-spin:
-  enabled: false
-  speed: 20
-  linked: true
-
 # How newly placed heads and blocks are rendered in the world (can be overridden per hunt)
 # mode: BLOCK   -> heads and blocks are placed as real blocks (classic behavior)
 # mode: DISPLAY -> heads and blocks are rendered as display entities (floating, scalable, smooth spin)
@@ -249,6 +248,13 @@ rendering:
   mode: BLOCK
   scale: 1.0
   glow: false
+  # Entity renders stay invisible to a player until they come this close (in blocks), 0 to always show them
+  # Block renders cannot be hidden this way, use mode DISPLAY for heads and blocks
+  revealDistance: 0
+
+# Most heads that /hb hunt place puts down with one command
+placement:
+  maxPerCommand: 1000
 
 # If true, when a Headblocks is destroyed, it will delete all player data related to it
 # If false, Headblocks destroyed will remain in database. There's no purge command atm

@@ -372,6 +372,31 @@ Heads that appeared are not placed heads: they are not saved in the hunt file, c
 
 {% hint style="warning" %} Spawning heads cannot be combined with the ordered behavior. If the hunt has an area, every spot must be inside it. {% endhint %}
 
+#### Heads per player
+
+With `perPlayer: true`, the heads are no longer shared: each player has their own heads to find, the other players' ones are hidden from them.
+
+```yaml
+behaviors:
+  spawn:
+    placement: AREA
+    perPlayer: true
+    pool: 60
+    goal: 20
+    templates: { ... }
+```
+
+- **pool**: heads placed once, in the area (with its placement options) or one on each spawn point with `POINTS`. `0` places 3 times the goal
+- **goal**: heads each player draws from the pool and must find. The draw depends only on the player and the heads: it never changes for a player, needs no storage, and differs from one player to another
+- A found head disappears for its finder only, even with `hideFoundHeads: false`
+- The heads are rendered as entities (the hunt switches to `DISPLAY` if needed): a block cannot be hidden from a single player
+- Clicking a head of someone else shows `Messages.SpawnHeadNotYours`
+- `/hb spawn <hunt> reroll` removes the pool and places a new one (the progress on the old heads is lost), `add [n]` adds heads to it, `clear` removes it, `heads` lists it
+- `active`, `maxTotalSpawns`, `afterGoal`, the respawn options, `announce`, `log`, `debug`, `scoring` and `resetOnActivate` only apply to shared heads. Template points, traps and particles are not used either
+- Saving new settings from `/hb spawn <hunt> config` places the pool again, like `reroll`, and switching the hunt back to shared heads removes the pool: both wipe the progress on the old heads, so they wait for `/hb spawn <hunt> config --confirm`
+
+It combines with scheduled and timed like shared heads. The [christmas preset](../getting-started/presets.md#christmas) uses it.
+
 #### Placement in the area
 
 With `placement: AREA`, there are no spots to define: heads appear anywhere in the hunt's [area](#area) (cuboid or WorldGuard region). The hunt **must** have an area requirement.
@@ -557,6 +582,20 @@ The ordering operators (`>`, `>=`, `<`, `<=`) need numbers on both sides: a plac
 Each setting under `config:` overrides the global `config.yml` value for this hunt only. **Any field left out inherits from `config.yml` at runtime.** This means hunt files stay lightweight — only override what you need.
 
 See [Head Click](head-click.md), [Holograms](holograms.md), [Effects](effects.md), [Rewards](rewards.md) and [Rendering](rendering.md#rendering) for the available options.
+
+Hints can also be tuned per hunt, including the action bar message (`hint.actionBarMessage` in `config.yml`):
+
+```yaml
+config:
+  hints:
+    enabled: true
+    mode: ACTIONBAR
+    distance: 10
+    frequency: 1
+    message: '%prefix% &bA hidden gift is close! &7(%arrow%)'
+```
+
+`mode` (`ACTIONBAR` or `SOUND`) gives that hint to every head of the hunt that has no hint of its own set with `/hb options hint`, including the heads placed later or spawned. Leave it out to keep the hints per head only.
 
 ## Linking Heads to a Hunt
 
