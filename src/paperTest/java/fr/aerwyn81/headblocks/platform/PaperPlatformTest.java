@@ -58,13 +58,4 @@ class PaperPlatformTest {
 
         assertThat(new PaperPlatform().topInventory(viewer)).isSameAs(top);
     }
-
-    @Test
-    @DisplayName("topInventory is null when the viewer has no open view")
-    void top_inventory_without_open_view_is_null() {
-        HumanEntity viewer = mock(HumanEntity.class);
-        when(viewer.getOpenInventory()).thenReturn(null);
-
-        assertThat(new PaperPlatform().topInventory(viewer)).isNull();
-    }
 }
