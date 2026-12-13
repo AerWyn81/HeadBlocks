@@ -112,8 +112,8 @@ public class SpawnDraft {
     }
 
     public SpawnBehavior build(ServiceRegistry registry) {
-        return new SpawnBehavior(registry, placement, points, new AreaOptions(surface, maxTries, filter, blocks),
-                active, goal, maxTotalSpawns, completion, afterGoal, respawnPolicy(), options(), templates.values(),
-                perPlayer, pool);
+        return new SpawnBehavior(registry, new SpawnSettings(placement, points,
+                new AreaOptions(surface, maxTries, filter, blocks), active, goal, maxTotalSpawns, completion, afterGoal,
+                respawnPolicy(), options(), templates.values(), perPlayer, pool));
     }
 }

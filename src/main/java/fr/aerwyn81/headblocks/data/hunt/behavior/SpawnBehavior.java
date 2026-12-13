@@ -49,32 +49,22 @@ public class SpawnBehavior implements Behavior {
     private record Draw(int headsVersion, Set<UUID> heads) {
     }
 
-    public SpawnBehavior(ServiceRegistry registry, Placement placement, List<SpawnPoint> points, AreaOptions area,
-                         int active, int goal, int maxTotalSpawns, SpawnCompletion completion, AfterGoal afterGoal,
-                         RespawnPolicy respawn, SpawnOptions options, Collection<SpawnTemplate> templates) {
-        this(registry, placement, points, area, active, goal, maxTotalSpawns, completion, afterGoal, respawn, options,
-                templates, false, 0);
-    }
-
-    public SpawnBehavior(ServiceRegistry registry, Placement placement, List<SpawnPoint> points, AreaOptions area,
-                         int active, int goal, int maxTotalSpawns, SpawnCompletion completion, AfterGoal afterGoal,
-                         RespawnPolicy respawn, SpawnOptions options, Collection<SpawnTemplate> templates,
-                         boolean perPlayer, int pool) {
-        this.perPlayer = perPlayer;
-        this.pool = Math.max(0, pool);
+    public SpawnBehavior(ServiceRegistry registry, SpawnSettings settings) {
         this.registry = registry;
-        this.placement = placement;
-        this.points = List.copyOf(points);
-        this.area = area;
-        this.active = Math.max(1, active);
-        this.goal = Math.max(1, goal);
-        this.maxTotalSpawns = maxTotalSpawns < 0 ? -1 : maxTotalSpawns;
-        this.completion = completion;
-        this.afterGoal = afterGoal;
-        this.respawn = respawn;
-        this.options = options;
+        this.placement = settings.placement();
+        this.points = List.copyOf(settings.points());
+        this.area = settings.area();
+        this.active = Math.max(1, settings.active());
+        this.goal = Math.max(1, settings.goal());
+        this.maxTotalSpawns = settings.maxTotalSpawns() < 0 ? -1 : settings.maxTotalSpawns();
+        this.completion = settings.completion();
+        this.afterGoal = settings.afterGoal();
+        this.respawn = settings.respawn();
+        this.options = settings.options();
         this.templates = new LinkedHashMap<>();
-        templates.forEach(template -> this.templates.put(template.id(), template));
+        settings.templates().forEach(template -> this.templates.put(template.id(), template));
+        this.perPlayer = settings.perPlayer();
+        this.pool = Math.max(0, settings.pool());
     }
 
     @Override
@@ -100,8 +90,8 @@ public class SpawnBehavior implements Behavior {
     }
 
     public SpawnBehavior withPoints(List<SpawnPoint> newPoints) {
-        return new SpawnBehavior(registry, placement, newPoints, area, active, goal, maxTotalSpawns, completion,
-                afterGoal, respawn, options, templates.values(), perPlayer, pool);
+        return new SpawnBehavior(registry, new SpawnSettings(placement, newPoints, area, active, goal, maxTotalSpawns,
+                completion, afterGoal, respawn, options, templates.values(), perPlayer, pool));
     }
 
     public boolean perPlayer() {
@@ -304,8 +294,7 @@ public class SpawnBehavior implements Behavior {
 
     public static SpawnBehavior fromConfig(ServiceRegistry registry, ConfigurationSection section) {
         if (section == null) {
-            return new SpawnBehavior(registry, Placement.POINTS, List.of(), AreaOptions.DEFAULT, 1, 1, -1,
-                    SpawnCompletion.PER_PLAYER, AfterGoal.DENY, RespawnPolicy.DEFAULT, SpawnOptions.DEFAULT, List.of());
+            return new SpawnBehavior(registry, SpawnSettings.DEFAULT);
         }
 
         var points = new ArrayList<SpawnPoint>();
@@ -316,7 +305,7 @@ public class SpawnBehavior implements Behavior {
             }
         }
 
-        return new SpawnBehavior(registry,
+        return new SpawnBehavior(registry, new SpawnSettings(
                 Placement.of(section.getString("placement")),
                 points,
                 AreaOptions.fromConfig(section),
@@ -329,7 +318,7 @@ public class SpawnBehavior implements Behavior {
                 SpawnOptions.fromConfig(section),
                 readTemplates(section.getConfigurationSection("templates")),
                 section.getBoolean("perPlayer", false),
-                section.getInt("pool", 0));
+                section.getInt("pool", 0)));
     }
 
     private static List<SpawnTemplate> readTemplates(ConfigurationSection section) {

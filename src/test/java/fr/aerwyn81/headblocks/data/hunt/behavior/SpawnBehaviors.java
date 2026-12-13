@@ -21,17 +21,17 @@ public final class SpawnBehaviors {
     public static SpawnBehavior points(ServiceRegistry registry, List<SpawnPoint> points, int active, int goal, int max,
                                        SpawnCompletion completion, AfterGoal afterGoal, RespawnPolicy respawn,
                                        SpawnOptions options, Collection<SpawnTemplate> templates) {
-        return new SpawnBehavior(registry, SpawnBehavior.Placement.POINTS, points, AreaOptions.DEFAULT, active, goal, max,
-                completion, afterGoal, respawn, options, templates);
+        return new SpawnBehavior(registry, new SpawnSettings(SpawnBehavior.Placement.POINTS, points, AreaOptions.DEFAULT,
+                active, goal, max, completion, afterGoal, respawn, options, templates, false, 0));
     }
 
     public static SpawnBehavior area(ServiceRegistry registry, boolean surface, int maxTries, AreaOptions.BlockFilter filter,
                                      Collection<Material> blocks, int active, int goal, int max, SpawnCompletion completion,
                                      AfterGoal afterGoal, RespawnPolicy respawn, SpawnOptions options,
                                      Collection<SpawnTemplate> templates) {
-        return new SpawnBehavior(registry, SpawnBehavior.Placement.AREA, List.of(),
+        return new SpawnBehavior(registry, new SpawnSettings(SpawnBehavior.Placement.AREA, List.of(),
                 new AreaOptions(surface, maxTries, filter, blocks), active, goal, max, completion, afterGoal, respawn,
-                options, templates);
+                options, templates, false, 0));
     }
 
     public static SpawnBehavior area(ServiceRegistry registry) {
@@ -41,7 +41,8 @@ public final class SpawnBehaviors {
 
     public static SpawnBehavior perPlayer(ServiceRegistry registry, SpawnBehavior.Placement placement, List<SpawnPoint> points,
                                           int goal, int pool, Collection<SpawnTemplate> templates) {
-        return new SpawnBehavior(registry, placement, points, AreaOptions.DEFAULT, 1, goal, -1, SpawnCompletion.PER_PLAYER,
-                AfterGoal.DENY, RespawnPolicy.DEFAULT, SpawnOptions.DEFAULT, templates, true, pool);
+        return new SpawnBehavior(registry, new SpawnSettings(placement, points, AreaOptions.DEFAULT, 1, goal, -1,
+                SpawnCompletion.PER_PLAYER, AfterGoal.DENY, RespawnPolicy.DEFAULT, SpawnOptions.DEFAULT, templates, true,
+                pool));
     }
 }
