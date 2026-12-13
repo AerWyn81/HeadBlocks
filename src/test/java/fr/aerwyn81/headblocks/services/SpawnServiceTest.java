@@ -1404,7 +1404,7 @@ class SpawnServiceTest {
     }
 
     @Test
-    void sharedHunt_switchedToPerPlayer_dropsItsSharedHeads() throws Exception {
+    void sharedHunt_switchedToPerPlayer_dropsItsSharedHeads() {
         var pool = mock(SpawnPool.class);
         service = new SpawnService(registry, dataFolder.toFile(), pool);
         useHunt(spawnPoints(3, 2, -1, onFind(0)), HuntState.ACTIVE);

@@ -67,9 +67,10 @@ class AreaPlacementServiceTest {
 
     @BeforeEach
     void setUp() throws InternalException {
+        var pluginManager = mock(PluginManager.class);
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(world);
-        bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+        bukkit.when(Bukkit::getPluginManager).thenReturn(pluginManager);
         lenient().when(world.getName()).thenReturn("world");
         lenient().when(world.getMinHeight()).thenReturn(-64);
         lenient().when(world.getMaxHeight()).thenReturn(320);
@@ -228,7 +229,7 @@ class AreaPlacementServiceTest {
     }
 
     @Test
-    void templateNameAndRewards_areGivenToTheHead() throws InternalException {
+    void templateNameAndRewards_areGivenToTheHead() {
         var head = mock(HeadLocation.class);
         when(headService.getHeadByUUID(any())).thenReturn(head);
         var reward = new fr.aerwyn81.headblocks.data.reward.Reward(fr.aerwyn81.headblocks.data.reward.RewardType.COMMAND, "give %player% cookie");

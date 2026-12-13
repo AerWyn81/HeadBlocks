@@ -42,10 +42,12 @@ public class Hunt implements Cmd {
     private static final String MESSAGES_STORAGE_ERROR = "Messages.StorageError";
     private static final String MESSAGES_HUNT_NOT_FOUND = "Messages.HuntNotFound";
     private static final String MESSAGES_PLAYER_ONLY = "Messages.PlayerOnly";
+    private static final String MESSAGES_HUNT_SELECTED = "Messages.HuntSelected";
     private static final String CONFIRM = "--confirm";
     private static final String KEEP_HEADS = "--keepheads";
     private static final String FALLBACK = "--fallback";
     private static final String HEAD_COUNT_PLACEHOLDER = "%headCount%";
+    private static final String CREATE = "create";
     private static final String DELETE = "delete";
     private static final String ENABLE = "enable";
     private static final String DISABLE = "disable";
@@ -76,7 +78,7 @@ public class Hunt implements Cmd {
         }
 
         switch (args[1].toLowerCase()) {
-            case "create" -> handleCreate(sender, args);
+            case CREATE -> handleCreate(sender, args);
             case DELETE -> handleDelete(sender, args);
             case ENABLE -> handleEnable(sender, args);
             case DISABLE -> handleDisable(sender, args);
@@ -162,7 +164,7 @@ public class Hunt implements Cmd {
 
         if (sender instanceof Player player) {
             registry.getHuntService().setSelectedHunt(player.getUniqueId(), hunt.getId());
-            player.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
+            player.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SELECTED)
                     .replace(HUNT_PLACEHOLDER, hunt.getId())
                     .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
         }
@@ -669,7 +671,7 @@ public class Hunt implements Cmd {
         }
 
         registry.getHuntService().setSelectedHunt(player.getUniqueId(), huntId);
-        sender.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
+        sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SELECTED)
                 .replace(HUNT_PLACEHOLDER, huntId)
                 .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
     }
@@ -849,7 +851,7 @@ public class Hunt implements Cmd {
 
         if (sender instanceof Player player) {
             registry.getHuntService().setSelectedHunt(player.getUniqueId(), huntId);
-            sender.sendMessage(registry.getLanguageService().message("Messages.HuntSelected")
+            sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_SELECTED)
                     .replace(HUNT_PLACEHOLDER, huntId)
                     .replace(DISPLAY_NAME_PLACEHOLDER, targetHunt.getDisplayName()));
         }
@@ -1108,7 +1110,7 @@ public class Hunt implements Cmd {
     @Override
     public ArrayList<String> tabComplete(CommandSender sender, String[] args) {
         if (args.length == 2) {
-            return Stream.of("create", DELETE, ENABLE, DISABLE, "list", "info",
+            return Stream.of(CREATE, DELETE, ENABLE, DISABLE, "list", "info",
                             SELECT, "active", "set", ASSIGN, TRANSFER, PROGRESS, "top", RESET, SCHEDULE, RENDERING, PLACE)
                     .filter(s -> s.startsWith(args[1].toLowerCase())).collect(Collectors.toCollection(ArrayList::new));
         }
@@ -1140,55 +1142,42 @@ public class Hunt implements Cmd {
         }
 
         if (args.length >= 4) {
-            String sub = args[1].toLowerCase();
-            if (DELETE.equals(sub)) {
-                return getDeleteTabCompletions(args);
-            }
-
-            if (SCHEDULE.equals(sub)) {
-                return new ArrayList<>(scheduleHandler.tabComplete(args));
-            }
-
-            if (PLACE.equals(sub) && args.length >= 5) {
-                return Stream.of("surface", "anywhere", "on:", "not:")
-                        .filter(s -> s.startsWith(args[args.length - 1].toLowerCase()))
-                        .collect(Collectors.toCollection(ArrayList::new));
-            }
-
-            if (args.length == 4) {
-                switch (sub) {
-                    case "create" -> {
-                        return registry.getHuntConfigService().presetNames().stream()
-                                .filter(n -> n.startsWith(args[3].toLowerCase()))
-                                .collect(Collectors.toCollection(ArrayList::new));
-                    }
-                    case ASSIGN -> {
-                        return Stream.of("all", "radius")
-                                .filter(s -> s.startsWith(args[3].toLowerCase())).collect(Collectors.toCollection(ArrayList::new));
-                    }
-                    case TRANSFER -> {
-                        return registry.getHuntService().getHuntNames().stream()
-                                .filter(n -> n.startsWith(args[3].toLowerCase()))
-                                .collect(Collectors.toCollection(ArrayList::new));
-                    }
-                    case RENDERING -> {
-                        return Stream.of("block", "display")
-                                .filter(s -> s.startsWith(args[3].toLowerCase())).collect(Collectors.toCollection(ArrayList::new));
-                    }
-                    case PROGRESS, RESET -> {
-                        return Bukkit.getOnlinePlayers().stream()
-                                .map(Player::getName)
-                                .filter(n -> n.toLowerCase().startsWith(args[3].toLowerCase()))
-                                .collect(Collectors.toCollection(ArrayList::new));
-                    }
-                    default -> {
-                        return new ArrayList<>();
-                    }
-                }
-            }
+            return tabCompleteOptions(args[1].toLowerCase(), args);
         }
 
         return new ArrayList<>();
+    }
+
+    private ArrayList<String> tabCompleteOptions(String sub, String[] args) {
+        if (DELETE.equals(sub)) {
+            return getDeleteTabCompletions(args);
+        }
+        if (SCHEDULE.equals(sub)) {
+            return new ArrayList<>(scheduleHandler.tabComplete(args));
+        }
+        if (PLACE.equals(sub) && args.length >= 5) {
+            return startingWith(Stream.of("surface", "anywhere", "on:", "not:"), args[args.length - 1]);
+        }
+        if (args.length != 4) {
+            return new ArrayList<>();
+        }
+
+        return switch (sub) {
+            case CREATE -> startingWith(registry.getHuntConfigService().presetNames().stream(), args[3]);
+            case ASSIGN -> startingWith(Stream.of("all", "radius"), args[3]);
+            case TRANSFER -> startingWith(registry.getHuntService().getHuntNames().stream(), args[3]);
+            case RENDERING -> startingWith(Stream.of("block", "display"), args[3]);
+            case PROGRESS, RESET -> Bukkit.getOnlinePlayers().stream()
+                    .map(Player::getName)
+                    .filter(n -> n.toLowerCase().startsWith(args[3].toLowerCase()))
+                    .collect(Collectors.toCollection(ArrayList::new));
+            default -> new ArrayList<>();
+        };
+    }
+
+    private static ArrayList<String> startingWith(Stream<String> options, String typed) {
+        String prefix = typed.toLowerCase();
+        return options.filter(option -> option.startsWith(prefix)).collect(Collectors.toCollection(ArrayList::new));
     }
 
     private ArrayList<String> getDeleteTabCompletions(String[] args) {

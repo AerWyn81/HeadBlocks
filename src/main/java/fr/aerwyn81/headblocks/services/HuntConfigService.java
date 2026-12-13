@@ -38,6 +38,8 @@ public class HuntConfigService {
     private static final String HEAD_CLICK_MELODY = "headClick.melody";
     private static final String HEAD_CLICK_MELODY_SPEED = "headClick.melodySpeed";
     private static final String HINTS_MESSAGE = "hints.message";
+    private static final String HINTS_ENABLED = "hints.enabled";
+    private static final String BEHAVIORS = "behaviors";
     private static final String HINTS_MODE = "hints.mode";
     private static final String REQUIREMENTS = "requirements";
     private static final String DEFAULT = "default";
@@ -428,7 +430,7 @@ public class HuntConfigService {
     private static YamlConfiguration keepExistingValues(YamlConfiguration existing, YamlConfiguration generated) {
         existing.set("id", DEFAULT);
         for (String key : generated.getKeys(true)) {
-            if (existing.contains(key) || key.startsWith("behaviors") && existing.contains("behaviors")) {
+            if (existing.contains(key) || key.startsWith(BEHAVIORS) && existing.contains(BEHAVIORS)) {
                 continue;
             }
             if (!generated.isConfigurationSection(key)) {
@@ -564,7 +566,7 @@ public class HuntConfigService {
             return;
         }
 
-        enqueueLocation(huntId, target -> headLocation.saveInConfig(target));
+        enqueueLocation(huntId, headLocation::saveInConfig);
         debouncedSave(huntId, yaml);
     }
 
@@ -659,7 +661,7 @@ public class HuntConfigService {
     private List<Behavior> loadBehaviors(YamlConfiguration yaml) {
         List<Behavior> behaviors = new ArrayList<>();
 
-        ConfigurationSection section = yaml.getConfigurationSection("behaviors");
+        ConfigurationSection section = yaml.getConfigurationSection(BEHAVIORS);
         if (section == null) {
             return behaviors;
         }
@@ -693,7 +695,7 @@ public class HuntConfigService {
     }
 
     private void saveBehaviors(YamlConfiguration yaml, List<Behavior> behaviors) {
-        yaml.set("behaviors", null);
+        yaml.set(BEHAVIORS, null);
 
         for (Behavior behavior : behaviors) {
             behavior.saveTo(yaml.createSection("behaviors." + behavior.getId()));
@@ -777,8 +779,8 @@ public class HuntConfigService {
             hc.setHologramsNotFoundLines(new ArrayList<>(yaml.getStringList(p + HOLOGRAMS_NOT_FOUND_LINES)));
         }
 
-        if (yaml.contains(p + "hints.enabled")) {
-            hc.setHintsEnabled(yaml.getBoolean(p + "hints.enabled"));
+        if (yaml.contains(p + HINTS_ENABLED)) {
+            hc.setHintsEnabled(yaml.getBoolean(p + HINTS_ENABLED));
         }
         if (yaml.contains(p + HINTS_DISTANCE)) {
             hc.setHintDistance(yaml.getInt(p + HINTS_DISTANCE));
@@ -900,6 +902,11 @@ public class HuntConfigService {
             saveTieredRewards(yaml, hc.getTieredRewards(), p);
         }
 
+        saveSettings(yaml, hc, p);
+        saveRendering(yaml, hc, p);
+    }
+
+    private static void saveSettings(YamlConfiguration yaml, HuntConfig hc, String p) {
         if (hc.hasSpinConfig()) {
             yaml.set(p + SPIN_ENABLED, hc.isSpinEnabled());
         }
@@ -910,7 +917,7 @@ public class HuntConfigService {
             yaml.set(p + SPIN_LINKED, hc.isSpinLinked());
         }
         if (hc.hasHintsConfig()) {
-            yaml.set(p + "hints.enabled", hc.isHintsEnabled());
+            yaml.set(p + HINTS_ENABLED, hc.isHintsEnabled());
         }
         if (hc.hasHintDistance()) {
             yaml.set(p + HINTS_DISTANCE, hc.getHintDistance());
@@ -921,7 +928,9 @@ public class HuntConfigService {
         if (hc.hasRevealDistance()) {
             yaml.set(p + RENDERING_REVEAL_DISTANCE, hc.getRevealDistance());
         }
+    }
 
+    private static void saveRendering(YamlConfiguration yaml, HuntConfig hc, String p) {
         yaml.set(p + RENDERING_MODE, hc.hasRenderMode() ? hc.getRenderMode().name() : null);
         yaml.set(p + RENDERING_SCALE, hc.hasRenderScale() ? hc.getRenderScale() : null);
         yaml.set(p + RENDERING_GLOW, hc.hasRenderGlow() ? hc.isRenderGlow() : null);

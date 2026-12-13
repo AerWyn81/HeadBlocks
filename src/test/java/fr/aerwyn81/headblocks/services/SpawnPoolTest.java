@@ -221,7 +221,6 @@ class SpawnPoolTest {
     void dropOffPoints_removesOnlyTheHeadsLeftOnARemovedPoint() throws Exception {
         var points = List.of(new SpawnPoint("world", 0, 64, 0, 0f));
         hunt.setBehaviors(List.of(SpawnBehaviors.perPlayer(registry, SpawnBehavior.Placement.POINTS, points, 1, 0, List.of(gift))));
-        var world = mock(org.bukkit.World.class);
         when(world.getName()).thenReturn("world");
         var kept = mock(HeadLocation.class);
         when(kept.getLocation()).thenReturn(new Location(world, 0.5, 64, 0.5));

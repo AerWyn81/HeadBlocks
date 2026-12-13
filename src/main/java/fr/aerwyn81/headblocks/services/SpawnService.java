@@ -393,7 +393,7 @@ public class SpawnService {
 
     public Collection<HeadLocation> getActiveHeads(String huntId) {
         var hunt = registry.getHuntService().getHuntById(huntId);
-        if (SpawnPool.pooledOf(hunt) != null) {
+        if (hunt != null && SpawnPool.pooledOf(hunt) != null) {
             return registry.getHeadService().getHeadLocationsForHunt(hunt);
         }
 

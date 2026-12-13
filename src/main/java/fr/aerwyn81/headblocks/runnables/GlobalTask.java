@@ -140,17 +140,13 @@ public class GlobalTask implements Runnable {
             return;
         }
 
-        var hologramChunkX = location.getBlockX() >> 4;
-        var hologramChunkZ = location.getBlockZ() >> 4;
-
         for (var player : new java.util.ArrayList<>(Bukkit.getOnlinePlayers())) {
             registry.getScheduler().runNow(player, () -> handleForPlayer(player, headLocation, hunt, huntConfig,
-                    hologramChunkX, hologramChunkZ, rangeParticlesSq, rangeHintSq));
+                    rangeParticlesSq, rangeHintSq));
         }
     }
 
     private void handleForPlayer(Player player, HeadLocation headLocation, HBHunt hunt, HuntConfig huntConfig,
-                                 int hologramChunkX, int hologramChunkZ,
                                  double rangeParticlesSq, double rangeHintSq) {
         int rangeHint = huntConfig.getHintDistance();
         int revealDistance = huntConfig.getRevealDistance();
@@ -165,22 +161,21 @@ public class GlobalTask implements Runnable {
         var playerChunkX = playerLoc.getBlockX() >> 4;
         var playerChunkZ = playerLoc.getBlockZ() >> 4;
 
-        var chunkDistanceX = Math.abs(hologramChunkX - playerChunkX);
-        var chunkDistanceZ = Math.abs(hologramChunkZ - playerChunkZ);
+        var chunkDistanceX = Math.abs((location.getBlockX() >> 4) - playerChunkX);
+        var chunkDistanceZ = Math.abs((location.getBlockZ() >> 4) - playerChunkZ);
 
         var distanceSq = location.distanceSquared(playerLoc);
         registry.getVisibilityService().updateReveal(player, headLocation, distanceSq, revealDistance);
 
         if (chunkDistanceX <= viewRadiusChunks && chunkDistanceZ <= viewRadiusChunks
-                && (hunt == null || hunt.assigns(player.getUniqueId(), headLocation.getUuid()))) {
-            if (distanceSq <= rangeParticlesSq || distanceSq <= rangeHintSq) {
-                try {
-                    handleNearbyPlayer(player, headLocation, location, hunt, huntConfig, new Proximity(distanceSq, rangeParticlesSq, rangeHintSq), rangeHint);
-                } catch (InternalException ex) {
-                    LogUtil.error("Error while trying to communicate with the storage : {0}", ex.getMessage());
-                }
-                return;
+                && (hunt == null || hunt.assigns(player.getUniqueId(), headLocation.getUuid()))
+                && (distanceSq <= rangeParticlesSq || distanceSq <= rangeHintSq)) {
+            try {
+                handleNearbyPlayer(player, headLocation, location, hunt, huntConfig, new Proximity(distanceSq, rangeParticlesSq, rangeHintSq), rangeHint);
+            } catch (InternalException ex) {
+                LogUtil.error("Error while trying to communicate with the storage : {0}", ex.getMessage());
             }
+            return;
         }
 
         registry.getHologramService().hideHolograms(headLocation, player);

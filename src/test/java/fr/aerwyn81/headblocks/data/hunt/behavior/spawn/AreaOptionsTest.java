@@ -325,9 +325,11 @@ class AreaOptionsTest {
 
     @Test
     void fromArguments_unknownOptionOrBlock_isRejected() {
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> AreaOptions.fromArguments(List.of("sky")))
+        var unknownOption = List.of("sky");
+        var unknownBlock = List.of("on:STONE,NOPE");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> AreaOptions.fromArguments(unknownOption))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("sky");
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> AreaOptions.fromArguments(List.of("on:STONE,NOPE")))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> AreaOptions.fromArguments(unknownBlock))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("on:STONE,NOPE");
     }
 

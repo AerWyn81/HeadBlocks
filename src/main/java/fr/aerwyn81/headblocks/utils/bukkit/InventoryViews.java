@@ -24,13 +24,8 @@ public final class InventoryViews {
     }
 
     public static Inventory topInventory(HumanEntity viewer) {
-        Object view = viewer.getOpenInventory();
-        if (view == null) {
-            return null;
-        }
-
         try {
-            return (Inventory) GET_TOP_INVENTORY.invoke(view);
+            return (Inventory) GET_TOP_INVENTORY.invoke(viewer.getOpenInventory());
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable e) {

@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 
 public record AreaOptions(boolean surface, int maxTries, BlockFilter filter, Set<Material> blocks) {
 
+    private static final String SURFACE = "surface";
     public static final AreaOptions DEFAULT = new AreaOptions(true, 20, BlockFilter.BLACKLIST, Set.of());
 
     public enum BlockFilter {
@@ -114,7 +115,7 @@ public record AreaOptions(boolean surface, int maxTries, BlockFilter filter, Set
     }
 
     public void saveTo(ConfigurationSection section) {
-        section.set("surface", surface);
+        section.set(SURFACE, surface);
         section.set("maxTries", maxTries);
         section.set("blocks.mode", filter.name());
         section.set("blocks.list", blocks.stream().map(Material::name).sorted().toList());
@@ -124,7 +125,7 @@ public record AreaOptions(boolean surface, int maxTries, BlockFilter filter, Set
         if (section == null) {
             return DEFAULT;
         }
-        return new AreaOptions(section.getBoolean("surface", true), section.getInt("maxTries", 20),
+        return new AreaOptions(section.getBoolean(SURFACE, true), section.getInt("maxTries", 20),
                 BlockFilter.of(section.getString("blocks.mode")), parseBlocks(section.getStringList("blocks.list")));
     }
 
@@ -135,8 +136,8 @@ public record AreaOptions(boolean surface, int maxTries, BlockFilter filter, Set
 
         for (String argument : arguments) {
             var lower = argument.toLowerCase();
-            if ("surface".equals(lower) || "anywhere".equals(lower)) {
-                surface = "surface".equals(lower);
+            if (SURFACE.equals(lower) || "anywhere".equals(lower)) {
+                surface = SURFACE.equals(lower);
             } else if (lower.startsWith("on:") || lower.startsWith("not:")) {
                 var names = List.of(argument.substring(argument.indexOf(':') + 1).split(","));
                 blocks = parseBlocks(names);

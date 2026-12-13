@@ -29,6 +29,8 @@ public class SpawnConfigGui {
     private static final String VALUE_PLACEHOLDER = "%value%";
     private static final String TYPE_PLACEHOLDER = "%type%";
     private static final String SPAWN_CONFIG_PREFIX = "Gui.SpawnConfig";
+    private static final String AREA_ONLY = "Gui.SpawnConfigAreaOnly";
+    private static final String SHARED_ONLY = "Gui.SpawnConfigSharedOnly";
 
     private record Session(SpawnDraft draft, Consumer<SpawnDraft> onValidate, Consumer<Player> onBack) {
     }
@@ -91,14 +93,13 @@ public class SpawnConfigGui {
                 () -> draft.placement = draft.placement == SpawnBehavior.Placement.POINTS
                         ? SpawnBehavior.Placement.AREA : SpawnBehavior.Placement.POINTS, reopen));
         menu.setItem(0, 20, area ? toggle("Surface", draft.surface, () -> draft.surface = !draft.surface, reopen)
-                : unused("Surface", "Gui.SpawnConfigAreaOnly"));
+                : unused("Surface", AREA_ONLY));
         menu.setItem(0, 21, area ? number(Material.COMPASS, "MaxTries", draft.maxTries, 1, 1, 10,
-                value -> draft.maxTries = value, reopen) : unused("MaxTries", "Gui.SpawnConfigAreaOnly"));
+                value -> draft.maxTries = value, reopen) : unused("MaxTries", AREA_ONLY));
         menu.setItem(0, 22, area ? choice(Material.GRASS_BLOCK, "BlockFilter", draft.filter.name(),
-                () -> draft.filter = draft.filter == AreaOptions.BlockFilter.BLACKLIST
-                        ? AreaOptions.BlockFilter.WHITELIST : AreaOptions.BlockFilter.BLACKLIST, reopen)
-                : unused("BlockFilter", "Gui.SpawnConfigAreaOnly"));
-        menu.setItem(0, 23, area ? blocksItem(player, draft, reopen) : unused("Blocks", "Gui.SpawnConfigAreaOnly"));
+                () -> draft.filter = otherFilter(draft.filter), reopen)
+                : unused("BlockFilter", AREA_ONLY));
+        menu.setItem(0, 23, area ? blocksItem(player, draft, reopen) : unused("Blocks", AREA_ONLY));
 
         sharedOptions(menu, draft, reopen);
 
@@ -160,7 +161,7 @@ public class SpawnConfigGui {
     }
 
     private ItemGUI sharedOnly(SpawnDraft draft, String key, Supplier<ItemGUI> item) {
-        return draft.perPlayer ? unused(key, "Gui.SpawnConfigSharedOnly") : item.get();
+        return draft.perPlayer ? unused(key, SHARED_ONLY) : item.get();
     }
 
     private ItemGUI unused(String key, String reasonKey) {
@@ -296,9 +297,9 @@ public class SpawnConfigGui {
                 () -> draft.update(templateId, t -> t.withRewardDraw(!t.randomReward(), t.rewardChance())), reopen));
         menu.setItem(0, 24, sharedOnly(draft, "TemplateTrapChance", () -> decimal(Material.TNT, "TemplateTrapChance", template.trapChance(), 0, 100,
                 value -> draft.update(templateId, t -> t.withTrap(value, t.trapCommands())), reopen, 5, 25)));
-        menu.setItem(0, 25, draft.perPlayer ? unusedNamed("Gui.SpawnTemplateTrapCommands", "Gui.SpawnConfigSharedOnly")
+        menu.setItem(0, 25, draft.perPlayer ? unusedNamed("Gui.SpawnTemplateTrapCommands", SHARED_ONLY)
                 : trapCommandsItem(player, template, reopen));
-        menu.setItem(0, 31, draft.perPlayer ? unusedNamed("Gui.SpawnTemplateParticle", "Gui.SpawnConfigSharedOnly")
+        menu.setItem(0, 31, draft.perPlayer ? unusedNamed("Gui.SpawnTemplateParticle", SHARED_ONLY)
                 : particleItem(player, template, reopen));
 
         menu.setPaginationButtonBuilder((type, inventory) -> type == HBPaginationButtonType.CLOSE_BUTTON
@@ -546,5 +547,9 @@ public class SpawnConfigGui {
                 .setLore(registry.getLanguageService().messageList("Gui.BackLore"))
                 .toItemStack())
                 .addOnClickEvent(onClick);
+    }
+
+    private static AreaOptions.BlockFilter otherFilter(AreaOptions.BlockFilter filter) {
+        return filter == AreaOptions.BlockFilter.BLACKLIST ? AreaOptions.BlockFilter.WHITELIST : AreaOptions.BlockFilter.BLACKLIST;
     }
 }

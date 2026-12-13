@@ -86,8 +86,9 @@ class BehaviorSelectionGuiTest {
                 new HuntPreset(invocation.getArgument(0), "Preset", "PAPER", List.of(), List.of()));
         lenient().when(player.getUniqueId()).thenReturn(UUID.randomUUID());
 
+        var pluginManager = mock(PluginManager.class);
         bukkit = mockStatic(Bukkit.class);
-        bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+        bukkit.when(Bukkit::getPluginManager).thenReturn(pluginManager);
 
         gui = new BehaviorSelectionGui(registry);
     }
@@ -232,7 +233,7 @@ class BehaviorSelectionGuiTest {
 
         var hunt = created();
         assertThat(hunt.getIcon()).isEqualTo("SNOWBALL");
-        assertThat(hunt.getBehaviors()).filteredOn(b -> b instanceof ScheduledBehavior)
+        assertThat(hunt.getBehaviors()).filteredOn(ScheduledBehavior.class::isInstance)
                 .singleElement().extracting(b -> ((ScheduledBehavior) b).getScheduleMode()).isEqualTo(mode);
         verify(huntConfigService).saveHunt(hunt);
         assertThat(gui.getSelectedBehaviors(player.getUniqueId())).isNull();

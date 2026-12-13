@@ -77,33 +77,11 @@ public class StorageService {
             return;
         }
 
-        if (configService.redisEnabled()) {
-            storage = new Redis(
-                    configService.redisHostname(),
-                    configService.redisPassword(),
-                    configService.redisPort(),
-                    configService.redisDatabase());
-        } else {
-            storage = new Memory();
-        }
+        storage = createStorage();
 
         var databasePath = dataFolder.toPath().resolve("headblocks.db");
         var isFileExist = Files.exists(databasePath);
-
-        if (configService.databaseEnabled()) {
-            generateServerIdentifier();
-
-            database = new MySQL(
-                    configService.databaseUsername(),
-                    configService.databasePassword(),
-                    configService.databaseHostname(),
-                    configService.databasePort(),
-                    configService.databaseName(),
-                    configService.databaseSsl(),
-                    configService);
-        } else {
-            database = new SQLite(databasePath.toString());
-        }
+        database = createDatabase(databasePath.toString());
 
         try {
             storage.init();
@@ -142,6 +120,34 @@ public class StorageService {
         if (!pendingHeads.isEmpty()) {
             headsWriter().execute(this::flushPendingHeads);
         }
+    }
+
+    private Storage createStorage() {
+        if (!configService.redisEnabled()) {
+            return new Memory();
+        }
+
+        return new Redis(
+                configService.redisHostname(),
+                configService.redisPassword(),
+                configService.redisPort(),
+                configService.redisDatabase());
+    }
+
+    private Database createDatabase(String sqlitePath) {
+        if (!configService.databaseEnabled()) {
+            return new SQLite(sqlitePath);
+        }
+
+        generateServerIdentifier();
+        return new MySQL(
+                configService.databaseUsername(),
+                configService.databasePassword(),
+                configService.databaseHostname(),
+                configService.databasePort(),
+                configService.databaseName(),
+                configService.databaseSsl(),
+                configService);
     }
 
     private void generateServerIdentifier() {

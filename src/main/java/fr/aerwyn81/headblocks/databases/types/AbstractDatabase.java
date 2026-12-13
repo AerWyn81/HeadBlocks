@@ -8,6 +8,7 @@ import fr.aerwyn81.headblocks.utils.bukkit.PlayerUtils;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -122,25 +123,29 @@ public abstract class AbstractDatabase implements Database {
 
         try (var conn = dataSource.getConnection();
              var ps = conn.prepareStatement(getUpdateHeadSql())) {
-            boolean autoCommit = conn.getAutoCommit();
-            conn.setAutoCommit(false);
-            try {
-                for (var entry : texturesByHead.entrySet()) {
-                    ps.setString(1, entry.getKey().toString());
-                    ps.setString(2, entry.getValue());
-                    ps.setString(3, serverId);
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-                conn.commit();
-            } catch (Exception ex) {
-                conn.rollback();
-                throw ex;
-            } finally {
-                conn.setAutoCommit(autoCommit);
+            ps.setString(3, serverId);
+            for (var entry : texturesByHead.entrySet()) {
+                ps.setString(1, entry.getKey().toString());
+                ps.setString(2, entry.getValue());
+                ps.addBatch();
             }
+            executeInTransaction(conn, ps);
         } catch (Exception ex) {
             throw new InternalException(ex);
+        }
+    }
+
+    private static void executeInTransaction(Connection conn, PreparedStatement ps) throws SQLException {
+        boolean autoCommit = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try {
+            ps.executeBatch();
+            conn.commit();
+        } catch (SQLException ex) {
+            conn.rollback();
+            throw ex;
+        } finally {
+            conn.setAutoCommit(autoCommit);
         }
     }
 

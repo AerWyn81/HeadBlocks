@@ -33,21 +33,23 @@ public class HuntPresets {
             return;
         }
 
-        for (String name : BUNDLED) {
-            var target = new File(directory, name + EXTENSION);
-            if (target.exists()) {
-                continue;
-            }
+        BUNDLED.forEach(this::installBundled);
+    }
 
-            try (var input = pluginProvider.getResource("presets/" + name + EXTENSION)) {
-                if (input == null) {
-                    LogUtil.error("Bundled preset {0} is missing from the plugin jar.", name);
-                    continue;
-                }
-                Files.copy(input, target.toPath());
-            } catch (IOException e) {
-                LogUtil.error("Failed to install preset {0}: {1}", name, e.getMessage());
+    private void installBundled(String name) {
+        var target = new File(directory, name + EXTENSION);
+        if (target.exists()) {
+            return;
+        }
+
+        try (var input = pluginProvider.getResource("presets/" + name + EXTENSION)) {
+            if (input == null) {
+                LogUtil.error("Bundled preset {0} is missing from the plugin jar.", name);
+                return;
             }
+            Files.copy(input, target.toPath());
+        } catch (IOException e) {
+            LogUtil.error("Failed to install preset {0}: {1}", name, e.getMessage());
         }
     }
 

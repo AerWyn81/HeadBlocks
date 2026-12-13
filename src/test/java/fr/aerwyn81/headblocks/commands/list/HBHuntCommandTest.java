@@ -202,8 +202,9 @@ class HBHuntCommandTest {
             when(created.getState()).thenReturn(HuntState.ACTIVE);
             when(huntConfigService.createFromPreset("seasonal", "xmas", "Xmas")).thenReturn(created);
 
+            var pluginManager = mock(PluginManager.class);
             try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-                bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+                bukkit.when(Bukkit::getPluginManager).thenReturn(pluginManager);
 
                 huntCommand.perform(playerSender, new String[]{"hunt", "create", "Xmas", "seasonal"});
             }

@@ -18,7 +18,7 @@ public final class PlayerDraw {
 
         Comparator<UUID> byRank = (first, second) -> {
             int byScore = Long.compareUnsigned(score(playerUuid, first), score(playerUuid, second));
-            return byScore != 0 ? byScore : first.compareTo(second);
+            return byScore == 0 ? first.compareTo(second) : byScore;
         };
         return heads.stream().sorted(byRank).limit(Math.max(0, count)).collect(Collectors.toUnmodifiableSet());
     }

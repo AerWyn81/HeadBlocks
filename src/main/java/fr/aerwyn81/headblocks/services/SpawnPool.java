@@ -35,9 +35,6 @@ public class SpawnPool {
     }
 
     public static SpawnBehavior pooledOf(HBHunt hunt) {
-        if (hunt == null) {
-            return null;
-        }
         for (var behavior : hunt.getBehaviors()) {
             if (behavior instanceof SpawnBehavior spawn && spawn.perPlayer()) {
                 return spawn;
