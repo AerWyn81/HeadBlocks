@@ -1,11 +1,13 @@
 package fr.aerwyn81.headblocks.services;
 
+import fr.aerwyn81.headblocks.api.events.HuntStateChangeEvent;
 import fr.aerwyn81.headblocks.data.HeadLocation;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
+import org.bukkit.Bukkit;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -136,6 +138,17 @@ public class HuntService {
         storageService.incrementHuntVersion();
 
         stateListeners.forEach(listener -> listener.accept(hunt));
+    }
+
+    public boolean switchState(HBHunt hunt, HuntState state) throws InternalException {
+        HuntStateChangeEvent stateEvent = new HuntStateChangeEvent(hunt, hunt.getState(), state);
+        Bukkit.getPluginManager().callEvent(stateEvent);
+        if (stateEvent.isCancelled()) {
+            return false;
+        }
+
+        changeState(hunt, state);
+        return true;
     }
 
     public void onStateChanged(Consumer<HBHunt> listener) {

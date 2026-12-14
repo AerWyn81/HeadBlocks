@@ -99,6 +99,8 @@ Configures the progress bar displayed with the `%progress%` placeholder.
 Hex colors (`{#ffffff}`) and centering (`{center}`) are supported.
 {% endhint %}
 
+Can be set per hunt, see [Hunt Files](hunts.md#per-hunt-configuration).
+
 ## shouldResetPlayerData
 
 ```yaml
@@ -141,8 +143,10 @@ When enabled, heads a player has already found are hidden from their view. Block
 {% endhint %}
 
 {% hint style="warning" %}
-Requires PacketEvents and a server restart. Remember to disable the 'Found' hologram or leave the placeholder empty in advanced hologram mode.
+Block heads require PacketEvents. Remember to disable the 'Found' hologram or leave the placeholder empty in advanced hologram mode.
 {% endhint %}
+
+Can be set per hunt, see [Hunt Files](hunts.md#per-hunt-configuration).
 
 ## preventCommandsOnTieredRewardsLevel
 
@@ -152,6 +156,8 @@ preventCommandsOnTieredRewardsLevel: false
 
 When enabled, `headClick` commands are **not** executed if the player's current count matches a [tieredRewards](rewards.md) milestone. Only the milestone commands run.
 
+Can be set per hunt, see [Hunt Files](hunts.md#per-hunt-configuration).
+
 ## preventMessagesOnTieredRewardsLevel
 
 ```yaml
@@ -159,6 +165,8 @@ preventMessagesOnTieredRewardsLevel: false
 ```
 
 When enabled, `headClick` messages are **not** sent if the player's current count matches a [tieredRewards](rewards.md) milestone. Only the milestone message is shown.
+
+Can be set per hunt, see [Hunt Files](hunts.md#per-hunt-configuration).
 
 ## externalInteractions
 

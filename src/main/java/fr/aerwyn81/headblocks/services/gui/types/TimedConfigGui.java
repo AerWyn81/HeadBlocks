@@ -15,9 +15,16 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 public class TimedConfigGui {
+
+    public record TimedDraft(Location plate, boolean repeatable, int limitSeconds, boolean resetOnExpire) {
+    }
+
+    private record Callbacks(Consumer<TimedDraft> onValidate, Consumer<Player> onCancel) {
+    }
 
     private static final int LIMIT_MAX = 3600;
     private static final int STEP_SMALL = 5;
@@ -29,22 +36,31 @@ public class TimedConfigGui {
     private final ConcurrentHashMap<UUID, Integer> limitSecondsStates = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Boolean> resetOnExpireStates = new ConcurrentHashMap<>();
     private final Set<UUID> pendingPlatePlacements = ConcurrentHashMap.newKeySet();
+    private final ConcurrentHashMap<UUID, Callbacks> callbacks = new ConcurrentHashMap<>();
 
     public TimedConfigGui(ServiceRegistry registry) {
         this.registry = registry;
     }
 
-    public void open(Player player) {
+    public void open(Player player, Consumer<TimedDraft> onValidate, Consumer<Player> onCancel) {
+        callbacks.put(player.getUniqueId(), new Callbacks(onValidate, onCancel));
+        reopen(player);
+    }
+
+    private void reopen(Player player) {
         repeatableStates.putIfAbsent(player.getUniqueId(), true);
         limitSecondsStates.putIfAbsent(player.getUniqueId(), 0);
         resetOnExpireStates.putIfAbsent(player.getUniqueId(), false);
         buildAndOpenGui(player);
     }
 
-    public void prefill(UUID playerUuid, boolean repeatable, int limitSeconds, boolean resetOnExpire) {
-        repeatableStates.put(playerUuid, repeatable);
-        limitSecondsStates.put(playerUuid, limitSeconds);
-        resetOnExpireStates.put(playerUuid, resetOnExpire);
+    public void prefill(UUID playerUuid, TimedDraft draft) {
+        if (draft.plate() != null) {
+            plateLocations.put(playerUuid, draft.plate());
+        }
+        repeatableStates.put(playerUuid, draft.repeatable());
+        limitSecondsStates.put(playerUuid, draft.limitSeconds());
+        resetOnExpireStates.put(playerUuid, draft.resetOnExpire());
     }
 
     private String plateLocationText(Location plateLoc) {
@@ -160,8 +176,8 @@ public class TimedConfigGui {
         // Slot 31: Validate (row 4)
         if (plateLoc != null) {
             menu.setItem(0, 31, new ItemGUI(new ItemBuilder(Material.DIAMOND)
-                    .setName(registry.getLanguageService().message("Gui.ValidateCreate"))
-                    .setLore(registry.getLanguageService().messageList("Gui.ValidateCreateLore"))
+                    .setName(registry.getLanguageService().message("Gui.ValidateStep"))
+                    .setLore(registry.getLanguageService().messageList("Gui.ValidateStepLore"))
                     .toItemStack(), true)
                     .addOnClickEvent(event -> handleValidate((Player) event.getWhoClicked())));
         } else {
@@ -177,8 +193,13 @@ public class TimedConfigGui {
                         .setName(registry.getLanguageService().message("Gui.Back"))
                         .setLore(registry.getLanguageService().messageList("Gui.BackLore"))
                         .toItemStack())
-                        .addOnClickEvent(event -> registry.getGuiService().getBehaviorSelectionManager()
-                                .buildAndOpenGui((Player) event.getWhoClicked()));
+                        .addOnClickEvent(event -> {
+                            var clicker = (Player) event.getWhoClicked();
+                            var cancelled = callbacks.remove(clicker.getUniqueId());
+                            if (cancelled != null) {
+                                cancelled.onCancel().accept(clicker);
+                            }
+                        });
             }
             return null;
         });
@@ -186,23 +207,15 @@ public class TimedConfigGui {
         player.openInventory(menu.getInventory());
     }
 
-    private void handleValidate(Player player) {
+    void handleValidate(Player player) {
         UUID uuid = player.getUniqueId();
-        Location plateLoc = plateLocations.remove(uuid);
-        boolean repeatable = repeatableStates.getOrDefault(uuid, true);
-        repeatableStates.remove(uuid);
-        int limitSeconds = limitSecondsStates.getOrDefault(uuid, 0);
-        limitSecondsStates.remove(uuid);
-        boolean resetOnExpire = resetOnExpireStates.getOrDefault(uuid, false);
-        resetOnExpireStates.remove(uuid);
-
-        if (registry.getGuiService().getBehaviorSelectionManager().needsScheduleConfig(uuid)) {
-            registry.getGuiService().getBehaviorSelectionManager().openScheduleConfig(player, plateLoc, repeatable, limitSeconds, resetOnExpire);
-            return;
+        var draft = new TimedDraft(plateLocations.get(uuid), repeatableStates.getOrDefault(uuid, true),
+                limitSecondsStates.getOrDefault(uuid, 0), resetOnExpireStates.getOrDefault(uuid, false));
+        var done = callbacks.remove(uuid);
+        clearState(uuid);
+        if (done != null) {
+            done.onValidate().accept(draft);
         }
-
-        registry.getGuiService().getBehaviorSelectionManager()
-                .createHunt(player, plateLoc, repeatable, limitSeconds, resetOnExpire, null);
     }
 
     public boolean hasPendingPlatePlacement(UUID playerUuid) {
@@ -213,7 +226,7 @@ public class TimedConfigGui {
         pendingPlatePlacements.remove(player.getUniqueId());
         plateLocations.put(player.getUniqueId(), location);
         player.sendMessage(registry.getLanguageService().message("Gui.TimedConfigPlatePlaced"));
-        open(player);
+        reopen(player);
     }
 
     public void clearState(UUID playerUuid) {
@@ -222,5 +235,6 @@ public class TimedConfigGui {
         limitSecondsStates.remove(playerUuid);
         resetOnExpireStates.remove(playerUuid);
         pendingPlatePlacements.remove(playerUuid);
+        callbacks.remove(playerUuid);
     }
 }

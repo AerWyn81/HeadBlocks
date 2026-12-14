@@ -76,11 +76,7 @@ public class Progress implements Cmd {
                 int current = huntHeads.size();
                 int total = hunt.getTargetCount();
 
-                String progress = MessageUtils.createProgressBar(current, total,
-                        registry.getConfigService().progressBarBars(),
-                        registry.getConfigService().progressBarSymbol(),
-                        registry.getConfigService().progressBarCompletedColor(),
-                        registry.getConfigService().progressBarNotCompletedColor());
+                String progress = MessageUtils.createProgressBar(current, total, hunt.getConfig());
 
                 sender.sendMessage(MessageUtils.colorize(
                         registry.getLanguageService().message("Messages.HuntProgressEntry")

@@ -1,6 +1,6 @@
 package fr.aerwyn81.headblocks.utils.config;
 
-import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -30,8 +30,8 @@ public final class LegacySpinMigration {
         legacy.put("speed", config.getInt("spin.speed", 1));
         legacy.put("linked", config.getBoolean("spin.linked", true));
 
-        var defaults = Map.<String, Object>of("enabled", HuntConfig.DEFAULT_SPIN_ENABLED,
-                "speed", HuntConfig.DEFAULT_SPIN_SPEED, "linked", HuntConfig.DEFAULT_SPIN_LINKED);
+        var defaults = Map.<String, Object>of("enabled", HuntConfigKeys.DEFAULT_SPIN_ENABLED,
+                "speed", HuntConfigKeys.DEFAULT_SPIN_SPEED, "linked", HuntConfigKeys.DEFAULT_SPIN_LINKED);
         legacy.entrySet().removeIf(entry -> entry.getValue().equals(defaults.get(entry.getKey())));
         if (legacy.isEmpty()) {
             return 0;

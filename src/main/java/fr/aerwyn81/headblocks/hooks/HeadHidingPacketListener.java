@@ -30,18 +30,13 @@ public class HeadHidingPacketListener implements PacketListener {
 
     @Override
     public void onPacketSend(@NotNull PacketSendEvent event) {
-        if (!registry.getConfigService().isHideFoundHeads()) {
-            return;
-        }
-
         Player player = event.getPlayer();
-        //noinspection ConstantValue
         if (player == null) {
             return;
         }
 
         var foundHeads = playerFoundHeadsCache.get(player.getUniqueId());
-        if (foundHeads == null) {
+        if (foundHeads == null || foundHeads.isEmpty()) {
             return;
         }
 
@@ -148,12 +143,13 @@ public class HeadHidingPacketListener implements PacketListener {
     }
 
     public void onPlayerJoin(Player player) {
-        if (!registry.getConfigService().isHideFoundHeads()) {
-            return;
-        }
+        registry.getStorageService().getHeadsPlayer(player.getUniqueId()).whenComplete(player, heads -> {
+            if (heads != null) {
+                var foundHeads = hiddenOnly(heads);
+                if (foundHeads.isEmpty()) {
+                    return;
+                }
 
-        registry.getStorageService().getHeadsPlayer(player.getUniqueId()).whenComplete(player, foundHeads -> {
-            if (foundHeads != null) {
                 Set<UUID> safeSet = ConcurrentHashMap.newKeySet();
                 safeSet.addAll(foundHeads);
                 playerFoundHeadsCache.put(player.getUniqueId(), safeSet);
@@ -179,6 +175,16 @@ public class HeadHidingPacketListener implements PacketListener {
         });
     }
 
+    private List<UUID> hiddenOnly(Collection<UUID> headUuids) {
+        var hidden = new ArrayList<UUID>();
+        for (var headUuid : headUuids) {
+            var head = registry.getHeadService().getHeadByUUID(headUuid);
+            if (head != null && registry.getVisibilityService().hidesFound(head)) {
+                hidden.add(headUuid);
+            }
+        }
+        return hidden;
+    }
 
     public void invalidatePlayerCache(UUID playerUuid) {
         playerFoundHeadsCache.remove(playerUuid);
@@ -186,10 +192,6 @@ public class HeadHidingPacketListener implements PacketListener {
     }
 
     public void addFoundHead(Player player, UUID headUuid) {
-        if (!registry.getConfigService().isHideFoundHeads()) {
-            return;
-        }
-
         var foundHeads = playerFoundHeadsCache.computeIfAbsent(player.getUniqueId(), k -> ConcurrentHashMap.newKeySet());
         foundHeads.add(headUuid);
 
@@ -238,10 +240,6 @@ public class HeadHidingPacketListener implements PacketListener {
     }
 
     public void showAllPreviousHeads(Player player) {
-        if (!registry.getConfigService().isHideFoundHeads()) {
-            return;
-        }
-
         var previouslyHiddenHeads = playerFoundHeadsCache.get(player.getUniqueId());
 
         playerFoundHeadsCache.remove(player.getUniqueId());

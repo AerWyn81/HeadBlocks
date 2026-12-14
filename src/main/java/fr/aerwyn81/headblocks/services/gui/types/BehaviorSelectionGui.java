@@ -4,18 +4,18 @@ import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.api.events.HuntCreateEvent;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
-import fr.aerwyn81.headblocks.data.hunt.HuntSettings;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.data.hunt.behavior.*;
 import fr.aerwyn81.headblocks.data.hunt.behavior.schedule.ScheduleMode;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnDraft;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementSet;
 import fr.aerwyn81.headblocks.data.hunt.requirement.types.AreaRequirement;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntSetting;
 import fr.aerwyn81.headblocks.utils.bukkit.ItemBuilder;
 import fr.aerwyn81.headblocks.utils.gui.HBMenu;
 import fr.aerwyn81.headblocks.utils.gui.ItemGUI;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
@@ -36,8 +36,9 @@ public class BehaviorSelectionGui {
     private final ConcurrentHashMap<UUID, String> pendingHuntNames = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, RequirementSet> pendingRequirements = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, SpawnDraft> pendingSpawn = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<UUID, HuntSettings> pendingSettings = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, HBHunt> pendingSettings = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, PresetChoice> pendingPresets = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, TimedConfigGui.TimedDraft> pendingTimed = new ConcurrentHashMap<>();
 
     private record PresetChoice(String name, String displayName, HBHunt preview) {
         Optional<Behavior> behavior(String id) {
@@ -61,6 +62,7 @@ public class BehaviorSelectionGui {
         pendingSpawn.remove(player.getUniqueId());
         pendingSettings.remove(player.getUniqueId());
         pendingPresets.remove(player.getUniqueId());
+        pendingTimed.remove(player.getUniqueId());
         registry.getGuiService().getTimedConfigManager().clearState(player.getUniqueId());
         registry.getGuiService().getScheduledConfigManager().clearState(player.getUniqueId());
     }
@@ -69,8 +71,19 @@ public class BehaviorSelectionGui {
         toggleBehavior(player, behaviorId);
     }
 
-    void useSettings(Player player, HuntSettings settings) {
-        pendingSettings.put(player.getUniqueId(), settings);
+    HuntConfig draftConfig(Player player) {
+        return draftOf(player).getConfig();
+    }
+
+    private HBHunt draftOf(Player player) {
+        return pendingSettings.computeIfAbsent(player.getUniqueId(), uuid -> {
+            var preset = pendingPresets.get(uuid);
+            if (preset != null) {
+                return preset.preview();
+            }
+            var name = pendingHuntNames.getOrDefault(uuid, "draft");
+            return new HBHunt(registry.getConfigService(), name.toLowerCase(), name, HuntState.ACTIVE, 1, "PLAYER_HEAD");
+        });
     }
 
     public void buildAndOpenGui(Player player) {
@@ -108,7 +121,7 @@ public class BehaviorSelectionGui {
 
         menu.setItem(0, 16, new ItemGUI(new ItemBuilder(Material.COMPARATOR)
                 .setName(registry.getLanguageService().message("Gui.BehaviorSettingsName"))
-                .setLore(registry.getLanguageService().messageList("Gui.BehaviorSettingsLore"))
+                .setLore(registry.getLanguageService().messageList("Gui.BehaviorSettingsPagesLore"))
                 .toItemStack(), true)
                 .addOnClickEvent(event -> openSettings((Player) event.getWhoClicked())));
 
@@ -153,6 +166,7 @@ public class BehaviorSelectionGui {
         selectedBehaviors.put(uuid, new HashSet<>());
         pendingSpawn.remove(uuid);
         pendingSettings.remove(uuid);
+        pendingTimed.remove(uuid);
         registry.getGuiService().getTimedConfigManager().clearState(uuid);
         registry.getGuiService().getScheduledConfigManager().clearState(uuid);
     }
@@ -196,17 +210,8 @@ public class BehaviorSelectionGui {
     }
 
     private void openSettings(Player player) {
-        UUID uuid = player.getUniqueId();
-        var preset = pendingPresets.get(uuid);
-        var config = preset != null ? preset.preview().getConfig() : new HuntConfig(registry.getConfigService());
-        var current = pendingSettings.getOrDefault(uuid, HuntSettings.of(config));
-
-        registry.getGuiService().getHuntSettingsGui().open(player, current, config.getHeadClickMelody(),
-                settings -> {
-                    pendingSettings.put(uuid, settings);
-                    buildAndOpenGui(player);
-                },
-                this::buildAndOpenGui);
+        var settings = registry.getGuiService().getHuntSettingsMenu();
+        settings.openPages(player, settings.forDraft(draftOf(player), this::buildAndOpenGui), this::buildAndOpenGui);
     }
 
     private void openPresets(Player player) {
@@ -234,6 +239,9 @@ public class BehaviorSelectionGui {
 
     private void toggleBehavior(Player player, String behaviorId) {
         Set<String> selected = selectedBehaviors.computeIfAbsent(player.getUniqueId(), k -> new HashSet<>());
+        if (TIMED.equals(behaviorId)) {
+            pendingTimed.remove(player.getUniqueId());
+        }
         if (selected.contains(behaviorId)) {
             selected.remove(behaviorId);
             return;
@@ -248,22 +256,12 @@ public class BehaviorSelectionGui {
 
     private static final Set<String> EXCLUSIVE = Set.of(ORDERED, SpawnBehavior.ID);
 
-    public boolean needsScheduleConfig(UUID playerUuid) {
-        var selected = selectedBehaviors.get(playerUuid);
-        return selected != null && selected.contains(SCHEDULED);
-    }
-
-    public void openScheduleConfig(Player player, Location plateLocation, boolean repeatable, int limitSeconds,
-                                   boolean resetOnExpire) {
-        registry.getGuiService().getScheduledConfigManager().open(player, plateLocation, repeatable, limitSeconds, resetOnExpire);
-    }
-
     private boolean hasArea(Player player) {
         var requirements = pendingRequirements.get(player.getUniqueId());
         return requirements != null && requirements.findOrNull(AreaRequirement.class) != null;
     }
 
-    private void handleValidate(Player player) {
+    void handleValidate(Player player) {
         Set<String> selected = selectedBehaviors.get(player.getUniqueId());
 
         if (selected != null && selected.contains(SpawnBehavior.ID)) {
@@ -289,21 +287,29 @@ public class BehaviorSelectionGui {
             return;
         }
 
-        if (selected != null && selected.contains(TIMED)) {
-            registry.getGuiService().getTimedConfigManager().open(player);
+        UUID uuid = player.getUniqueId();
+        if (selected != null && selected.contains(TIMED) && !pendingTimed.containsKey(uuid)) {
+            registry.getGuiService().getTimedConfigManager().open(player,
+                    draft -> {
+                        pendingTimed.put(uuid, draft);
+                        handleValidate(player);
+                    },
+                    this::buildAndOpenGui);
             return;
         }
 
-        if (needsScheduleConfig(player.getUniqueId())) {
-            openScheduleConfig(player, null, true, 0, false);
+        if (selected != null && selected.contains(SCHEDULED)) {
+            registry.getGuiService().getScheduledConfigManager().open(player,
+                    mode -> createHunt(player, pendingTimed.get(uuid), mode),
+                    this::buildAndOpenGui);
             return;
         }
 
-        createHunt(player, null, true, 0, false, null);
+        createHunt(player, pendingTimed.get(uuid), null);
     }
 
-    private List<Behavior> buildBehaviors(Set<String> selected, Location plateLocation, boolean repeatable, int limitSeconds,
-                                          boolean resetOnExpire, ScheduleMode scheduleMode, SpawnDraft spawnDraft) {
+    private List<Behavior> buildBehaviors(Set<String> selected, TimedConfigGui.TimedDraft timed,
+                                          ScheduleMode scheduleMode, SpawnDraft spawnDraft) {
         List<Behavior> behaviors = new ArrayList<>();
         behaviors.add(new FreeBehavior());
 
@@ -314,7 +320,9 @@ public class BehaviorSelectionGui {
                 } else if (SCHEDULED.equals(behaviorId)) {
                     behaviors.add(new ScheduledBehavior(registry, scheduleMode));
                 } else if (TIMED.equals(behaviorId)) {
-                    behaviors.add(new TimedBehavior(registry, plateLocation, repeatable, limitSeconds, resetOnExpire));
+                    var draft = timed != null ? timed : new TimedConfigGui.TimedDraft(null, true, 0, false);
+                    behaviors.add(new TimedBehavior(registry, draft.plate(), draft.repeatable(), draft.limitSeconds(),
+                            draft.resetOnExpire()));
                 } else if (SpawnBehavior.ID.equals(behaviorId) && spawnDraft != null) {
                     behaviors.add(spawnDraft.build(registry));
                 }
@@ -323,14 +331,14 @@ public class BehaviorSelectionGui {
         return behaviors;
     }
 
-    public void createHunt(Player player, Location plateLocation, boolean repeatable,
-                           int limitSeconds, boolean resetOnExpire, ScheduleMode scheduleMode) {
+    public void createHunt(Player player, TimedConfigGui.TimedDraft timed, ScheduleMode scheduleMode) {
         UUID uuid = player.getUniqueId();
+        pendingTimed.remove(uuid);
         String huntName = pendingHuntNames.remove(uuid);
         Set<String> selected = selectedBehaviors.remove(uuid);
         RequirementSet requirements = pendingRequirements.remove(uuid);
         SpawnDraft spawnDraft = pendingSpawn.remove(uuid);
-        HuntSettings settings = pendingSettings.remove(uuid);
+        HBHunt draft = pendingSettings.remove(uuid);
         PresetChoice preset = pendingPresets.remove(uuid);
 
         if (huntName == null) {
@@ -343,13 +351,14 @@ public class BehaviorSelectionGui {
         if (hunt == null) {
             hunt = new HBHunt(registry.getConfigService(), huntId, huntName, HuntState.ACTIVE, 1, "PLAYER_HEAD");
         }
-        hunt.setBehaviors(buildBehaviors(selected, plateLocation, repeatable, limitSeconds, resetOnExpire, scheduleMode,
-                spawnDraft));
+        hunt.setBehaviors(buildBehaviors(selected, timed, scheduleMode, spawnDraft));
         if (preset == null || requirements != null) {
             hunt.setRequirements(requirements);
         }
-        if (settings != null) {
-            settings.applyTo(hunt.getConfig());
+        if (draft != null) {
+            for (var setting : HuntConfigKeys.ALL) {
+                copySetting(draft.getConfig(), hunt.getConfig(), setting);
+            }
         }
 
         if (!register(player, hunt)) {
@@ -371,6 +380,10 @@ public class BehaviorSelectionGui {
             player.sendMessage(registry.getLanguageService().message("Messages.HuntSpawnPointsHint")
                     .replace(HUNT_PLACEHOLDER, hunt.getId()));
         }
+    }
+
+    private static <T> void copySetting(HuntConfig from, HuntConfig to, HuntSetting<T> setting) {
+        to.set(setting, from.override(setting));
     }
 
     private void loadPreset(Player player, String presetName) {
@@ -412,6 +425,7 @@ public class BehaviorSelectionGui {
         selectedBehaviors.put(uuid, selected);
         pendingSpawn.remove(uuid);
         pendingSettings.remove(uuid);
+        pendingTimed.remove(uuid);
         if (preview.getRequirements() != null && !preview.getRequirements().isEmpty()) {
             pendingRequirements.put(uuid, preview.getRequirements());
         }
@@ -420,7 +434,8 @@ public class BehaviorSelectionGui {
         timedGui.clearState(uuid);
         scheduledGui.clearState(uuid);
         preset.behavior(TIMED).map(TimedBehavior.class::cast)
-                .ifPresent(timed -> timedGui.prefill(uuid, timed.repeatable(), timed.limitSeconds(), timed.resetOnExpire()));
+                .ifPresent(timed -> timedGui.prefill(uuid,
+                        new TimedConfigGui.TimedDraft(null, timed.repeatable(), timed.limitSeconds(), timed.resetOnExpire())));
         preset.behavior(SCHEDULED).map(behavior -> ((ScheduledBehavior) behavior).getScheduleMode())
                 .ifPresent(mode -> scheduledGui.prefill(uuid, mode));
 
@@ -474,5 +489,6 @@ public class BehaviorSelectionGui {
         pendingSpawn.remove(playerUuid);
         pendingSettings.remove(playerUuid);
         pendingPresets.remove(playerUuid);
+        pendingTimed.remove(playerUuid);
     }
 }

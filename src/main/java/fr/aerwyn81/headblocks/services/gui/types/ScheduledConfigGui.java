@@ -7,7 +7,6 @@ import fr.aerwyn81.headblocks.utils.gui.HBMenu;
 import fr.aerwyn81.headblocks.utils.gui.ItemGUI;
 import fr.aerwyn81.headblocks.utils.gui.pagination.HBPaginationButtonType;
 import fr.aerwyn81.headblocks.utils.message.MessageUtils;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
@@ -18,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -31,8 +31,8 @@ public class ScheduledConfigGui {
     private static final String GUI_SCHEDULED_CONFIG_TITLE = "Gui.ScheduledConfigTitle";
     private static final String GUI_SCHEDULED_CONFIG_NOT_DEFINED = "Gui.ScheduledConfigNotDefined";
     private static final String RANGE_START = "range_start";
-    private static final String GUI_VALIDATE_CREATE = "Gui.ValidateCreate";
-    private static final String GUI_VALIDATE_CREATE_LORE = "Gui.ValidateCreateLore";
+    private static final String GUI_VALIDATE_CREATE = "Gui.ValidateStep";
+    private static final String GUI_VALIDATE_CREATE_LORE = "Gui.ValidateStepLore";
     private static final String GUI_VALIDATE_BLOCKED = "Gui.ValidateBlocked";
     private static final String GUI_SCHEDULED_CONFIG_VALIDATE_BLOCKED_LORE = "Gui.ScheduledConfigValidateBlockedLore";
     private static final String SLOT_DAYS = "slot_days";
@@ -44,11 +44,10 @@ public class ScheduledConfigGui {
 
     private final ServiceRegistry registry;
 
-    // Shared pending state
-    private final ConcurrentHashMap<UUID, Location> pendingPlateLocations = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<UUID, Boolean> pendingRepeatables = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<UUID, Integer> pendingLimitSeconds = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<UUID, Boolean> pendingResetOnExpire = new ConcurrentHashMap<>();
+    private record Callbacks(Consumer<ScheduleMode> onValidate, Consumer<Player> onCancel) {
+    }
+
+    private final ConcurrentHashMap<UUID, Callbacks> callbacks = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, String> pendingChatFields = new ConcurrentHashMap<>();
 
     // Mode selection
@@ -75,13 +74,8 @@ public class ScheduledConfigGui {
         this.registry = registry;
     }
 
-    public void open(Player player, Location plateLocation, boolean repeatable, int limitSeconds, boolean resetOnExpire) {
-        if (plateLocation != null) {
-            pendingPlateLocations.put(player.getUniqueId(), plateLocation);
-        }
-        pendingRepeatables.put(player.getUniqueId(), repeatable);
-        pendingLimitSeconds.put(player.getUniqueId(), limitSeconds);
-        pendingResetOnExpire.put(player.getUniqueId(), resetOnExpire);
+    public void open(Player player, Consumer<ScheduleMode> onValidate, Consumer<Player> onCancel) {
+        callbacks.put(player.getUniqueId(), new Callbacks(onValidate, onCancel));
 
         switch (pendingModeType.getOrDefault(player.getUniqueId(), "")) {
             case RANGE -> buildRangeConfigGui(player);
@@ -169,8 +163,13 @@ public class ScheduledConfigGui {
                         .setName(registry.getLanguageService().message(GUI_BACK))
                         .setLore(registry.getLanguageService().messageList(GUI_BACK_LORE))
                         .toItemStack())
-                        .addOnClickEvent(event -> registry.getGuiService().getBehaviorSelectionManager()
-                                .buildAndOpenGui((Player) event.getWhoClicked()));
+                        .addOnClickEvent(event -> {
+                            var clicker = (Player) event.getWhoClicked();
+                            var cancelled = callbacks.remove(clicker.getUniqueId());
+                            if (cancelled != null) {
+                                cancelled.onCancel().accept(clicker);
+                            }
+                        });
             }
             return null;
         });
@@ -433,22 +432,16 @@ public class ScheduledConfigGui {
 
     // --- Validate ---
 
-    private void handleValidate(Player player) {
+    void handleValidate(Player player) {
         UUID uuid = player.getUniqueId();
         String modeType = pendingModeType.getOrDefault(uuid, RANGE);
-        Location plateLoc = pendingPlateLocations.remove(uuid);
-        boolean repeatable = pendingRepeatables.getOrDefault(uuid, true);
-        pendingRepeatables.remove(uuid);
-        int limitSeconds = pendingLimitSeconds.getOrDefault(uuid, 0);
-        pendingLimitSeconds.remove(uuid);
-        boolean resetOnExpire = pendingResetOnExpire.getOrDefault(uuid, false);
-        pendingResetOnExpire.remove(uuid);
-
         ScheduleMode scheduleMode = buildScheduleMode(uuid, modeType);
         clearModeState(uuid);
 
-        registry.getGuiService().getBehaviorSelectionManager()
-                .createHunt(player, plateLoc, repeatable, limitSeconds, resetOnExpire, scheduleMode);
+        var done = callbacks.remove(uuid);
+        if (done != null) {
+            done.onValidate().accept(scheduleMode);
+        }
     }
 
     ScheduleMode buildScheduleMode(UUID uuid, String modeType) {
@@ -688,9 +681,6 @@ public class ScheduledConfigGui {
     public void clearState(UUID playerUuid) {
         clearModeState(playerUuid);
         pendingChatFields.remove(playerUuid);
-        pendingPlateLocations.remove(playerUuid);
-        pendingRepeatables.remove(playerUuid);
-        pendingLimitSeconds.remove(playerUuid);
-        pendingResetOnExpire.remove(playerUuid);
+        callbacks.remove(playerUuid);
     }
 }

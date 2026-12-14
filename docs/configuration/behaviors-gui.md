@@ -50,18 +50,7 @@ Loading a preset replaces the selected behaviors and the settings with those of 
 
 ## Settings
 
-Settings of the hunt that would otherwise inherit from `config.yml`. They are written to the hunt file only when this menu is validated.
-
-| Element             | Icon          | Action                                                                                                                                             |
-|---------------------|---------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Spin**            | Lime/Gray Dye | LEFT CLICK → toggle the [spin](effects.md#spin) of the heads                                                                                       |
-| **Reveal distance** | Ender Eye     | LEFT CLICK → +1 (SHIFT +5) &nbsp;·&nbsp; RIGHT CLICK → -1 (SHIFT -5), 0 = always visible ([details](rendering.md#reveal-distance))                 |
-| **Hint distance**   | Compass       | LEFT CLICK → +1 (SHIFT +5) &nbsp;·&nbsp; RIGHT CLICK → -1 (SHIFT -5), 0 = hints off                                                                |
-| **Melody speed**    | Note Block    | LEFT CLICK → +0.25 (SHIFT +0.05) &nbsp;·&nbsp; RIGHT CLICK → -0.25 (SHIFT -0.05) &nbsp;·&nbsp; DROP (Q) → listen ([details](head-click.md#melody)) |
-| **Validate**        | Diamond       | LEFT CLICK → keep the settings and go back to the Behaviors menu                                                                                   |
-| **Back**            | Back icon     | LEFT CLICK → discard the changes and go back to the Behaviors menu                                                                                 |
-
-Distances go from 0 to 64 blocks, the melody speed from 0.25 to 4.
+The same Click, Rewards, Display and Hints pages as the [Hunt Edit GUI](hunt-edit-gui.md#click-rewards-display-and-hints), applied to the hunt being created. A setting you change is written to the hunt file when the hunt is created; the others keep following `config.yml`. With a preset loaded, the pages show its values.
 
 ---
 

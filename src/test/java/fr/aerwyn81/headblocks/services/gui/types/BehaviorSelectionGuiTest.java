@@ -3,12 +3,12 @@ package fr.aerwyn81.headblocks.services.gui.types;
 import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntPreset;
-import fr.aerwyn81.headblocks.data.hunt.HuntSettings;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.data.hunt.behavior.Behavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.FreeBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.ScheduledBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.schedule.ScheduleMode;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.services.*;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -114,19 +114,22 @@ class BehaviorSelectionGuiTest {
 
     @Test
     void step_followsTheClick() {
-        assertThat(HuntSettingsGui.step(ClickType.LEFT, 1, 10)).isEqualTo(1);
-        assertThat(HuntSettingsGui.step(ClickType.SHIFT_LEFT, 1, 10)).isEqualTo(10);
-        assertThat(HuntSettingsGui.step(ClickType.RIGHT, 1, 10)).isEqualTo(-1);
-        assertThat(HuntSettingsGui.step(ClickType.SHIFT_RIGHT, 1, 10)).isEqualTo(-10);
-        assertThat(HuntSettingsGui.speedStep(ClickType.SHIFT_RIGHT)).isEqualTo(-0.05);
+        assertThat(fr.aerwyn81.headblocks.services.gui.types.settings.SettingEditors.step(ClickType.LEFT, 1, 10)).isEqualTo(1);
+        assertThat(fr.aerwyn81.headblocks.services.gui.types.settings.SettingEditors.step(ClickType.SHIFT_LEFT, 1, 10)).isEqualTo(10);
+        assertThat(fr.aerwyn81.headblocks.services.gui.types.settings.SettingEditors.step(ClickType.RIGHT, 1, 10)).isEqualTo(-1);
+        assertThat(fr.aerwyn81.headblocks.services.gui.types.settings.SettingEditors.step(ClickType.SHIFT_RIGHT, 1, 10)).isEqualTo(-10);
     }
 
     @Test
     void settings_areAppliedToTheHuntConfig() {
         gui.begin(player, "Snow");
-        gui.useSettings(player, new HuntSettings(true, 4, 0.75, 10));
+        var draft = gui.draftConfig(player);
+        draft.set(HuntConfigKeys.SPIN_ENABLED, true);
+        draft.set(HuntConfigKeys.RENDERING_REVEAL_DISTANCE, 4);
+        draft.set(HuntConfigKeys.HEAD_CLICK_MELODY_SPEED, 0.75);
+        draft.set(HuntConfigKeys.HINT_DISTANCE, 10);
 
-        gui.createHunt(player, null, true, 0, false, null);
+        gui.createHunt(player, null, null);
 
         var config = created().getConfig();
         assertThat(config.isSpinEnabled()).isTrue();
@@ -139,12 +142,12 @@ class BehaviorSelectionGuiTest {
     void withoutSettings_theHuntInheritsTheGlobalConfig() {
         gui.begin(player, "Plain");
 
-        gui.createHunt(player, null, true, 0, false, null);
+        gui.createHunt(player, null, null);
 
         var config = created().getConfig();
-        assertThat(config.hasSpinConfig()).isFalse();
-        assertThat(config.hasRevealDistance()).isFalse();
-        assertThat(config.hasHeadClickMelodySpeed()).isFalse();
+        assertThat(config.isOverridden(HuntConfigKeys.SPIN_ENABLED)).isFalse();
+        assertThat(config.isOverridden(HuntConfigKeys.RENDERING_REVEAL_DISTANCE)).isFalse();
+        assertThat(config.isOverridden(HuntConfigKeys.HEAD_CLICK_MELODY_SPEED)).isFalse();
     }
 
     private HBHunt presetHunt(Behavior... behaviors) {
@@ -163,7 +166,7 @@ class BehaviorSelectionGuiTest {
     }
 
     @Test
-    void presetSchedule_isPrefilledOnceSoTheEditsSurviveGoingBack() {
+    void presetSchedule_isPrefilledWhenThePresetIsLoaded() {
         var schedule = (ScheduledBehavior) behavior("scheduled");
         var mode = mock(ScheduleMode.class);
         when(schedule.getScheduleMode()).thenReturn(mode);
@@ -171,11 +174,7 @@ class BehaviorSelectionGuiTest {
         gui.begin(player, "Xmas");
         gui.usePreset(player, "christmas");
 
-        gui.openScheduleConfig(player, null, true, 0, false);
-        gui.openScheduleConfig(player, null, true, 0, false);
-
         verify(scheduledConfigGui, times(1)).prefill(player.getUniqueId(), mode);
-        verify(scheduledConfigGui, times(2)).open(player, null, true, 0, false);
     }
 
     @Test
@@ -188,7 +187,7 @@ class BehaviorSelectionGuiTest {
         gui.begin(player, "Pvp");
 
         gui.usePreset(player, "arena");
-        gui.createHunt(player, null, true, 0, false, null);
+        gui.createHunt(player, null, null);
 
         assertThat(created().getRequirements()).isSameAs(requirements);
     }
@@ -200,7 +199,7 @@ class BehaviorSelectionGuiTest {
         gui.begin(player, "Lobby1");
         gui.usePreset(player, "lobby");
 
-        gui.createHunt(player, null, true, 0, false, null);
+        gui.createHunt(player, null, null);
 
         when(configService.renderingRevealDistance()).thenReturn(9);
         assertThat(created().getConfig().getRevealDistance()).isEqualTo(9);
@@ -215,7 +214,6 @@ class BehaviorSelectionGuiTest {
         assertThat(gui.usePreset(player, "halloween")).isTrue();
 
         assertThat(gui.getSelectedBehaviors(player.getUniqueId())).containsExactly("scheduled");
-        assertThat(gui.needsScheduleConfig(player.getUniqueId())).isTrue();
         verify(huntConfigService, never()).createFromPreset(anyString(), anyString(), anyString());
         verify(huntService, never()).registerHunt(any());
     }
@@ -229,7 +227,7 @@ class BehaviorSelectionGuiTest {
         gui.usePreset(player, "halloween");
         var mode = mock(ScheduleMode.class);
 
-        gui.createHunt(player, null, true, 0, false, mode);
+        gui.createHunt(player, null, mode);
 
         var hunt = created();
         assertThat(hunt.getIcon()).isEqualTo("SNOWBALL");
@@ -248,7 +246,7 @@ class BehaviorSelectionGuiTest {
         gui.usePreset(player, "halloween");
         gui.select(player, "scheduled");
 
-        gui.createHunt(player, null, true, 0, false, null);
+        gui.createHunt(player, null, null);
 
         assertThat(created().getBehaviors()).extracting(Behavior::getId).containsExactly("free");
     }
@@ -272,7 +270,7 @@ class BehaviorSelectionGuiTest {
         gui.usePreset(player, "halloween");
 
         gui.unloadPreset(player);
-        gui.createHunt(player, null, true, 0, false, null);
+        gui.createHunt(player, null, null);
 
         verify(huntConfigService, never()).createFromPreset(anyString(), anyString(), anyString());
         assertThat(created().getBehaviors()).extracting(Behavior::getId).containsExactly("free");
@@ -289,7 +287,7 @@ class BehaviorSelectionGuiTest {
         gui.usePreset(player, "arena");
 
         gui.unloadPreset(player);
-        gui.createHunt(player, null, true, 0, false, null);
+        gui.createHunt(player, null, null);
 
         assertThat(created().getRequirements()).isNotSameAs(requirements);
     }
@@ -306,8 +304,48 @@ class BehaviorSelectionGuiTest {
         gui.usePreset(player, "arena");
 
         gui.usePreset(player, "lobby");
-        gui.createHunt(player, null, true, 0, false, null);
+        gui.createHunt(player, null, null);
 
         assertThat(created().getRequirements()).isNotSameAs(requirements);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void validate_chainsTheTimedThenTheScheduleMenusBeforeCreating() {
+        gui.begin(player, "Race");
+        gui.select(player, "timed");
+        gui.select(player, "scheduled");
+
+        gui.handleValidate(player);
+        var timedDone = ArgumentCaptor.forClass(java.util.function.Consumer.class);
+        verify(timedConfigGui).open(eq(player), timedDone.capture(), any());
+        var plate = mock(org.bukkit.Location.class);
+        timedDone.getValue().accept(new TimedConfigGui.TimedDraft(plate, false, 90, true));
+
+        var scheduleDone = ArgumentCaptor.forClass(java.util.function.Consumer.class);
+        verify(scheduledConfigGui).open(eq(player), scheduleDone.capture(), any());
+        var mode = mock(ScheduleMode.class);
+        scheduleDone.getValue().accept(mode);
+
+        var behaviors = created().getBehaviors();
+        var timed = behaviors.stream().filter(fr.aerwyn81.headblocks.data.hunt.behavior.TimedBehavior.class::isInstance)
+                .map(fr.aerwyn81.headblocks.data.hunt.behavior.TimedBehavior.class::cast).findFirst().orElseThrow();
+        assertThat(timed.startPlateLocation()).isSameAs(plate);
+        assertThat(timed.limitSeconds()).isEqualTo(90);
+        assertThat(timed.repeatable()).isFalse();
+        assertThat(timed.resetOnExpire()).isTrue();
+        assertThat(behaviors).filteredOn(ScheduledBehavior.class::isInstance)
+                .singleElement().extracting(b -> ((ScheduledBehavior) b).getScheduleMode()).isEqualTo(mode);
+    }
+
+    @Test
+    void validate_withoutTimedNorSchedule_createsRightAway() {
+        gui.begin(player, "Plain");
+
+        gui.handleValidate(player);
+
+        verify(timedConfigGui, never()).open(any(), any(), any());
+        verify(scheduledConfigGui, never()).open(any(), any(), any());
+        assertThat(created().getId()).isEqualTo("plain");
     }
 }

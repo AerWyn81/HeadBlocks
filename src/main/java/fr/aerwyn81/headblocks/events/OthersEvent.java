@@ -117,7 +117,8 @@ public class OthersEvent implements Listener {
         TimedRunManager.leaveRun(e.getPlayer().getUniqueId());
         AreaRunManager.clear(e.getPlayer().getUniqueId());
         registry.getGuiService().getBehaviorSelectionManager().clearState(e.getPlayer().getUniqueId());
-        registry.getGuiService().getHuntSettingsGui().clearState(e.getPlayer().getUniqueId());
+        registry.getGuiService().getHuntIdentityGui().clearState(e.getPlayer().getUniqueId());
+        registry.getGuiService().getTieredRewardsGui().clearState(e.getPlayer().getUniqueId());
         registry.getGuiService().getTimedConfigManager().clearState(e.getPlayer().getUniqueId());
         registry.getGuiService().getScheduledConfigManager().clearState(e.getPlayer().getUniqueId());
         registry.getGuiService().getRequirementsGui().clearState(e.getPlayer().getUniqueId());

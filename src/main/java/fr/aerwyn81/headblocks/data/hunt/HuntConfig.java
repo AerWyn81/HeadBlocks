@@ -4,464 +4,345 @@ import fr.aerwyn81.headblocks.data.HintMode;
 import fr.aerwyn81.headblocks.data.Melody;
 import fr.aerwyn81.headblocks.data.TieredReward;
 import fr.aerwyn81.headblocks.data.head.visual.RenderMode;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntSetting;
 import fr.aerwyn81.headblocks.services.ConfigService;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Hunt-specific configuration overrides.
- * Null fields inherit from ConfigService (global config.yml defaults).
- */
+import static fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys.*;
+
 public class HuntConfig {
-    public static final boolean DEFAULT_SPIN_ENABLED = false;
-    public static final int DEFAULT_SPIN_SPEED = 20;
-    public static final boolean DEFAULT_SPIN_LINKED = true;
 
     private final ConfigService configService;
-
-    // HeadClick
-    private List<String> headClickMessages;
-    private Boolean headClickTitleEnabled;
-    private String headClickTitleFirstLine;
-    private String headClickTitleSubTitle;
-    private Integer headClickTitleFadeIn;
-    private Integer headClickTitleStay;
-    private Integer headClickTitleFadeOut;
-    private String headClickSoundFound;
-    private String headClickSoundAlreadyOwn;
-    private Melody headClickMelody;
-    private Double headClickMelodySpeed;
-    private Boolean fireworkEnabled;
-    private List<String> headClickCommands;
-    private Boolean headClickEjectEnabled;
-    private Double headClickEjectPower;
-
-    // Holograms
-    private Boolean hologramsEnabled;
-    private Boolean hologramsFoundEnabled;
-    private Boolean hologramsNotFoundEnabled;
-    private List<String> hologramsFoundLines;
-    private List<String> hologramsNotFoundLines;
-
-    // Hints
-    private Boolean hintsEnabled;
-    private Integer hintDistance;
-    private Integer hintFrequency;
-    private String hintMessage;
-    private HintMode hintMode;
-
-    // Spin
-    private Boolean spinEnabled;
-    private Integer spinSpeed;
-    private Boolean spinLinked;
-
-    // Rendering
-    private RenderMode renderMode;
-    private Double renderScale;
-    private Boolean renderGlow;
-    private Integer revealDistance;
-
-    // Particles
-    private Boolean particlesFoundEnabled;
-    private Boolean particlesNotFoundEnabled;
-    private String particlesNotFoundType;
-    private Integer particlesNotFoundAmount;
-    private String particlesFoundType;
-    private Integer particlesFoundAmount;
-
-    // TieredRewards
-    private List<TieredReward> tieredRewards;
+    private final Map<HuntSetting<?>, Object> overrides = new ConcurrentHashMap<>();
 
     public HuntConfig(ConfigService configService) {
         this.configService = configService;
     }
 
-    // --- HeadClick getters with fallback ---
-
-    public List<String> getHeadClickMessages() {
-        return headClickMessages != null ? headClickMessages : configService.headClickMessages();
+    @SuppressWarnings("unchecked")
+    public <T> T get(HuntSetting<T> setting) {
+        var value = overrides.get(setting);
+        return value != null ? (T) value : setting.globalValue(configService);
     }
 
-    public void setHeadClickMessages(List<String> headClickMessages) {
-        this.headClickMessages = headClickMessages;
+    @SuppressWarnings("unchecked")
+    public <T> T override(HuntSetting<T> setting) {
+        return (T) overrides.get(setting);
+    }
+
+    public <T> void set(HuntSetting<T> setting, T value) {
+        if (value == null) {
+            overrides.remove(setting);
+        } else {
+            overrides.put(setting, value);
+        }
+    }
+
+    public boolean isOverridden(HuntSetting<?> setting) {
+        return overrides.containsKey(setting);
+    }
+
+    public void reset(HuntSetting<?> setting) {
+        overrides.remove(setting);
+    }
+
+    public List<String> getHeadClickMessages() {
+        return get(HEAD_CLICK_MESSAGES);
+    }
+
+    public void setHeadClickMessages(List<String> messages) {
+        set(HEAD_CLICK_MESSAGES, messages);
     }
 
     public boolean isHeadClickTitleEnabled() {
-        return headClickTitleEnabled != null ? headClickTitleEnabled : configService.headClickTitleEnabled();
+        return get(HEAD_CLICK_TITLE_ENABLED);
     }
 
     public void setHeadClickTitleEnabled(Boolean enabled) {
-        this.headClickTitleEnabled = enabled;
+        set(HEAD_CLICK_TITLE_ENABLED, enabled);
     }
 
     public String getHeadClickTitleFirstLine() {
-        return headClickTitleFirstLine != null ? headClickTitleFirstLine : configService.headClickTitleFirstLine();
+        return get(HEAD_CLICK_TITLE_FIRST_LINE);
     }
 
     public void setHeadClickTitleFirstLine(String line) {
-        this.headClickTitleFirstLine = line;
+        set(HEAD_CLICK_TITLE_FIRST_LINE, line);
     }
 
     public String getHeadClickTitleSubTitle() {
-        return headClickTitleSubTitle != null ? headClickTitleSubTitle : configService.headClickTitleSubTitle();
+        return get(HEAD_CLICK_TITLE_SUB_TITLE);
     }
 
     public void setHeadClickTitleSubTitle(String subTitle) {
-        this.headClickTitleSubTitle = subTitle;
+        set(HEAD_CLICK_TITLE_SUB_TITLE, subTitle);
     }
 
     public int getHeadClickTitleFadeIn() {
-        return headClickTitleFadeIn != null ? headClickTitleFadeIn : configService.headClickTitleFadeIn();
+        return get(HEAD_CLICK_TITLE_FADE_IN);
     }
 
     public void setHeadClickTitleFadeIn(Integer fadeIn) {
-        this.headClickTitleFadeIn = fadeIn;
+        set(HEAD_CLICK_TITLE_FADE_IN, fadeIn);
     }
 
     public int getHeadClickTitleStay() {
-        return headClickTitleStay != null ? headClickTitleStay : configService.headClickTitleStay();
+        return get(HEAD_CLICK_TITLE_STAY);
     }
 
     public void setHeadClickTitleStay(Integer stay) {
-        this.headClickTitleStay = stay;
+        set(HEAD_CLICK_TITLE_STAY, stay);
     }
 
     public int getHeadClickTitleFadeOut() {
-        return headClickTitleFadeOut != null ? headClickTitleFadeOut : configService.headClickTitleFadeOut();
+        return get(HEAD_CLICK_TITLE_FADE_OUT);
     }
 
     public void setHeadClickTitleFadeOut(Integer fadeOut) {
-        this.headClickTitleFadeOut = fadeOut;
+        set(HEAD_CLICK_TITLE_FADE_OUT, fadeOut);
     }
 
     public String getHeadClickSoundFound() {
-        return headClickSoundFound != null ? headClickSoundFound : configService.headClickNotOwnSound();
+        return get(HEAD_CLICK_SOUND_NOT_OWN);
     }
 
     public void setHeadClickSoundFound(String sound) {
-        this.headClickSoundFound = sound;
+        set(HEAD_CLICK_SOUND_NOT_OWN, sound);
     }
 
     public String getHeadClickSoundAlreadyOwn() {
-        return headClickSoundAlreadyOwn != null ? headClickSoundAlreadyOwn : configService.headClickAlreadyOwnSound();
+        return get(HEAD_CLICK_SOUND_ALREADY_OWN);
     }
 
     public void setHeadClickSoundAlreadyOwn(String sound) {
-        this.headClickSoundAlreadyOwn = sound;
+        set(HEAD_CLICK_SOUND_ALREADY_OWN, sound);
     }
 
     public Melody getHeadClickMelody() {
-        return headClickMelody != null ? headClickMelody : configService.headClickMelody();
-    }
-
-    public void setHeadClickMelody(Melody melody) {
-        this.headClickMelody = melody;
+        return get(HEAD_CLICK_MELODY);
     }
 
     public double getHeadClickMelodySpeed() {
-        return headClickMelodySpeed != null ? headClickMelodySpeed : configService.headClickMelodySpeed();
-    }
-
-    public void setHeadClickMelodySpeed(Double speed) {
-        this.headClickMelodySpeed = speed;
+        return get(HEAD_CLICK_MELODY_SPEED);
     }
 
     public boolean isFireworkEnabled() {
-        return fireworkEnabled != null ? fireworkEnabled : configService.fireworkEnabled();
+        return get(HEAD_CLICK_FIREWORK_ENABLED);
     }
 
     public void setFireworkEnabled(Boolean enabled) {
-        this.fireworkEnabled = enabled;
+        set(HEAD_CLICK_FIREWORK_ENABLED, enabled);
     }
 
     public List<String> getHeadClickCommands() {
-        return headClickCommands != null ? headClickCommands : configService.headClickCommands();
+        return get(HEAD_CLICK_COMMANDS);
     }
 
     public void setHeadClickCommands(List<String> commands) {
-        this.headClickCommands = commands;
+        set(HEAD_CLICK_COMMANDS, commands);
     }
 
     public boolean isHeadClickEjectEnabled() {
-        return headClickEjectEnabled != null ? headClickEjectEnabled : configService.headClickEjectEnabled();
+        return get(HEAD_CLICK_PUSH_BACK_ENABLED);
     }
 
     public void setHeadClickEjectEnabled(Boolean enabled) {
-        this.headClickEjectEnabled = enabled;
+        set(HEAD_CLICK_PUSH_BACK_ENABLED, enabled);
     }
 
     public double getHeadClickEjectPower() {
-        return headClickEjectPower != null ? headClickEjectPower : configService.headClickEjectPower();
+        return get(HEAD_CLICK_PUSH_BACK_POWER);
     }
 
     public void setHeadClickEjectPower(Double power) {
-        this.headClickEjectPower = power;
+        set(HEAD_CLICK_PUSH_BACK_POWER, power);
     }
 
     public boolean isHologramsEnabled() {
-        if (hologramsEnabled != null) {
-            return hologramsEnabled;
-        }
-        return isHologramsFoundEnabled() || isHologramsNotFoundEnabled();
+        var enabled = override(HOLOGRAMS_ENABLED);
+        return enabled != null ? enabled : isHologramsFoundEnabled() || isHologramsNotFoundEnabled();
     }
 
     public void setHologramsEnabled(Boolean enabled) {
-        this.hologramsEnabled = enabled;
+        set(HOLOGRAMS_ENABLED, enabled);
     }
 
     public boolean isHologramsFoundEnabled() {
-        return hologramsFoundEnabled != null ? hologramsFoundEnabled : configService.hologramsFoundEnabled();
+        return get(HOLOGRAMS_FOUND_ENABLED);
     }
 
     public void setHologramsFoundEnabled(Boolean enabled) {
-        this.hologramsFoundEnabled = enabled;
+        set(HOLOGRAMS_FOUND_ENABLED, enabled);
     }
 
     public boolean isHologramsNotFoundEnabled() {
-        return hologramsNotFoundEnabled != null ? hologramsNotFoundEnabled : configService.hologramsNotFoundEnabled();
+        return get(HOLOGRAMS_NOT_FOUND_ENABLED);
     }
 
     public void setHologramsNotFoundEnabled(Boolean enabled) {
-        this.hologramsNotFoundEnabled = enabled;
+        set(HOLOGRAMS_NOT_FOUND_ENABLED, enabled);
     }
 
     public List<String> getHologramsFoundLines() {
-        return hologramsFoundLines != null ? hologramsFoundLines : configService.hologramsFoundLines();
+        return get(HOLOGRAMS_FOUND_LINES);
     }
 
     public void setHologramsFoundLines(List<String> lines) {
-        this.hologramsFoundLines = lines;
+        set(HOLOGRAMS_FOUND_LINES, lines);
     }
 
     public List<String> getHologramsNotFoundLines() {
-        return hologramsNotFoundLines != null ? hologramsNotFoundLines : configService.hologramsNotFoundLines();
+        return get(HOLOGRAMS_NOT_FOUND_LINES);
     }
 
     public void setHologramsNotFoundLines(List<String> lines) {
-        this.hologramsNotFoundLines = lines;
+        set(HOLOGRAMS_NOT_FOUND_LINES, lines);
     }
 
-    // --- Hints getters with fallback ---
-
     public boolean isHintsEnabled() {
-        return hintsEnabled != null ? hintsEnabled : (configService.hintDistanceBlocks() > 0);
+        return get(HINT_ENABLED);
     }
 
     public void setHintsEnabled(Boolean enabled) {
-        this.hintsEnabled = enabled;
+        set(HINT_ENABLED, enabled);
     }
 
     public int getHintDistance() {
-        return hintDistance != null ? hintDistance : configService.hintDistanceBlocks();
+        return get(HINT_DISTANCE);
     }
 
     public void setHintDistance(Integer distance) {
-        this.hintDistance = distance;
+        set(HINT_DISTANCE, distance);
     }
 
     public int getHintFrequency() {
-        return hintFrequency != null ? hintFrequency : configService.hintFrequency();
+        return get(HINT_FREQUENCY);
     }
 
     public void setHintFrequency(Integer frequency) {
-        this.hintFrequency = frequency;
+        set(HINT_FREQUENCY, frequency);
     }
 
     public String getHintMessage() {
-        return hintMessage != null ? hintMessage : configService.hintActionBarMessage();
-    }
-
-    public void setHintMessage(String message) {
-        this.hintMessage = message;
+        return get(HINT_MESSAGE);
     }
 
     public HintMode getHintMode() {
-        return hintMode;
+        return get(HINT_MODE);
     }
-
-    public void setHintMode(HintMode mode) {
-        this.hintMode = mode;
-    }
-
-    // --- Spin getters with fallback ---
 
     public boolean isSpinEnabled() {
-        return spinEnabled != null ? spinEnabled : DEFAULT_SPIN_ENABLED;
+        return get(SPIN_ENABLED);
     }
 
     public void setSpinEnabled(Boolean enabled) {
-        this.spinEnabled = enabled;
+        set(SPIN_ENABLED, enabled);
     }
 
     public int getSpinSpeed() {
-        return spinSpeed != null ? spinSpeed : DEFAULT_SPIN_SPEED;
+        return get(SPIN_SPEED);
     }
 
     public void setSpinSpeed(Integer speed) {
-        this.spinSpeed = speed;
+        set(SPIN_SPEED, speed);
     }
 
     public boolean isSpinLinked() {
-        return spinLinked != null ? spinLinked : DEFAULT_SPIN_LINKED;
+        return get(SPIN_LINKED);
     }
 
     public void setSpinLinked(Boolean linked) {
-        this.spinLinked = linked;
+        set(SPIN_LINKED, linked);
     }
 
-    // --- Rendering getters with fallback ---
-
     public RenderMode getRenderMode() {
-        return renderMode != null ? renderMode : configService.renderingMode();
+        return get(RENDERING_MODE);
     }
 
     public void setRenderMode(RenderMode renderMode) {
-        this.renderMode = renderMode;
+        set(RENDERING_MODE, renderMode);
     }
 
     public double getRenderScale() {
-        return renderScale != null ? renderScale : configService.renderingScale();
+        return get(RENDERING_SCALE);
     }
 
     public void setRenderScale(Double renderScale) {
-        this.renderScale = renderScale;
+        set(RENDERING_SCALE, renderScale);
     }
 
     public boolean isRenderGlow() {
-        return renderGlow != null ? renderGlow : configService.renderingGlow();
+        return get(RENDERING_GLOW);
     }
 
     public void setRenderGlow(Boolean renderGlow) {
-        this.renderGlow = renderGlow;
+        set(RENDERING_GLOW, renderGlow);
     }
 
     public int getRevealDistance() {
-        return revealDistance != null ? revealDistance : configService.renderingRevealDistance();
+        return get(RENDERING_REVEAL_DISTANCE);
     }
 
     public void setRevealDistance(Integer distance) {
-        this.revealDistance = distance;
+        set(RENDERING_REVEAL_DISTANCE, distance);
     }
 
-    // --- Particles getters with fallback ---
-
     public boolean isParticlesFoundEnabled() {
-        return particlesFoundEnabled != null ? particlesFoundEnabled : configService.particlesFoundEnabled();
+        return get(PARTICLES_FOUND_ENABLED);
     }
 
     public void setParticlesFoundEnabled(Boolean enabled) {
-        this.particlesFoundEnabled = enabled;
+        set(PARTICLES_FOUND_ENABLED, enabled);
     }
 
     public boolean isParticlesNotFoundEnabled() {
-        return particlesNotFoundEnabled != null ? particlesNotFoundEnabled : configService.particlesNotFoundEnabled();
+        return get(PARTICLES_NOT_FOUND_ENABLED);
     }
 
     public void setParticlesNotFoundEnabled(Boolean enabled) {
-        this.particlesNotFoundEnabled = enabled;
+        set(PARTICLES_NOT_FOUND_ENABLED, enabled);
     }
 
     public String getParticlesNotFoundType() {
-        return particlesNotFoundType != null ? particlesNotFoundType : configService.particlesNotFoundType();
+        return get(PARTICLES_NOT_FOUND_TYPE);
     }
 
     public void setParticlesNotFoundType(String type) {
-        this.particlesNotFoundType = type;
+        set(PARTICLES_NOT_FOUND_TYPE, type);
     }
 
     public int getParticlesNotFoundAmount() {
-        return particlesNotFoundAmount != null ? particlesNotFoundAmount : configService.particlesNotFoundAmount();
+        return get(PARTICLES_NOT_FOUND_AMOUNT);
     }
 
     public void setParticlesNotFoundAmount(Integer amount) {
-        this.particlesNotFoundAmount = amount;
+        set(PARTICLES_NOT_FOUND_AMOUNT, amount);
     }
 
     public String getParticlesFoundType() {
-        return particlesFoundType != null ? particlesFoundType : configService.particlesFoundType();
+        return get(PARTICLES_FOUND_TYPE);
     }
 
     public void setParticlesFoundType(String type) {
-        this.particlesFoundType = type;
+        set(PARTICLES_FOUND_TYPE, type);
     }
 
     public int getParticlesFoundAmount() {
-        return particlesFoundAmount != null ? particlesFoundAmount : configService.particlesFoundAmount();
+        return get(PARTICLES_FOUND_AMOUNT);
     }
 
     public void setParticlesFoundAmount(Integer amount) {
-        this.particlesFoundAmount = amount;
+        set(PARTICLES_FOUND_AMOUNT, amount);
     }
 
-    // --- TieredRewards with fallback ---
-
     public List<TieredReward> getTieredRewards() {
-        return tieredRewards != null ? tieredRewards : configService.tieredRewards();
+        return get(TIERED_REWARDS);
     }
 
     public void setTieredRewards(List<TieredReward> tieredRewards) {
-        this.tieredRewards = tieredRewards;
-    }
-
-    // --- Raw check (is overridden?) ---
-
-    public boolean hasHeadClickMessages() {
-        return headClickMessages != null;
-    }
-
-    public boolean hasHologramsFoundLines() {
-        return hologramsFoundLines != null;
-    }
-
-    public boolean hasHologramsNotFoundLines() {
-        return hologramsNotFoundLines != null;
-    }
-
-    public boolean hasTieredRewards() {
-        return tieredRewards != null;
-    }
-
-    public boolean hasRenderMode() {
-        return renderMode != null;
-    }
-
-    public boolean hasRenderScale() {
-        return renderScale != null;
-    }
-
-    public boolean hasRenderGlow() {
-        return renderGlow != null;
-    }
-
-    public boolean hasSpinConfig() {
-        return spinEnabled != null;
-    }
-
-    public boolean hasParticlesConfig() {
-        return particlesFoundEnabled != null || particlesNotFoundEnabled != null;
-    }
-
-    public boolean hasHintsConfig() {
-        return hintsEnabled != null;
-    }
-
-    public boolean hasHintDistance() {
-        return hintDistance != null;
-    }
-
-    public boolean hasSpinSpeed() {
-        return spinSpeed != null;
-    }
-
-    public boolean hasSpinLinked() {
-        return spinLinked != null;
-    }
-
-    public boolean hasRevealDistance() {
-        return revealDistance != null;
-    }
-
-    public boolean hasHeadClickMelodySpeed() {
-        return headClickMelodySpeed != null;
+        set(TIERED_REWARDS, tieredRewards);
     }
 }

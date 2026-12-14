@@ -3,6 +3,7 @@ package fr.aerwyn81.headblocks.services;
 import fr.aerwyn81.headblocks.data.HeadLocation;
 import fr.aerwyn81.headblocks.data.TieredReward;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.utils.bukkit.CommandDispatcher;
 import fr.aerwyn81.headblocks.utils.bukkit.PlayerUtils;
 import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
@@ -51,7 +52,7 @@ class RewardServiceTest {
 
     @BeforeEach
     void setUp() {
-        rewardService = new RewardService(configService, placeholdersService, scheduler, cmdDispatcher);
+        rewardService = new RewardService(placeholdersService, scheduler, cmdDispatcher);
 
         lenient().when(player.getName()).thenReturn("Steve");
         lenient().when(player.getUniqueId()).thenReturn(UUID.randomUUID());
@@ -88,10 +89,10 @@ class RewardServiceTest {
         when(configService.tieredRewards()).thenReturn(Collections.emptyList());
         List<String> messages = List.of("Found a head!");
         when(configService.headClickMessages()).thenReturn(messages);
-        when(placeholdersService.parse(player, headLocation, messages)).thenReturn(new String[]{"Found a head!"});
+        when(placeholdersService.parse(player, headLocation, messages, null)).thenReturn(new String[]{"Found a head!"});
         when(configService.headClickCommands()).thenReturn(Collections.emptyList());
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(player).sendMessage(new String[]{"Found a head!"});
     }
@@ -102,7 +103,7 @@ class RewardServiceTest {
         when(configService.headClickMessages()).thenReturn(Collections.emptyList());
         when(configService.headClickCommands()).thenReturn(Collections.emptyList());
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(player, never()).sendMessage(any(String[].class));
     }
@@ -117,11 +118,11 @@ class RewardServiceTest {
 
         TieredReward tier = new TieredReward(3, List.of("Tier 3!"), Collections.emptyList(), Collections.emptyList(), -1, false);
         when(configService.tieredRewards()).thenReturn(List.of(tier));
-        when(placeholdersService.parse(player, headLocation, List.of("Tier 3!"))).thenReturn(new String[]{"Tier 3!"});
+        when(placeholdersService.parse(player, headLocation, List.of("Tier 3!"), null)).thenReturn(new String[]{"Tier 3!"});
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
 
-        rewardService.giveReward(player, playerHeadsOfSize(3), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(3), headLocation, new HuntConfig(configService));
 
         verify(player).sendMessage(new String[]{"Tier 3!"});
     }
@@ -133,7 +134,7 @@ class RewardServiceTest {
         when(configService.headClickMessages()).thenReturn(Collections.emptyList());
         when(configService.headClickCommands()).thenReturn(Collections.emptyList());
 
-        rewardService.giveReward(player, playerHeadsOfSize(3), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(3), headLocation, new HuntConfig(configService));
 
         verify(player, never()).sendMessage(any(String[].class));
     }
@@ -150,10 +151,10 @@ class RewardServiceTest {
         when(configService.tieredRewards()).thenReturn(List.of(tier));
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("cmd1"))).thenReturn("cmd1");
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("cmd2"))).thenReturn("cmd2");
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("cmd1"), isNull())).thenReturn("cmd1");
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("cmd2"), isNull())).thenReturn("cmd2");
 
-        rewardService.giveReward(player, playerHeadsOfSize(2), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(2), headLocation, new HuntConfig(configService));
 
         verify(cmdDispatcher).dispatchConsoleCommand("cmd1");
         verify(cmdDispatcher).dispatchConsoleCommand("cmd2");
@@ -167,9 +168,9 @@ class RewardServiceTest {
         when(configService.tieredRewards()).thenReturn(List.of(tier));
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("onlyCmd"))).thenReturn("onlyCmd");
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("onlyCmd"), isNull())).thenReturn("onlyCmd");
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(cmdDispatcher).dispatchConsoleCommand("onlyCmd");
     }
@@ -186,9 +187,9 @@ class RewardServiceTest {
         when(configService.tieredRewards()).thenReturn(List.of(tier));
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("Broadcast!"))).thenReturn("Broadcast!");
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("Broadcast!"), isNull())).thenReturn("Broadcast!");
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(server).broadcastMessage("Broadcast!");
     }
@@ -205,9 +206,9 @@ class RewardServiceTest {
         when(configService.tieredRewards()).thenReturn(List.of(tier));
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(player, headLocation, List.of("Tiered msg"))).thenReturn(new String[]{"Tiered msg"});
+        when(placeholdersService.parse(player, headLocation, List.of("Tiered msg"), null)).thenReturn(new String[]{"Tiered msg"});
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         // Only tiered messages sent, not click messages
         verify(player, times(1)).sendMessage(any(String[].class));
@@ -222,13 +223,13 @@ class RewardServiceTest {
         when(configService.tieredRewards()).thenReturn(List.of(tier));
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(false);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(player, headLocation, List.of("Tiered"))).thenReturn(new String[]{"Tiered"});
+        when(placeholdersService.parse(player, headLocation, List.of("Tiered"), null)).thenReturn(new String[]{"Tiered"});
 
         List<String> clickMessages = List.of("Click msg");
         when(configService.headClickMessages()).thenReturn(clickMessages);
-        when(placeholdersService.parse(player, headLocation, clickMessages)).thenReturn(new String[]{"Click msg"});
+        when(placeholdersService.parse(player, headLocation, clickMessages, null)).thenReturn(new String[]{"Click msg"});
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(player, times(2)).sendMessage(any(String[].class));
     }
@@ -241,9 +242,9 @@ class RewardServiceTest {
         when(configService.tieredRewards()).thenReturn(List.of(tier));
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("tieredCmd"))).thenReturn("tieredCmd");
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("tieredCmd"), isNull())).thenReturn("tieredCmd");
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         // Only tiered command dispatched, never click commands
         verify(cmdDispatcher, times(1)).dispatchConsoleCommand("tieredCmd");
@@ -262,12 +263,12 @@ class RewardServiceTest {
         when(configService.headClickMessages()).thenReturn(Collections.emptyList());
         when(configService.headClickCommandsRandomized()).thenReturn(false);
         when(configService.headClickCommands()).thenReturn(List.of("give %player% diamond", "eco give %player% 100"));
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("give %player% diamond")))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("give %player% diamond"), isNull()))
                 .thenReturn("give Steve diamond");
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("eco give %player% 100")))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("eco give %player% 100"), isNull()))
                 .thenReturn("eco give Steve 100");
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(cmdDispatcher).dispatchConsoleCommand("give Steve diamond");
         verify(cmdDispatcher).dispatchConsoleCommand("eco give Steve 100");
@@ -281,10 +282,10 @@ class RewardServiceTest {
         when(configService.headClickMessages()).thenReturn(Collections.emptyList());
         when(configService.headClickCommandsRandomized()).thenReturn(true);
         when(configService.headClickCommands()).thenReturn(List.of("singleCmd"));
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("singleCmd")))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("singleCmd"), isNull()))
                 .thenReturn("singleCmd");
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(cmdDispatcher).dispatchConsoleCommand("singleCmd");
     }
@@ -295,7 +296,7 @@ class RewardServiceTest {
         when(configService.headClickMessages()).thenReturn(Collections.emptyList());
         when(configService.headClickCommands()).thenReturn(Collections.emptyList());
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(cmdDispatcher, never()).dispatchConsoleCommand(anyString());
     }
@@ -308,10 +309,10 @@ class RewardServiceTest {
         when(configService.headClickMessages()).thenReturn(Collections.emptyList());
         when(configService.headClickCommandsRandomized()).thenReturn(false);
         when(configService.headClickCommands()).thenReturn(List.of("blankCmd"));
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("blankCmd")))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("blankCmd"), isNull()))
                 .thenReturn("   ");
 
-        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation);
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, new HuntConfig(configService));
 
         verify(cmdDispatcher, never()).dispatchConsoleCommand(anyString());
     }
@@ -326,7 +327,7 @@ class RewardServiceTest {
         when(configService.tieredRewards()).thenReturn(Collections.emptyList());
 
         try (MockedStatic<PlayerUtils> mocked = mockStatic(PlayerUtils.class)) {
-            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1))).isTrue();
+            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1), new HuntConfig(configService))).isTrue();
             mocked.verifyNoInteractions();
         }
     }
@@ -338,7 +339,7 @@ class RewardServiceTest {
         try (MockedStatic<PlayerUtils> mocked = mockStatic(PlayerUtils.class)) {
             mocked.when(() -> PlayerUtils.getEmptySlots(player)).thenReturn(3);
 
-            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1))).isFalse();
+            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1), new HuntConfig(configService))).isFalse();
         }
     }
 
@@ -350,7 +351,7 @@ class RewardServiceTest {
         try (MockedStatic<PlayerUtils> mocked = mockStatic(PlayerUtils.class)) {
             mocked.when(() -> PlayerUtils.getEmptySlots(player)).thenReturn(10);
 
-            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1))).isTrue();
+            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1), new HuntConfig(configService))).isTrue();
         }
     }
 
@@ -363,7 +364,7 @@ class RewardServiceTest {
         when(configService.headClickCommandsSlotsRequired()).thenReturn(-1);
         when(configService.tieredRewards()).thenReturn(Collections.emptyList());
 
-        assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1))).isTrue();
+        assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1), new HuntConfig(configService))).isTrue();
     }
 
     @Test
@@ -372,7 +373,7 @@ class RewardServiceTest {
         TieredReward tier = new TieredReward(2, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), -1, false);
         when(configService.tieredRewards()).thenReturn(List.of(tier));
 
-        assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(2))).isTrue();
+        assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(2), new HuntConfig(configService))).isTrue();
     }
 
     @Test
@@ -384,7 +385,7 @@ class RewardServiceTest {
         try (MockedStatic<PlayerUtils> mocked = mockStatic(PlayerUtils.class)) {
             mocked.when(() -> PlayerUtils.getEmptySlots(player)).thenReturn(2);
 
-            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(2))).isFalse();
+            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(2), new HuntConfig(configService))).isFalse();
         }
     }
 
@@ -397,7 +398,7 @@ class RewardServiceTest {
         try (MockedStatic<PlayerUtils> mocked = mockStatic(PlayerUtils.class)) {
             mocked.when(() -> PlayerUtils.getEmptySlots(player)).thenReturn(5);
 
-            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(2))).isTrue();
+            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(2), new HuntConfig(configService))).isTrue();
         }
     }
 
@@ -407,7 +408,7 @@ class RewardServiceTest {
         TieredReward tier = new TieredReward(10, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), 4, false);
         when(configService.tieredRewards()).thenReturn(List.of(tier));
 
-        assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(2))).isTrue();
+        assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(2), new HuntConfig(configService))).isTrue();
     }
 
     // =========================================================================
@@ -441,9 +442,9 @@ class RewardServiceTest {
 
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(false);
         when(configService.headClickCommandsRandomized()).thenReturn(false);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("huntcmd1"), (String) isNull()))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("huntcmd1"), isNull()))
                 .thenReturn("huntcmd1");
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("huntcmd2"), (String) isNull()))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("huntcmd2"), isNull()))
                 .thenReturn("huntcmd2");
 
         rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, huntConfig);
@@ -463,7 +464,7 @@ class RewardServiceTest {
 
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(false);
         when(configService.headClickCommandsRandomized()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("onlyHuntCmd"), (String) isNull()))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("onlyHuntCmd"), isNull()))
                 .thenReturn("onlyHuntCmd");
 
         rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, huntConfig);
@@ -499,7 +500,7 @@ class RewardServiceTest {
 
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("huntTierCmd"), (String) isNull()))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("huntTierCmd"), isNull()))
                 .thenReturn("huntTierCmd");
 
         rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, huntConfig);
@@ -517,7 +518,7 @@ class RewardServiceTest {
 
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("Hunt broadcast!"), (String) isNull()))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("Hunt broadcast!"), isNull()))
                 .thenReturn("Hunt broadcast!");
 
         rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, huntConfig);
@@ -536,7 +537,7 @@ class RewardServiceTest {
 
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("tierCmd"), (String) isNull()))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("tierCmd"), isNull()))
                 .thenReturn("tierCmd");
 
         rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, huntConfig);
@@ -569,7 +570,7 @@ class RewardServiceTest {
 
         when(configService.preventMessagesOnTieredRewardsLevel()).thenReturn(true);
         when(configService.preventCommandsOnTieredRewardsLevel()).thenReturn(true);
-        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("randomCmd"), (String) isNull()))
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("randomCmd"), isNull()))
                 .thenReturn("randomCmd");
 
         rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, huntConfig);
@@ -643,5 +644,34 @@ class RewardServiceTest {
         when(configService.headClickCommandsSlotsRequired()).thenReturn(-1);
 
         assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1), huntConfig)).isTrue();
+    }
+
+    @Test
+    void giveRewardHunt_preventCommandsOfTheHunt_winsOverConfigYml() {
+        stubSchedulerRunTaskLater();
+        HuntConfig huntConfig = new HuntConfig(configService);
+        huntConfig.setTieredRewards(List.of(new TieredReward(1, Collections.emptyList(), List.of("tierCmd"), Collections.emptyList(), -1, false)));
+        huntConfig.setHeadClickCommands(List.of("huntCmd"));
+        huntConfig.set(HuntConfigKeys.PREVENT_COMMANDS_ON_TIER, true);
+        when(placeholdersService.parse(eq("Steve"), any(UUID.class), eq(headLocation), eq("tierCmd"), isNull()))
+                .thenReturn("tierCmd");
+
+        rewardService.giveReward(player, playerHeadsOfSize(1), headLocation, huntConfig);
+
+        verify(cmdDispatcher, times(1)).dispatchConsoleCommand("tierCmd");
+        verify(configService, never()).preventCommandsOnTieredRewardsLevel();
+    }
+
+    @Test
+    void hasPlayerSlotsRequiredHunt_slotsOfTheHunt_winOverConfigYml() {
+        HuntConfig huntConfig = new HuntConfig(configService);
+        huntConfig.set(HuntConfigKeys.HEAD_CLICK_SLOTS_REQUIRED, 5);
+
+        try (MockedStatic<PlayerUtils> mocked = mockStatic(PlayerUtils.class)) {
+            mocked.when(() -> PlayerUtils.getEmptySlots(player)).thenReturn(3);
+
+            assertThat(rewardService.hasPlayerSlotsRequired(player, playerHeadsOfSize(1), huntConfig)).isFalse();
+        }
+        verify(configService, never()).headClickCommandsSlotsRequired();
     }
 }

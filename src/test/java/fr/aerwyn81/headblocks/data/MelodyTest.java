@@ -96,7 +96,7 @@ class MelodyTest {
 
         assertThat(slower.notes()).extracting(Melody.Note::tick).containsExactly(0L, 12L, 18L);
         assertThat(faster.notes()).extracting(Melody.Note::tick).containsExactly(0L, 3L, 5L);
-        assertThat(slower.notes().get(0).pitch()).isEqualTo(1.5f);
+        assertThat(slower.notes().getFirst().pitch()).isEqualTo(1.5f);
     }
 
     @Test
@@ -160,5 +160,12 @@ class MelodyTest {
         assertThat(Melody.parseNote("BLOCK_NOTE_BLOCK_BELL;1.0;4")).isNull();
         assertThat(Melody.parseNote("my sound.ding:1:0")).isNull();
         assertThat(Melody.parseNote("myserver:custom.ding:1.2:4")).isNotNull();
+    }
+
+    @Test
+    void toEntries_readBackGiveTheSameMelody() {
+        var melody = Melody.parse(List.of("BLOCK_NOTE_BLOCK_BELL:1.5:0", "custom.pack:chime:0.5:8"));
+
+        assertThat(Melody.parse(melody.toEntries())).isEqualTo(melody);
     }
 }

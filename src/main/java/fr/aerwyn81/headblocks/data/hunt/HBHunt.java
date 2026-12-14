@@ -8,6 +8,7 @@ import fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnOptions;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementResult;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementSet;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.services.ConfigService;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -161,7 +162,7 @@ public class HBHunt {
     }
 
     public boolean hidesFoundHeads() {
-        return behaviors.stream().anyMatch(Behavior::hidesFoundHeads);
+        return getConfig().get(HuntConfigKeys.HIDE_FOUND_HEADS) || behaviors.stream().anyMatch(Behavior::hidesFoundHeads);
     }
 
     // --- Requirements ---

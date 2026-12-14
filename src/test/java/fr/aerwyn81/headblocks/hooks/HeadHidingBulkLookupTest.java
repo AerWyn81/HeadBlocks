@@ -3,10 +3,7 @@ package fr.aerwyn81.headblocks.hooks;
 import fr.aerwyn81.headblocks.HeadBlocks;
 import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.data.HeadLocation;
-import fr.aerwyn81.headblocks.services.ConfigService;
-import fr.aerwyn81.headblocks.services.HeadService;
-import fr.aerwyn81.headblocks.services.HeadVisualService;
-import fr.aerwyn81.headblocks.services.StorageService;
+import fr.aerwyn81.headblocks.services.*;
 import fr.aerwyn81.headblocks.utils.runnables.BukkitFutureResult;
 import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
 import fr.aerwyn81.headblocks.utils.scheduler.Task;
@@ -32,31 +29,32 @@ class HeadHidingBulkLookupTest {
 
     private MockedStatic<HeadBlocks> headBlocks;
     private MockedStatic<Bukkit> bukkit;
-    private ServiceRegistry registry;
     private HeadService headService;
     private StorageService storageService;
-    private ConfigService configService;
-    private SchedulerAdapter scheduler;
     private Player player;
     private World world;
     private HeadHidingPacketListener listener;
 
     private final List<HeadLocation> allHeads = new CopyOnWriteArrayList<>();
 
+    private HeadVisibilityService visibilityService;
+
     @BeforeEach
     void setUp() {
-        registry = mock(ServiceRegistry.class);
+        ServiceRegistry registry = mock(ServiceRegistry.class);
         headService = mock(HeadService.class);
         storageService = mock(StorageService.class);
-        configService = mock(ConfigService.class);
-        scheduler = mock(SchedulerAdapter.class);
+        ConfigService configService = mock(ConfigService.class);
+        SchedulerAdapter scheduler = mock(SchedulerAdapter.class);
         player = mock(Player.class);
         world = mock(World.class);
 
         lenient().when(registry.getHeadService()).thenReturn(headService);
         lenient().when(registry.getStorageService()).thenReturn(storageService);
         lenient().when(registry.getConfigService()).thenReturn(configService);
-        lenient().when(configService.isHideFoundHeads()).thenReturn(true);
+        visibilityService = mock(HeadVisibilityService.class);
+        lenient().when(registry.getVisibilityService()).thenReturn(visibilityService);
+        lenient().when(visibilityService.hidesFound(any())).thenReturn(true);
         lenient().when(headService.getHeadLocations()).thenReturn(allHeads);
         lenient().when(headService.getHeadByUUID(any(UUID.class))).thenAnswer(invocation -> allHeads.stream()
                 .filter(h -> h.getUuid().equals(invocation.getArgument(0)))
@@ -129,6 +127,21 @@ class HeadHidingBulkLookupTest {
         allHeads.add(head(otherPlayersHead, world));
 
         completeJoinWith(new LinkedHashSet<>(List.of(found)));
+
+        verify(player, times(1)).sendBlockChange(any(Location.class), any());
+    }
+
+    @Test
+    @DisplayName("a found head of a hunt that keeps found heads visible is not hidden")
+    void keeps_the_heads_of_a_hunt_that_shows_found_heads() {
+        UUID hidden = UUID.randomUUID();
+        UUID shown = UUID.randomUUID();
+        allHeads.add(head(hidden, world));
+        var shownHead = head(shown, world);
+        allHeads.add(shownHead);
+        when(visibilityService.hidesFound(shownHead)).thenReturn(false);
+
+        completeJoinWith(new LinkedHashSet<>(List.of(hidden, shown)));
 
         verify(player, times(1)).sendBlockChange(any(Location.class), any());
     }

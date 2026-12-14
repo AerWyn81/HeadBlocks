@@ -2,6 +2,10 @@
 
 Visual and audio effects displayed around heads.
 
+{% hint style="info" %}
+These settings are the default of every hunt. A hunt can set its own in its [hunt file](hunts.md#per-hunt-configuration) or with [`/hb hunt edit`](hunt-edit-gui.md).
+{% endhint %}
+
 ## Floating Particles
 
 Particles that float above heads based on whether the player has found them.

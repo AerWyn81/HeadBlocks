@@ -27,7 +27,7 @@ public class HeadVisibilityService {
     }
 
     public void onSpawned(HeadLocation head, List<Entity> entities) {
-        if (!isEnabled() && !isRestricted(head)) {
+        if (!isRestricted(head)) {
             return;
         }
 
@@ -72,7 +72,7 @@ public class HeadVisibilityService {
         }
 
         var packetHiding = packetHiding();
-        if (packetHiding != null) {
+        if (packetHiding != null && hidesFound(head)) {
             packetHiding.addFoundHead(player, head.getUuid());
         }
     }
@@ -127,6 +127,18 @@ public class HeadVisibilityService {
         }
     }
 
+    public void refreshHiding() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            registry.getScheduler().runNow(player, () -> {
+                var packetHiding = packetHiding();
+                if (packetHiding != null) {
+                    packetHiding.showAllPreviousHeads(player);
+                }
+                onJoin(player);
+            });
+        }
+    }
+
     public void loadOnlinePlayers() {
         if (needsFoundHeads()) {
             Bukkit.getOnlinePlayers().forEach(this::loadFoundHeads);
@@ -167,11 +179,11 @@ public class HeadVisibilityService {
     }
 
     public boolean isVisible(UUID playerUuid, HeadLocation head) {
-        var hunt = registry.getHuntService().getHuntById(head.getHuntId());
-        if ((isEnabled() || (hunt != null && hunt.hidesFoundHeads())) && hasFound(playerUuid, head.getUuid())) {
+        if (hidesFound(head) && hasFound(playerUuid, head.getUuid())) {
             return false;
         }
 
+        var hunt = registry.getHuntService().getHuntById(head.getHuntId());
         if (hunt == null) {
             return true;
         }
@@ -184,20 +196,21 @@ public class HeadVisibilityService {
     }
 
     private boolean isRestricted(HeadLocation head) {
-        var hunt = registry.getHuntService().getHuntById(head.getHuntId());
-        return hunt != null && (hunt.getConfig().getRevealDistance() > 0 || hunt.hidesFoundHeads());
-    }
-
-    private boolean hidesFound(HeadLocation head) {
-        if (isEnabled()) {
+        if (hidesFound(head)) {
             return true;
         }
         var hunt = registry.getHuntService().getHuntById(head.getHuntId());
-        return hunt != null && hunt.hidesFoundHeads();
+        return hunt != null && hunt.getConfig().getRevealDistance() > 0;
+    }
+
+    public boolean hidesFound(HeadLocation head) {
+        var hunt = registry.getHuntService().getHuntById(head.getHuntId());
+        return hunt != null ? hunt.hidesFoundHeads() : registry.getConfigService().isHideFoundHeads();
     }
 
     private boolean needsFoundHeads() {
-        return isEnabled() || registry.getHuntService().getAllHunts().stream().anyMatch(HBHunt::hidesFoundHeads);
+        return registry.getConfigService().isHideFoundHeads()
+                || registry.getHuntService().getAllHunts().stream().anyMatch(HBHunt::hidesFoundHeads);
     }
 
     public boolean isRevealed(UUID playerUuid, UUID headUuid) {
@@ -232,10 +245,6 @@ public class HeadVisibilityService {
                 player.hideEntity(HeadBlocks.getInstance(), entity);
             }
         }
-    }
-
-    private boolean isEnabled() {
-        return registry.getConfigService().isHideFoundHeads();
     }
 
     private HeadHidingPacketListener packetHiding() {

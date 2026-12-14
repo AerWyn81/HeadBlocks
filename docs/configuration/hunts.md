@@ -1,6 +1,6 @@
 # Hunt Files
 
-Each hunt is stored as a separate YAML file in the `plugins/HeadBlocks/hunts/` directory. On first start, a `default.yml` file is automatically generated from your existing `config.yml` settings.
+Each hunt is stored as a separate YAML file in the `plugins/HeadBlocks/hunts/` directory. On first start, a `default.yml` file is generated for the default hunt. A setting a hunt file leaves out follows `config.yml`.
 
 ## File Structure
 
@@ -583,6 +583,43 @@ Each setting under `config:` overrides the global `config.yml` value for this hu
 
 See [Head Click](head-click.md), [Holograms](holograms.md), [Effects](effects.md), [Rewards](rewards.md) and [Rendering](rendering.md#rendering) for the available options.
 
+Every setting of a hunt can be changed in game with [`/hb hunt edit`](hunt-edit-gui.md). The table lists each key of the hunt file and the `config.yml` key it falls back to. A few keys are named differently in the two files.
+
+| Hunt file (`config.`…)                                             | Default from `config.yml`                       |
+|--------------------------------------------------------------------|-------------------------------------------------|
+| `headClick.messages`                                               | `headClick.messages`                            |
+| `headClick.title.*`                                                | `headClick.title.*`                             |
+| `headClick.sound.found`                                            | `headClick.sounds.notOwn`                       |
+| `headClick.sound.alreadyOwn`                                       | `headClick.sounds.alreadyOwn`                   |
+| `headClick.melody`                                                 | `headClick.melody`                              |
+| `headClick.melodySpeed`                                            | `headClick.melodySpeed`                         |
+| `headClick.firework.enabled, colors, fadeColors, flicker, power`   | `headClick.firework.*`                          |
+| `headClick.particles.enabled`                                      | `headClick.particles.enabled`                   |
+| `headClick.particles.alreadyOwn.type, amount, colors`              | `headClick.particles.alreadyOwn.*`              |
+| `headClick.commands`                                               | `headClick.commands`                            |
+| `headClick.randomizeCommands`                                      | `headClick.randomizeCommands`                   |
+| `headClick.slotsRequired`                                          | `headClick.slotsRequired`                       |
+| `headClick.eject.enabled, power`                                   | `headClick.pushBack.enabled, power`             |
+| `holograms.enabled`                                                | *(on when a found or not found hologram is on)* |
+| `holograms.found.enabled, lines`                                   | `holograms.found.*`                             |
+| `holograms.notFound.enabled, lines`                                | `holograms.notFound.*`                          |
+| `holograms.advanced.lines, foundPlaceholder, notFoundPlaceholder`  | `holograms.advanced.*`                          |
+| `particles.found.enabled, type, amount, colors`                    | `floatingParticles.found.*`                     |
+| `particles.notFound.enabled, type, amount, colors`                 | `floatingParticles.notFound.*`                  |
+| `hints.enabled`                                                    | *(on when `hint.distance` is above 0)*          |
+| `hints.distance`                                                   | `hint.distance`                                 |
+| `hints.frequency`                                                  | `hint.frequency`                                |
+| `hints.mode`                                                       | *(none: hints set per head)*                    |
+| `hints.message`                                                    | `hint.actionBarMessage`                         |
+| `hints.sound.sound, volume`                                        | `hint.sound.sound, volume`                      |
+| `spin.enabled, speed, linked`                                      | *(hunt only: off, 20, true)*                    |
+| `rendering.mode, scale, glow, revealDistance`                      | `rendering.*`                                   |
+| `hideFoundHeads`                                                   | `hideFoundHeads`                                |
+| `progressBar.totalBars, symbol, completedColor, notCompletedColor` | `progressBar.*`                                 |
+| `tieredRewards`                                                    | `tieredRewards`                                 |
+| `preventCommandsOnTieredRewardsLevel`                              | `preventCommandsOnTieredRewardsLevel`           |
+| `preventMessagesOnTieredRewardsLevel`                              | `preventMessagesOnTieredRewardsLevel`           |
+
 Hints can also be tuned per hunt, including the action bar message (`hint.actionBarMessage` in `config.yml`):
 
 ```yaml
@@ -609,7 +646,7 @@ A linked head shows its hunt in its lore and is always placed in that hunt, what
 
 The `default` hunt is special:
 
-- Created automatically on first start
+- Created automatically on first start, with no setting of its own: it follows `config.yml`
 - Cannot be deleted
 - Newly placed heads go into `default` unless another hunt is selected or the head was given linked to a hunt
 - When a hunt is deleted with `--keepHeads`, its heads and progress are reassigned to `default` (or to a specified `--fallback` hunt)

@@ -2,6 +2,7 @@ package fr.aerwyn81.headblocks.utils.bukkit;
 
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -120,5 +121,26 @@ public class ItemBuilder implements Cloneable {
      */
     public ItemStack toItemStack() {
         return is;
+    }
+
+    public ItemBuilder glow(boolean glow) {
+        ItemMeta im = is.getItemMeta();
+        if (im == null || !glow)
+            return this;
+
+        im.addEnchant(Enchantment.LURE, 1, true);
+        im.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+        is.setItemMeta(im);
+        return this;
+    }
+
+    public ItemBuilder hideDetails() {
+        ItemMeta im = is.getItemMeta();
+        if (im == null)
+            return this;
+
+        im.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+        is.setItemMeta(im);
+        return this;
     }
 }

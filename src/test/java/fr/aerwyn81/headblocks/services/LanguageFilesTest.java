@@ -28,4 +28,21 @@ class LanguageFilesTest {
     void everyKey_existsInBothLanguages() throws Exception {
         assertThat(keysOf("messages_fr.yml")).containsExactlyElementsOf(keysOf("messages_en.yml"));
     }
+
+    @Test
+    void everyHuntSettingOfTheEditMenus_hasItsTexts() throws Exception {
+        var keys = keysOf("messages_en.yml");
+        for (var page : fr.aerwyn81.headblocks.services.gui.types.settings.HuntSettingsPage.values()) {
+            assertThat(keys).contains(page.titleKey(), page.nameKey(), page.loreKey());
+            for (var group : page.groups()) {
+                assertThat(keys).contains(group.nameKey(), group.loreKey());
+            }
+            for (var entry : page.entries()) {
+                assertThat(keys).contains(entry.nameKey(), entry.loreKey());
+                if (entry.lockedKey() != null) {
+                    assertThat(keys).contains(entry.lockedKey());
+                }
+            }
+        }
+    }
 }

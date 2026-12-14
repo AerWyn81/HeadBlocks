@@ -355,11 +355,7 @@ public class PlaceholderHook extends PlaceholderExpansion {
         try {
             int found = registry.getStorageService().getHeadsPlayerForHunt(player.getUniqueId(), huntId).size();
             int total = hunt.getTargetCount();
-            return MessageUtils.createProgressBar(found, total,
-                    registry.getConfigService().progressBarBars(),
-                    registry.getConfigService().progressBarSymbol(),
-                    registry.getConfigService().progressBarCompletedColor(),
-                    registry.getConfigService().progressBarNotCompletedColor());
+            return MessageUtils.createProgressBar(found, total, hunt.getConfig());
         } catch (InternalException e) {
             return "";
         }

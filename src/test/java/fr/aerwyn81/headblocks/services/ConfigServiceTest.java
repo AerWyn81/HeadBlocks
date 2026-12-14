@@ -940,9 +940,9 @@ class ConfigServiceTest {
 
             List<TieredReward> rewards = service.tieredRewards();
             assertThat(rewards).hasSize(1);
-            assertThat(rewards.get(0).level()).isEqualTo(3);
-            assertThat(rewards.get(0).messages()).containsExactly("You reached level 3!");
-            assertThat(rewards.get(0).commands()).containsExactly("give %player% diamond 1");
+            assertThat(rewards.getFirst().level()).isEqualTo(3);
+            assertThat(rewards.getFirst().messages()).containsExactly("You reached level 3!");
+            assertThat(rewards.getFirst().commands()).containsExactly("give %player% diamond 1");
         }
 
         @Test
@@ -1011,10 +1011,10 @@ class ConfigServiceTest {
 
             List<TieredReward> rewards = service.tieredRewards();
             assertThat(rewards).hasSize(1);
-            assertThat(rewards.get(0).level()).isEqualTo(7);
-            assertThat(rewards.get(0).slotsRequired()).isEqualTo(3);
-            assertThat(rewards.get(0).messages()).isEmpty();
-            assertThat(rewards.get(0).commands()).isEmpty();
+            assertThat(rewards.getFirst().level()).isEqualTo(7);
+            assertThat(rewards.getFirst().slotsRequired()).isEqualTo(3);
+            assertThat(rewards.getFirst().messages()).isEmpty();
+            assertThat(rewards.getFirst().commands()).isEmpty();
         }
 
         @Test
@@ -1029,10 +1029,10 @@ class ConfigServiceTest {
 
             List<TieredReward> rewards = service.tieredRewards();
             assertThat(rewards).hasSize(1);
-            assertThat(rewards.get(0).level()).isEqualTo(4);
-            assertThat(rewards.get(0).broadcastMessages()).containsExactly("Broadcast message!");
-            assertThat(rewards.get(0).messages()).isEmpty();
-            assertThat(rewards.get(0).commands()).isEmpty();
+            assertThat(rewards.getFirst().level()).isEqualTo(4);
+            assertThat(rewards.getFirst().broadcastMessages()).containsExactly("Broadcast message!");
+            assertThat(rewards.getFirst().messages()).isEmpty();
+            assertThat(rewards.getFirst().commands()).isEmpty();
         }
 
         @Test
@@ -1059,8 +1059,8 @@ class ConfigServiceTest {
 
             List<TieredReward> rewards = service.tieredRewards();
             assertThat(rewards).hasSize(1);
-            assertThat(rewards.get(0).slotsRequired()).isEqualTo(-1);
-            assertThat(rewards.get(0).isRandom()).isFalse();
+            assertThat(rewards.getFirst().slotsRequired()).isEqualTo(-1);
+            assertThat(rewards.getFirst().isRandom()).isFalse();
         }
     }
 
@@ -1543,48 +1543,6 @@ class ConfigServiceTest {
         }
 
         @Test
-        void particlesEnabled_true_when_found_enabled() throws IOException {
-            String yaml = """
-                    floatingParticles:
-                      found:
-                        enabled: true
-                      notFound:
-                        enabled: false
-                    """;
-            var service = new ConfigService(writeConfig(yaml));
-
-            assertThat(service.particlesEnabled()).isTrue();
-        }
-
-        @Test
-        void particlesEnabled_true_when_notFound_enabled() throws IOException {
-            String yaml = """
-                    floatingParticles:
-                      found:
-                        enabled: false
-                      notFound:
-                        enabled: true
-                    """;
-            var service = new ConfigService(writeConfig(yaml));
-
-            assertThat(service.particlesEnabled()).isTrue();
-        }
-
-        @Test
-        void particlesEnabled_false_when_both_disabled() throws IOException {
-            String yaml = """
-                    floatingParticles:
-                      found:
-                        enabled: false
-                      notFound:
-                        enabled: false
-                    """;
-            var service = new ConfigService(writeConfig(yaml));
-
-            assertThat(service.particlesEnabled()).isFalse();
-        }
-
-        @Test
         void particlesFoundType_returns_configured_value() throws IOException {
             String yaml = """
                     floatingParticles:
@@ -1945,7 +1903,7 @@ class ConfigServiceTest {
             assertThat(themes.get("christmas").get(0)).isEqualTo("texture_xmas_1");
             assertThat(themes.get("christmas").get(1)).isEqualTo("block:SPRUCE_SAPLING");
             assertThat(themes.get("halloween")).hasSize(1);
-            assertThat(themes.get("halloween").get(0)).isEqualTo("texture_halloween_1");
+            assertThat(themes.get("halloween").getFirst()).isEqualTo("texture_halloween_1");
         }
 
         @Test

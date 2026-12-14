@@ -152,7 +152,7 @@ test('a reload while the pool is being placed still ends with a full pool', asyn
     perPlayerHunt('cut', {pool: 60, goal: 2, radius: 30});
     await admin.command('hb reload', /successfully reloaded/);
 
-    await admin.command('hb reload', /successfully reloaded/);
+    await admin.command('hb reload', /successfully reloaded/, {settle: false});
     assert.ok(await headCount('cut') < 60, 'the reload stopped the placement');
 
     await waitForHeads('cut', 60);

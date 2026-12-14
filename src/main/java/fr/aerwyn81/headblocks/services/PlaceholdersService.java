@@ -19,18 +19,16 @@ public class PlaceholdersService {
     private static final String PROGRESS_PLACEHOLDER = "%progress%";
 
     private final StorageService storageService;
-    private final ConfigService configService;
     private final LanguageService languageService;
     private final PluginProvider pluginProvider;
     private final HuntService huntService;
 
     // --- Constructor ---
 
-    public PlaceholdersService(StorageService storageService, ConfigService configService,
+    public PlaceholdersService(StorageService storageService,
                                LanguageService languageService, PluginProvider pluginProvider,
                                HuntService huntService) {
         this.storageService = storageService;
-        this.configService = configService;
         this.languageService = languageService;
         this.pluginProvider = pluginProvider;
         this.huntService = huntService;
@@ -97,11 +95,7 @@ public class PlaceholdersService {
                     .replace("%max%", String.valueOf(total));
 
             if (message.contains(PROGRESS_PLACEHOLDER)) {
-                progress = MessageUtils.createProgressBar(current, total,
-                        configService.progressBarBars(),
-                        configService.progressBarSymbol(),
-                        configService.progressBarCompletedColor(),
-                        configService.progressBarNotCompletedColor());
+                progress = MessageUtils.createProgressBar(current, total, huntService.configOf(huntId));
 
                 message = message.replace(PROGRESS_PLACEHOLDER, progress);
             }

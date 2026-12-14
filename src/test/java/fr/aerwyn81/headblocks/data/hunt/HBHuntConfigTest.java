@@ -1,6 +1,7 @@
 package fr.aerwyn81.headblocks.data.hunt;
 
 import fr.aerwyn81.headblocks.data.TieredReward;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.services.ConfigService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -263,14 +264,14 @@ class HBHuntConfigTest {
         HuntConfig config = newConfig();
         config.setHeadClickMessages(List.of("msg"));
 
-        assertThat(config.hasHeadClickMessages()).isTrue();
+        assertThat(config.isOverridden(HuntConfigKeys.HEAD_CLICK_MESSAGES)).isTrue();
     }
 
     @Test
     void hasHeadClickMessages_false_whenNull() {
         HuntConfig config = newConfig();
 
-        assertThat(config.hasHeadClickMessages()).isFalse();
+        assertThat(config.isOverridden(HuntConfigKeys.HEAD_CLICK_MESSAGES)).isFalse();
     }
 
     @Test
@@ -278,14 +279,14 @@ class HBHuntConfigTest {
         HuntConfig config = newConfig();
         config.setTieredRewards(List.of());
 
-        assertThat(config.hasTieredRewards()).isTrue();
+        assertThat(config.isOverridden(HuntConfigKeys.TIERED_REWARDS)).isTrue();
     }
 
     @Test
     void hasTieredRewards_false_whenNull() {
         HuntConfig config = newConfig();
 
-        assertThat(config.hasTieredRewards()).isFalse();
+        assertThat(config.isOverridden(HuntConfigKeys.TIERED_REWARDS)).isFalse();
     }
 
     @Test
@@ -293,14 +294,14 @@ class HBHuntConfigTest {
         HuntConfig config = newConfig();
         config.setSpinEnabled(false);
 
-        assertThat(config.hasSpinConfig()).isTrue();
+        assertThat(config.isOverridden(HuntConfigKeys.SPIN_ENABLED)).isTrue();
     }
 
     @Test
     void hasSpinConfig_false_whenNull() {
         HuntConfig config = newConfig();
 
-        assertThat(config.hasSpinConfig()).isFalse();
+        assertThat(config.isOverridden(HuntConfigKeys.SPIN_ENABLED)).isFalse();
     }
 
     @Test
@@ -308,7 +309,7 @@ class HBHuntConfigTest {
         HuntConfig config = newConfig();
         config.setParticlesFoundEnabled(true);
 
-        assertThat(config.hasParticlesConfig()).isTrue();
+        assertThat((config.isOverridden(HuntConfigKeys.PARTICLES_FOUND_ENABLED) || config.isOverridden(HuntConfigKeys.PARTICLES_NOT_FOUND_ENABLED))).isTrue();
     }
 
     @Test
@@ -316,14 +317,14 @@ class HBHuntConfigTest {
         HuntConfig config = newConfig();
         config.setHintsEnabled(true);
 
-        assertThat(config.hasHintsConfig()).isTrue();
+        assertThat(config.isOverridden(HuntConfigKeys.HINT_ENABLED)).isTrue();
     }
 
     @Test
     void hasHintsConfig_false_whenNull() {
         HuntConfig config = newConfig();
 
-        assertThat(config.hasHintsConfig()).isFalse();
+        assertThat(config.isOverridden(HuntConfigKeys.HINT_ENABLED)).isFalse();
     }
 
     // ---- Title strings ----
@@ -547,7 +548,7 @@ class HBHuntConfigTest {
 
     @Test
     void getSpinSpeed_fallback() {
-        assertThat(newConfig().getSpinSpeed()).isEqualTo(HuntConfig.DEFAULT_SPIN_SPEED);
+        assertThat(newConfig().getSpinSpeed()).isEqualTo(HuntConfigKeys.DEFAULT_SPIN_SPEED);
     }
 
     @Test
@@ -647,14 +648,14 @@ class HBHuntConfigTest {
         HuntConfig config = newConfig();
         config.setParticlesNotFoundEnabled(true);
 
-        assertThat(config.hasParticlesConfig()).isTrue();
+        assertThat((config.isOverridden(HuntConfigKeys.PARTICLES_FOUND_ENABLED) || config.isOverridden(HuntConfigKeys.PARTICLES_NOT_FOUND_ENABLED))).isTrue();
     }
 
     @Test
     void hasParticlesConfig_false_whenNoneSet() {
         HuntConfig config = newConfig();
 
-        assertThat(config.hasParticlesConfig()).isFalse();
+        assertThat((config.isOverridden(HuntConfigKeys.PARTICLES_FOUND_ENABLED) || config.isOverridden(HuntConfigKeys.PARTICLES_NOT_FOUND_ENABLED))).isFalse();
     }
 
     // ---- hasHologramsFoundLines / hasHologramsNotFoundLines ----
@@ -664,12 +665,12 @@ class HBHuntConfigTest {
         HuntConfig config = newConfig();
         config.setHologramsFoundLines(new ArrayList<>(List.of("line")));
 
-        assertThat(config.hasHologramsFoundLines()).isTrue();
+        assertThat(config.isOverridden(HuntConfigKeys.HOLOGRAMS_FOUND_LINES)).isTrue();
     }
 
     @Test
     void hasHologramsFoundLines_false_whenNull() {
-        assertThat(newConfig().hasHologramsFoundLines()).isFalse();
+        assertThat(newConfig().isOverridden(HuntConfigKeys.HOLOGRAMS_FOUND_LINES)).isFalse();
     }
 
     @Test
@@ -677,11 +678,11 @@ class HBHuntConfigTest {
         HuntConfig config = newConfig();
         config.setHologramsNotFoundLines(new ArrayList<>(List.of("line")));
 
-        assertThat(config.hasHologramsNotFoundLines()).isTrue();
+        assertThat(config.isOverridden(HuntConfigKeys.HOLOGRAMS_NOT_FOUND_LINES)).isTrue();
     }
 
     @Test
     void hasHologramsNotFoundLines_false_whenNull() {
-        assertThat(newConfig().hasHologramsNotFoundLines()).isFalse();
+        assertThat(newConfig().isOverridden(HuntConfigKeys.HOLOGRAMS_NOT_FOUND_LINES)).isFalse();
     }
 }

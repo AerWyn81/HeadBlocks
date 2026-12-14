@@ -15,6 +15,7 @@ import org.bukkit.event.inventory.ClickType;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class OrderGui extends GuiBase {
 
@@ -27,6 +28,10 @@ public class OrderGui extends GuiBase {
     }
 
     public void openOrderGuiForHunt(Player player, HBHunt hunt) {
+        openOrderGuiForHunt(player, hunt, registry.getHuntService().isMultiHunt() ? this::openOrderGui : null);
+    }
+
+    public void openOrderGuiForHunt(Player player, HBHunt hunt, Consumer<Player> onBack) {
         HBMenu orderMenu = new HBMenu(registry.getPluginProvider().getJavaPlugin(), registry.getGuiService(),
                 registry.getLanguageService().message("Gui.TitleOrder"), true, 5);
 
@@ -58,21 +63,21 @@ public class OrderGui extends GuiBase {
                                 registry.getHeadService().saveHeadInConfig(headLocation);
                             }
 
-                            openOrderGuiForHunt((Player) event.getWhoClicked(), hunt);
+                            openOrderGuiForHunt((Player) event.getWhoClicked(), hunt, onBack);
                         });
 
                 orderMenu.addItem(i, orderItemGui);
             }
         }
 
-        if (registry.getHuntService().isMultiHunt()) {
+        if (onBack != null) {
             orderMenu.setPaginationButtonBuilder((type, inventory) -> {
                 if (type == HBPaginationButtonType.BACK_BUTTON) {
                     return new ItemGUI(registry.getConfigService().guiBackIcon()
                             .setName(registry.getLanguageService().message("Gui.Back"))
                             .setLore(registry.getLanguageService().messageList("Gui.BackLore"))
                             .toItemStack())
-                            .addOnClickEvent(event -> openOrderGui((Player) event.getWhoClicked()));
+                            .addOnClickEvent(event -> onBack.accept((Player) event.getWhoClicked()));
                 }
 
                 return null;

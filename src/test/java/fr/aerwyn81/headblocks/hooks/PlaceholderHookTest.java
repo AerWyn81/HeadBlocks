@@ -4,6 +4,7 @@ import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.data.HeadLocation;
 import fr.aerwyn81.headblocks.data.PlayerProfileLight;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
+import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.services.*;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
@@ -228,6 +229,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getHeadsPlayerForHunt(playerUuid, "myhunt"))
                     .thenReturn(new ArrayList<>(java.util.List.of(UUID.randomUUID(), UUID.randomUUID())));
@@ -240,6 +243,7 @@ class PlaceholderHookTest {
         @Test
         void huntTotal_returnsHeadCount() {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getTargetCount()).thenReturn(7);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
@@ -254,6 +258,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getTargetCount()).thenReturn(5);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getHeadsPlayerForHunt(playerUuid, "myhunt"))
@@ -267,6 +273,7 @@ class PlaceholderHookTest {
         @Test
         void huntName_returnsDisplayName() {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getDisplayName()).thenReturn("My Cool Hunt");
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
@@ -278,6 +285,7 @@ class PlaceholderHookTest {
         @Test
         void huntState_returnsLocalizedState() {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             HuntState state = mock(HuntState.class);
             when(hunt.getState()).thenReturn(state);
             when(state.getLocalizedName(languageService)).thenReturn("Active");
@@ -294,6 +302,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getBestTime(playerUuid, "myhunt")).thenReturn(null);
 
@@ -308,6 +318,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getBestTime(playerUuid, "myhunt")).thenReturn(65000L);
 
@@ -322,6 +334,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getTimedRunCount(playerUuid, "myhunt")).thenReturn(3);
 
@@ -336,6 +350,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getTargetCount()).thenReturn(5);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getHeadsPlayerForHunt(playerUuid, "myhunt"))
@@ -346,6 +362,7 @@ class PlaceholderHookTest {
             when(configService.progressBarNotCompletedColor()).thenReturn("&c");
 
             try (MockedStatic<MessageUtils> mu = mockStatic(MessageUtils.class)) {
+                mu.when(() -> MessageUtils.createProgressBar(anyInt(), anyInt(), any(HuntConfig.class))).thenCallRealMethod();
                 mu.when(() -> MessageUtils.createProgressBar(2, 5, 10, "|", "&a", "&c"))
                         .thenReturn("[||||------]");
 
@@ -361,6 +378,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             LinkedHashMap<PlayerProfileLight, Long> lb = new LinkedHashMap<>();
@@ -376,6 +395,7 @@ class PlaceholderHookTest {
         @Test
         void huntTimePosition_notFound_returnsDash() throws InternalException {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getTimedLeaderboard("myhunt", 50)).thenReturn(new LinkedHashMap<>());
 
@@ -394,6 +414,7 @@ class PlaceholderHookTest {
         @Test
         void unknownSubType_returnsEmpty() {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             String result = hook.onRequest(player, "hunt_myhunt_unknownfield");
@@ -404,6 +425,7 @@ class PlaceholderHookTest {
         @Test
         void huntTimetop_name_returnsPlayerName() throws InternalException {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             LinkedHashMap<PlayerProfileLight, Long> lb = new LinkedHashMap<>();
@@ -418,6 +440,7 @@ class PlaceholderHookTest {
         @Test
         void huntTimetop_time_returnsFormattedTime() throws InternalException {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             LinkedHashMap<PlayerProfileLight, Long> lb = new LinkedHashMap<>();
@@ -432,6 +455,7 @@ class PlaceholderHookTest {
         @Test
         void huntTimetop_positionTooHigh_returnsDash() throws InternalException {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             LinkedHashMap<PlayerProfileLight, Long> lb = new LinkedHashMap<>();
@@ -446,6 +470,7 @@ class PlaceholderHookTest {
         @Test
         void huntTimetop_unknownField_returnsDash() throws InternalException {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             LinkedHashMap<PlayerProfileLight, Long> lb = new LinkedHashMap<>();
@@ -460,6 +485,7 @@ class PlaceholderHookTest {
         @Test
         void huntTimetop_tooFewParts_returnsEmpty() {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             String result = hook.onRequest(player, "hunt_myhunt_timetop_1");
@@ -469,6 +495,7 @@ class PlaceholderHookTest {
 
         private HBHunt pointsHunt() throws InternalException {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(hunt.scoresPoints()).thenReturn(true);
             lenient().when(hunt.getId()).thenReturn("myhunt");
@@ -502,6 +529,7 @@ class PlaceholderHookTest {
         @Test
         void huntScoretop_headsHunt_returnsDash() {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
             assertThat(hook.onRequest(player, "hunt_myhunt_scoretop_1_name")).isEqualTo("-");
@@ -530,6 +558,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getHeadsPlayerForHunt(playerUuid, "myhunt"))
                     .thenThrow(new InternalException("db error"));
@@ -545,6 +575,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getTargetCount()).thenReturn(5);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getHeadsPlayerForHunt(playerUuid, "myhunt"))
@@ -561,6 +593,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getBestTime(playerUuid, "myhunt"))
                     .thenThrow(new InternalException("db error"));
@@ -573,6 +607,7 @@ class PlaceholderHookTest {
         @Test
         void huntFinishers_returnsCompletedPlayerCount() throws InternalException {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getTargetCount()).thenReturn(3);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
@@ -590,6 +625,7 @@ class PlaceholderHookTest {
         @Test
         void huntFinishers_noHeads_returnsZero() {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getTargetCount()).thenReturn(0);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
@@ -601,6 +637,7 @@ class PlaceholderHookTest {
         @Test
         void huntFinishers_storageError_returnsZero() throws InternalException {
             HBHunt hunt = mock(HBHunt.class);
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getTargetCount()).thenReturn(3);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getTopPlayersForHunt("myhunt"))
@@ -617,6 +654,8 @@ class PlaceholderHookTest {
             when(player.getUniqueId()).thenReturn(playerUuid);
 
             HBHunt hunt = mock(HBHunt.class);
+
+            lenient().when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
             when(storageService.getTimedRunCount(playerUuid, "myhunt"))
                     .thenThrow(new InternalException("db error"));

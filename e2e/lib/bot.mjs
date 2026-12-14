@@ -23,6 +23,8 @@ function plainText(node) {
     return (node.text ?? node[''] ?? '') + (node.extra ?? []).map(plainText).join('');
 }
 
+const PLACED = /HeadBlock placed/;
+
 export class TestBot {
     constructor(server, username = 'HBTester') {
         this.server = server;
@@ -110,10 +112,18 @@ export class TestBot {
         return this.messages.length;
     }
 
-    async command(command, expected, {timeout = 10_000} = {}) {
+    async command(command, expected, {timeout = 10_000, settle = true} = {}) {
+        const reload = /^hb reload\b/i.test(command);
+        if (reload && settle) {
+            await this.server.beforeReload();
+        }
         const since = this.mark();
         this.bot.chat(`/${command}`);
-        return expected ? this.waitForMessage(expected, {since, timeout}) : undefined;
+        const reply = expected ? await this.waitForMessage(expected, {since, timeout}) : undefined;
+        if (reload) {
+            this.server.reloadedAt = Date.now();
+        }
+        return reply;
     }
 
     waitForMessage(pattern, {since = 0, timeout = 10_000} = {}) {
@@ -211,7 +221,20 @@ export class TestBot {
         await this.bot.waitForTicks(20);
     }
 
-    async placeHeads(spots, {expect = /HeadBlock placed/} = {}) {
+    headsAround(ground) {
+        const heads = [];
+        for (let dx = -1; dx <= 1; dx++) {
+            for (let dz = -1; dz <= 1; dz++) {
+                const block = this.bot.blockAt(ground.offset(dx, 1, dz));
+                if ((dx !== 0 || dz !== 0) && block?.name.includes('head')) {
+                    heads.push(block.position.toString());
+                }
+            }
+        }
+        return heads;
+    }
+
+    async placeHeads(spots, {expect = PLACED} = {}) {
         await this.holdHead(spots.length);
 
         this.bot.setControlState('sneak', true);
@@ -219,11 +242,19 @@ export class TestBot {
         try {
             for (const ground of spots) {
                 const since = this.mark();
+                const neighboursBefore = this.headsAround(ground);
                 const reference = this.bot.blockAt(ground);
                 await this.bot.lookAt(ground.offset(0.5, 1, 0.5), true);
                 await this.bot.placeBlock(reference, vec3(0, 1, 0)).catch(() => {
                 });
                 await this.waitForMessage(expect, {since});
+                if (expect === PLACED) {
+                    await this.bot.waitForTicks(2);
+                    const misplaced = this.headsAround(ground).filter(spot => !neighboursBefore.includes(spot));
+                    if (!this.bot.blockAt(ground.offset(0, 1, 0))?.name.includes('head') && misplaced.length > 0) {
+                        throw new Error(`The head meant for ${ground.offset(0, 1, 0)} was placed at ${misplaced.join(', ')}`);
+                    }
+                }
             }
         } finally {
             this.bot.setControlState('sneak', false);

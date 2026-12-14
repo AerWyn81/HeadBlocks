@@ -39,6 +39,12 @@ public record Melody(List<Note> notes) {
         return notes.isEmpty();
     }
 
+    public List<String> toEntries() {
+        return notes.stream()
+                .map(note -> (note.sound() != null ? note.sound().name() : note.key()) + ":" + note.pitch() + ":" + note.tick())
+                .toList();
+    }
+
     public static Melody parse(List<String> entries) {
         if (entries == null || entries.isEmpty()) {
             return EMPTY;

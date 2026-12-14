@@ -7,6 +7,7 @@ import fr.aerwyn81.headblocks.data.HintMode;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnParticle;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.utils.bukkit.ParticlesUtils;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
@@ -101,10 +102,6 @@ public class GlobalTask implements Runnable {
             return;
         }
 
-        if (isFound && registry.getConfigService().isHideFoundHeads()) {
-            return;
-        }
-
         if (isFound ? !huntConfig.isParticlesFoundEnabled() : !huntConfig.isParticlesNotFoundEnabled()) {
             return;
         }
@@ -115,8 +112,7 @@ public class GlobalTask implements Runnable {
         var amount = isFound ? huntConfig.getParticlesFoundAmount()
                 : huntConfig.getParticlesNotFoundAmount();
 
-        var colors = isFound ? registry.getConfigService().particlesFoundColors()
-                : registry.getConfigService().particlesNotFoundColors();
+        var colors = huntConfig.get(isFound ? HuntConfigKeys.PARTICLES_FOUND_COLORS : HuntConfigKeys.PARTICLES_NOT_FOUND_COLORS);
 
         // Resolution is inside the guard on purpose: an unknown particle name used to throw here on
         // every head, for every player, every tick.
@@ -239,8 +235,11 @@ public class GlobalTask implements Runnable {
 
     private void showHeadState(Player player, HeadLocation headLocation, Location location, HuntConfig huntConfig, boolean hasHead) {
         if (hasHead) {
-            spawnParticles(location, true, player, huntConfig);
-            registry.getHologramService().showFoundTo(player, location, huntConfig);
+            boolean hidden = registry.getVisibilityService().hidesFound(headLocation);
+            if (!hidden) {
+                spawnParticles(location, true, player, huntConfig);
+            }
+            registry.getHologramService().showFoundTo(player, location, huntConfig, hidden);
         } else {
             var templateParticle = registry.getSpawnService().particleOf(headLocation);
             if (templateParticle != null) {
@@ -261,9 +260,9 @@ public class GlobalTask implements Runnable {
         var shouldTriggerHintActionBar = ThreadLocalRandom.current().nextInt(hintFrequency) == 0;
 
         if (hintsSound(headLocation, hintConfig) && shouldTriggerHintSound) {
-            registry.getConfigService().hintSoundType()
+            hintConfig.get(HuntConfigKeys.HINT_SOUND)
                     .record()
-                    .withVolume((float) registry.getConfigService().hintSoundVolume())
+                    .withVolume((float) hintConfig.get(HuntConfigKeys.HINT_SOUND_VOLUME))
                     .withPitch((float) ThreadLocalRandom.current().nextInt(3))
                     .soundPlayer()
                     .forPlayers(player)

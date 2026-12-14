@@ -22,6 +22,7 @@
 * [Rewards](configuration/rewards.md)
 * [Options GUI](configuration/options-gui.md)
 * [Behavior GUI](configuration/behaviors-gui.md)
+* [Hunt Edit GUI](configuration/hunt-edit-gui.md)
 
 ## Other Files
 

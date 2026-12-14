@@ -8,6 +8,7 @@ import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnCompletion;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnOptions;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.events.*;
 import fr.aerwyn81.headblocks.holograms.EnumTypeHologram;
 import fr.aerwyn81.headblocks.hooks.*;
@@ -276,7 +277,8 @@ public final class HeadBlocks extends JavaPlugin {
         map.put("Hint sound", heads.stream().anyMatch(HeadLocation::isHintSoundEnabled) ? enabled : disabled);
         map.put("Hint action bar", heads.stream().anyMatch(HeadLocation::isHintActionBarEnabled) ? enabled : disabled);
         map.put("Hint rewards", heads.stream().anyMatch(h -> !h.getRewards().isEmpty()) ? enabled : disabled);
-        map.put("Hide heads", serviceRegistry.getConfigService().isHideFoundHeads() ? enabled : disabled);
+        map.put("Hide heads", serviceRegistry.getHuntService().getAllHunts().stream()
+                .anyMatch(hunt -> hunt.getConfig().get(HuntConfigKeys.HIDE_FOUND_HEADS)) ? enabled : disabled);
         map.put("Spin mode", serviceRegistry.getHuntService().getAllHunts().stream()
                 .anyMatch(hunt -> hunt.getConfig().isSpinEnabled()) ? enabled : disabled);
 

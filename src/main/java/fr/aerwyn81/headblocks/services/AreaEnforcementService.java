@@ -204,18 +204,23 @@ public class AreaEnforcementService {
 
     public void sanitizeAreaHunts() {
         for (HBHunt hunt : registry.getHuntService().getAllHunts()) {
-            AreaRequirement area = hunt.getRequirements().findOrNull(AreaRequirement.class);
-            if (area == null) {
-                continue;
-            }
-
-            String reason = invalidAreaReason(hunt, area);
-            area.setDisabled(reason != null);
-
-            if (reason != null) {
-                LogUtil.warning("Area requirement disabled for hunt {0}: {1}", hunt.getId(), reason);
-            }
+            sanitizeArea(hunt);
         }
+    }
+
+    public String sanitizeArea(HBHunt hunt) {
+        AreaRequirement area = hunt.getRequirements().findOrNull(AreaRequirement.class);
+        if (area == null) {
+            return null;
+        }
+
+        String reason = invalidAreaReason(hunt, area);
+        area.setDisabled(reason != null);
+
+        if (reason != null) {
+            LogUtil.warning("Area requirement disabled for hunt {0}: {1}", hunt.getId(), reason);
+        }
+        return reason;
     }
 
     private String invalidAreaReason(HBHunt hunt, AreaRequirement area) {

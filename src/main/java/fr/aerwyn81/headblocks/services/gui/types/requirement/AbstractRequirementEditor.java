@@ -72,8 +72,8 @@ public abstract class AbstractRequirementEditor implements RequirementEditor {
 
     protected ItemGUI validateItem(Runnable onValidate) {
         return new ItemGUI(new ItemBuilder(Material.DIAMOND)
-                .setName(registry.getLanguageService().message("Gui.ValidateCreate"))
-                .setLore(registry.getLanguageService().messageList("Gui.ValidateCreateLore"))
+                .setName(registry.getLanguageService().message("Gui.ValidateStep"))
+                .setLore(registry.getLanguageService().messageList("Gui.ValidateStepLore"))
                 .toItemStack(), true)
                 .addOnClickEvent(event -> onValidate.run());
     }

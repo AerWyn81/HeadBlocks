@@ -6,6 +6,7 @@ import fr.aerwyn81.headblocks.api.events.HeadClickEvent;
 import fr.aerwyn81.headblocks.data.HeadLocation;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.utils.bukkit.FireworkUtils;
 import fr.aerwyn81.headblocks.utils.bukkit.ParticlesUtils;
 import fr.aerwyn81.headblocks.utils.bukkit.PlayerUtils;
@@ -243,10 +244,10 @@ public class HeadClaimService {
         }
 
         if (huntConfig.isFireworkEnabled()) {
-            List<Color> colors = registry.getConfigService().headClickFireworkColors();
-            List<Color> fadeColors = registry.getConfigService().headClickFireworkFadeColors();
-            boolean isFlickering = registry.getConfigService().fireworkFlickerEnabled();
-            int power = registry.getConfigService().headClickFireworkPower();
+            List<Color> colors = huntConfig.get(HuntConfigKeys.HEAD_CLICK_FIREWORK_COLORS);
+            List<Color> fadeColors = huntConfig.get(HuntConfigKeys.HEAD_CLICK_FIREWORK_FADE_COLORS);
+            boolean isFlickering = huntConfig.get(HuntConfigKeys.HEAD_CLICK_FIREWORK_FLICKER);
+            int power = huntConfig.get(HuntConfigKeys.HEAD_CLICK_FIREWORK_POWER);
 
             Location loc = power == 0 ? clickedLocation.clone() : clickedLocation.clone().add(0, 0.5, 0);
             FireworkUtils.launchFirework(loc, isFlickering, colors, fadeColors, power, wallHead);
@@ -283,10 +284,10 @@ public class HeadClaimService {
             }
         }
 
-        if (registry.getConfigService().headClickParticlesEnabled()) {
-            String particleName = registry.getConfigService().headClickParticlesAlreadyOwnType();
-            int amount = registry.getConfigService().headClickParticlesAmount();
-            var colors = registry.getConfigService().headClickParticlesColors();
+        if (config.get(HuntConfigKeys.HEAD_CLICK_PARTICLES_ENABLED)) {
+            String particleName = config.get(HuntConfigKeys.HEAD_CLICK_PARTICLES_TYPE);
+            int amount = config.get(HuntConfigKeys.HEAD_CLICK_PARTICLES_AMOUNT);
+            var colors = config.get(HuntConfigKeys.HEAD_CLICK_PARTICLES_COLORS);
 
             try {
                 ParticlesUtils.spawn(clickedLocation, ParticlesUtils.resolve(particleName), amount, colors, player);

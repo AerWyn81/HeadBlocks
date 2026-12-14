@@ -10,9 +10,12 @@
 | `headblocks.commands.progress.other` | See another player's progress           | op       |
 | `headblocks.area.bypass`             | Bypass hunt area confinement (builders) | op       |
 | `headblocks.admin`                   | Access all admin commands               | op       |
+| `headblocks.admin.edit`              | Edit an existing hunt with a menu       | op       |
 
 {% hint style="info" %}
 `headblocks.area.bypass` was named `headblocks.zone.bypass` before the areas became requirements. The old node still works, so existing permission setups need no change. {% endhint %}
+
+`headblocks.admin` includes `headblocks.admin.edit`. To let an admin use every command except the hunt edit menu, set `headblocks.admin.edit` to false for them.
 
 {% hint style="info" %}
 Arguments with `<>` are required and `()` are optional parameters.
@@ -263,9 +266,23 @@ Set a hunt state to INACTIVE.
 |---------------|----------|
 | **Arguments** | `<name>` |
 
+### /hb hunt edit
+
+Open the menu to edit an existing hunt: general settings, behaviors, requirements and every setting of the hunt file. Changes apply without `/hb reload`. See [Hunt Edit GUI](../configuration/hunt-edit-gui.md).
+
+|                |                                                |
+|----------------|------------------------------------------------|
+| **Arguments**  | `<name>`                                       |
+| **Sender**     | Player                                         |
+| **Permission** | `headblocks.admin` and `headblocks.admin.edit` |
+
+{% hint style="warning" %}
+The menu writes the hunt file from what the server has in memory. If you edited a hunt file by hand, run `/hb reload` before opening the menu, or your changes are overwritten. Hunt files are local to each server: on a network, a change made with the menu only affects the server where it was made.
+{% endhint %}
+
 ### /hb hunt list
 
-List all hunts with state and head count.
+List all hunts with state and head count. With `headblocks.admin.edit`, click a line to open the edit menu of that hunt.
 
 ### /hb hunt info
 

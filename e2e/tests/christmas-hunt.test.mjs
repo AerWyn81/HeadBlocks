@@ -26,7 +26,8 @@ function key(gift) {
 
 function sees(bot, gift) {
     return Object.values(bot.bot.entities).some(entity => entity.name === 'block_display'
-        && Math.abs(entity.position.x - gift.x) < 1.1 && Math.abs(entity.position.z - gift.z) < 1.1);
+        && Math.floor(entity.position.x + 1e-3) === gift.x
+        && Math.floor(entity.position.z + 1e-3) === gift.z);
 }
 
 async function seesAfterAWhile(bot, gift, expected) {

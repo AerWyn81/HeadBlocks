@@ -2,6 +2,10 @@
 
 This section covers all interactions when a player clicks on a head. All options are under the `headClick` key in `config.yml`.
 
+{% hint style="info" %}
+These settings are the default of every hunt. A hunt can set its own in its [hunt file](hunts.md#per-hunt-configuration) or with [`/hb hunt edit`](hunt-edit-gui.md).
+{% endhint %}
+
 ## Messages
 
 ```yaml

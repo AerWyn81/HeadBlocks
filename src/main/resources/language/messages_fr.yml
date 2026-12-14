@@ -92,7 +92,7 @@ Messages:
   ResyncLocationsStarting: "%prefix% &7Traitement de &e%count% &7emplacement(s) de tête..."
   ResyncLocationsSuccess: "%prefix% &aResync terminé ! Restaurées : &e%restored%&a, Textures appliquées : &e%textureApplied%&a, Ignorées : &e%skipped%&a, Échecs : &e%failed%"
   ResyncError: "%prefix% &cErreur lors de la resync : &e%error%"
-  HuntUsage: "%prefix% &cUsage : /hb hunt <create|delete|enable|disable|list|info> [nom]"
+  HuntUsage: "%prefix% &cUsage : /hb hunt <create|delete|enable|disable|edit|list|info> [nom]"
   HuntCreated: "%prefix% &aLa hunt &e%displayName% &7(&e%hunt%&7) &aa été créée avec succès."
   HuntAlreadyExists: "%prefix% &cUne hunt nommée &e%hunt% &cexiste déjà."
   HuntInvalidName: "%prefix% &cNom de hunt invalide. Seuls les caractères alphanumériques et les tirets sont autorisés."
@@ -120,6 +120,12 @@ Messages:
   HuntAlreadyInactive: "%prefix% &cLa hunt &e%displayName% &7(&e%hunt%&7) &cest déjà inactive."
   HuntListHeader: "%prefix% &7-----[ &6Hunts &7(&e%count%&7) ]-----"
   HuntListEntry: " &8- &e%hunt% &7(%displayName%&7) &8| %state% &8| &7Têtes : &e%headCount%"
+  HuntEditUsage: "%prefix% &cUsage : /hb hunt edit <nom>"
+  HuntEditSaved: "%prefix% &aHunt &e%displayName% &7(&e%hunt%&7) &amodifiée."
+  HuntEditGone: "%prefix% &cLa hunt &e%hunt% &cn'existe plus, les modifications n'ont pas été enregistrées."
+  HuntListEditHover: "&7Clique pour modifier cette hunt"
+  HuntEditAreaDisabled: "%prefix% &cLa zone de &e%hunt% &cest désactivée : %reason%. Corrige-la, puis modifie de nouveau les conditions."
+  HuntBehaviorRemoved: "%prefix% &eComportement retiré de &6%displayName% &7(&6%hunt%&7)&e, sa progression a été remise à zéro."
   HuntListEmpty: "%prefix% &cAucune hunt trouvée."
   HuntInfoHeader: "%prefix% &7-----[ &6Hunt : &e%displayName% &7(&e%hunt%&7) &7]-----"
   HuntInfoName: " &aNom d'affichage : &e%displayName%"
@@ -783,6 +789,10 @@ Gui:
     - ""
     - "&7Cliquez pour créer la hunt"
     - "&7avec les comportements sélectionnés"
+  ValidateStep: "&a&lValider"
+  ValidateStepLore:
+    - ""
+    - "&7Clique pour enregistrer ces réglages"
   ValidateBlocked: "&c&lValidation impossible"
   BehaviorOrderedName: "&6Ordonné"
   BehaviorOrderedLore:
@@ -815,10 +825,10 @@ Gui:
     - "&7Chargé : &e%preset%"
     - "&eMaj + clic droit : &7le retirer"
   BehaviorSettingsName: "&bRéglages"
-  BehaviorSettingsLore:
+  BehaviorSettingsPagesLore:
     - ""
-    - "&7Rotation, distance d'apparition,"
-    - "&7distance d'indice et vitesse de mélodie"
+    - "&7Clic, récompenses, affichage"
+    - "&7et indices de la hunt"
   PresetsTitle: "&8HeadBlocks &7- &6Presets"
   PresetName: "&6%preset%"
   PresetBehaviors: "&7Behaviors : %behaviors%"
@@ -827,46 +837,568 @@ Gui:
     - ""
     - "&eCliquez &7pour le charger dans le menu de création"
   HuntSettingsTitle: "&8HeadBlocks &7- &bRéglages"
-  HuntSettingsSpin: "&bRotation"
-  HuntSettingsSpinLore:
+  HuntEditTitle: "&8Modifier &7- %displayName%"
+  HuntEditSummaryLore:
     - ""
-    - "&7Les têtes tournent en continu"
+    - "&7Id : &e%hunt%"
+    - "&7État : %state%"
+    - "&7Têtes : &e%headCount%"
+  HuntEditIdentity: "&bGénéral"
+  HuntEditIdentityLore:
     - ""
-    - "&7Statut : %value%"
-    - "&eClic &7pour changer"
-  HuntSettingsReveal: "&bDistance d'apparition"
-  HuntSettingsRevealLore:
+    - "&7Nom affiché, icône,"
+    - "&7priorité et état"
+  HuntEditBehaviors: "&bComportements"
+  HuntEditBehaviorsLore:
     - ""
-    - "&7Les têtes flottantes n'apparaissent"
-    - "&7qu'à cette distance du joueur"
-    - "&8Les têtes posées en bloc restent visibles :"
-    - "&8utilisez le mode de rendu DISPLAY"
+    - "&7Ordonné, planifié, chrono"
+    - "&7et têtes qui apparaissent"
+  HuntEditRequirements: "&bConditions"
+  HuntEditRequirementsLore:
     - ""
-    - "&7Valeur : &e%value%"
-    - "&eClic gauche &7+1 &8(Shift +5)"
-    - "&eClic droit &7-1 &8(Shift -5)"
-  HuntSettingsHint: "&bDistance d'indice"
-  HuntSettingsHintLore:
+    - "&7Conditions vérifiées quand un joueur"
+    - "&7clique une tête de cette hunt"
     - ""
-    - "&7Distance à laquelle l'indice d'une tête"
-    - "&7commence (activé par tête via /hb options)"
+    - "&7Conditions : &e%count%"
+  SettingValue: "&7Valeur : &e%value%"
+  SettingPlaceholders:
+    Found:
+      - "&7Placeholders : &e%player% %prefix% %current% %max% %progress% %headName% &7+ &ePlaceholderAPI"
+    Title:
+      - "&7Placeholders : &e%player% %prefix% %current% %max% %progress% &7+ &ePlaceholderAPI"
+    Advanced:
+      - "&7Placeholders : &e%state% %current% %max% &7+ &ePlaceholderAPI"
+    Hint:
+      - "&7Placeholders : &e%prefix% %position% %distance% %arrow% &7+ &ePlaceholderAPI"
+  SettingInherited: "&8Hérité de config.yml"
+  SettingOverridden: "&6Défini pour cette hunt"
+  SettingOn: "&aoui"
+  SettingOff: "&cnon"
+  SettingEmpty: "&8(vide)"
+  SettingAuto: "auto"
+  SettingLines: "&e%value% ligne(s)"
+  SettingInvalid: "&cValeur invalide : &e%value%"
+  SettingTextPrompt: "&7Écris la nouvelle valeur dans le chat &8(codes couleur acceptés, &7cancel &8pour annuler)"
+  SettingSoundPrompt: "&7Écris le nom d'un son dans le chat &8(ex. &7ENTITY_PLAYER_LEVELUP&8, &7none &8pour aucun son, &7cancel &8pour annuler)"
+  SettingSoundRequiredPrompt: "&7Écris le nom d'un son dans le chat &8(ex. &7BLOCK_NOTE_BLOCK_BELL&8, &7cancel &8pour annuler)"
+  SettingParticlePrompt: "&7Écris le nom d'une particule dans le chat &8(ex. &7FLAME&8, &7cancel &8pour annuler)"
+  SettingColorsPrompt: "&7Écris les couleurs au format &er,g,b &7séparées par des espaces &8(ex. &7255,0,0 0,0,255&8, &7cancel &8pour annuler)"
+  SettingRevealsMore: "&8D'autres réglages apparaissent selon cette valeur"
+  SettingLinePrompt: "&7Écris la ligne à ajouter dans le chat &8(&7cancel &8pour annuler)"
+  SettingRenderModeQuestion: "&cRendre les têtes en %value% ?"
+  SettingToggleControls:
+    - "&eClic &7pour basculer"
+  SettingNumberControls:
+    - "&eClic gauche &7+%small% &8(Shift +%large%)"
+    - "&eClic droit &7-%small% &8(Shift -%large%)"
+  SettingTextControls:
+    - "&eClic &7pour saisir une nouvelle valeur"
+  SettingLinesControls:
+    - "&eClic gauche &7pour ajouter une ligne"
+    - "&eClic droit &7pour retirer la dernière ligne"
+    - "&eShift + clic gauche &7pour vider la liste"
+  SettingChoiceControls:
+    - "&eClic &7pour la valeur suivante"
+  SettingRenderModeControls:
+    - "&eClic &7pour convertir les têtes"
+  SettingTiersControls:
+    - "&eClic &7pour modifier les paliers"
+  TieredRewardsTitle: "&8HeadBlocks &7- &bPaliers"
+  TieredRewardsLevel: "&bPalier %level%"
+  TieredRewardsLevelLore:
     - ""
-    - "&7Valeur : &e%value%"
-    - "&eClic gauche &7+1 &8(Shift +5)"
-    - "&eClic droit &7-1 &8(Shift -5)"
-  HuntSettingsMelody: "&bVitesse de la mélodie"
-  HuntSettingsMelodyLore:
+    - "&7Messages : &e%messages%"
+    - "&7Commandes : &e%commands%"
     - ""
-    - "&7Tempo de la mélodie jouée à la découverte"
+    - "&eClic &7pour modifier"
+    - "&eShift + clic droit &7pour retirer"
+  TieredRewardsAdd: "&aAjouter un palier"
+  TieredRewardsAddLore:
     - ""
-    - "&7Vitesse : &e%value%"
-    - "&eClic gauche &7+0.25 &8(Shift +0.05)"
-    - "&eClic droit &7-0.25 &8(Shift -0.05)"
-    - "&eTouche jeter (Q) &7pour écouter"
-  HuntSettingsAlways: "toujours visible"
-  HuntSettingsOff: "désactivé"
-  HuntSettingsBlocks: "%value% blocs"
-  HuntSettingsValidate: "&a&lValider"
+    - "&7Récompense donnée quand un joueur"
+    - "&7atteint un nombre de têtes"
+  TieredRewardsLevelPrompt: "&7Écris le nombre de têtes du nouveau palier dans le chat &8(&7cancel &8pour annuler)"
+  Tier:
+    messages:
+      Name: "&bMessages"
+      Lore:
+        - "&7Envoyés au joueur"
+    commands:
+      Name: "&bCommandes"
+      Lore:
+        - "&7Lancées pour le joueur"
+    broadcast:
+      Name: "&bAnnonce"
+      Lore:
+        - "&7Envoyée à tous les joueurs"
+    slotsRequired:
+      Name: "&bPlaces libres requises"
+      Lore:
+        - "&7Places d'inventaire libres requises, -1 pour aucune"
+    random:
+      Name: "&bCommande au hasard"
+      Lore:
+        - "&7Lance une commande au hasard au lieu de toutes"
+  SettingResetControls:
+    - "&eTouche Q &7pour revenir à config.yml"
+  SettingRenderModeLore:
+    - ""
+    - "&7Toutes les têtes déjà posées"
+    - "&7de cette hunt sont converties"
+  HuntSettingsPage:
+    Click:
+      Title: "&8HeadBlocks &7- &bClic"
+      Name: "&bClic"
+      Lore:
+        - ""
+        - "&7Messages, titre, sons,"
+        - "&7feu d'artifice et particules"
+    Rewards:
+      Title: "&8HeadBlocks &7- &bRécompenses"
+      Name: "&bRécompenses"
+      Lore:
+        - ""
+        - "&7Commandes lancées à la découverte"
+        - "&7et leurs options"
+    Display:
+      Title: "&8HeadBlocks &7- &bAffichage"
+      Name: "&bAffichage"
+      Lore:
+        - ""
+        - "&7Rendu, hologrammes, particules"
+        - "&7et barre de progression"
+    Hints:
+      Title: "&8HeadBlocks &7- &bIndices"
+      Name: "&bIndices"
+      Lore:
+        - ""
+        - "&7Aide les joueurs à trouver les têtes"
+  SettingForcedHiding: "&8Toujours actif : les têtes apparaissent par joueur"
+  HuntSettingsGroup:
+    Messages:
+      Name: "&fMessages et titre"
+      Lore:
+        - "&7Messages et titre à la découverte"
+    Sounds:
+      Name: "&bSons"
+      Lore:
+        - "&7Sons et mélodie au clic"
+    Firework:
+      Name: "&6Feu d'artifice"
+      Lore:
+        - "&7Feu d'artifice à la découverte"
+    ClickParticles:
+      Name: "&dParticules au clic"
+      Lore:
+        - "&7Sur une tête déjà trouvée"
+    PushBack:
+      Name: "&7Recul"
+      Lore:
+        - "&7Sur une tête déjà trouvée"
+    Commands:
+      Name: "&aCommandes"
+      Lore:
+        - "&7Commandes lancées à la découverte"
+    Tiers:
+      Name: "&5Paliers"
+      Lore:
+        - "&7Récompenses à un nombre de têtes"
+    Rendering:
+      Name: "&bRendu"
+      Lore:
+        - "&7Comment les têtes sont affichées"
+    Spin:
+      Name: "&3Rotation"
+      Lore:
+        - "&7Têtes qui tournent"
+    Holograms:
+      Name: "&fHologrammes"
+      Lore:
+        - "&7Texte au-dessus des têtes"
+    Particles:
+      Name: "&dParticules"
+      Lore:
+        - "&7Particules au-dessus des têtes"
+    ProgressBar:
+      Name: "&eBarre de progression"
+      Lore:
+        - "&7Barre affichée par %progress%"
+    HintTrigger:
+      Name: "&eQuand"
+      Lore:
+        - "&7Quand un indice est donné"
+    HintOutput:
+      Name: "&bComment"
+      Lore:
+        - "&7Comment l'indice est donné"
+  Setting:
+    tieredRewards:
+      Name: "&bPaliers"
+      Lore:
+        - "&7Récompenses données à un"
+        - "&7nombre de têtes"
+    headClick:
+      messages:
+        Name: "&bMessages"
+        Lore:
+          - "&7Messages envoyés dans le chat"
+          - "&7à la découverte"
+      title:
+        enabled:
+          Name: "&bTitre"
+          Lore:
+            - "&7Affiche un titre à la"
+            - "&7découverte"
+        firstLine:
+          Name: "&bLigne du titre"
+          Lore:
+            - "&7Première ligne du titre"
+        subTitle:
+          Name: "&bSous-titre"
+          Lore:
+            - "&7Seconde ligne du titre"
+        fadeIn:
+          Name: "&bApparition du titre"
+          Lore:
+            - "&7Durée d'apparition, en ticks"
+        stay:
+          Name: "&bDurée du titre"
+          Lore:
+            - "&7Durée d'affichage, en ticks"
+        fadeOut:
+          Name: "&bDisparition du titre"
+          Lore:
+            - "&7Durée de disparition, en ticks"
+      sound:
+        found:
+          Name: "&bSon à la découverte"
+          Lore:
+            - "&7Son joué pour une nouvelle"
+            - "&7tête"
+        alreadyOwn:
+          Name: "&bSon si déjà trouvée"
+          Lore:
+            - "&7Son joué pour une tête déjà"
+            - "&7trouvée"
+      melodySpeed:
+        Name: "&bVitesse de la mélodie"
+        Lore:
+          - "&7Tempo de la mélodie jouée à la"
+          - "&7découverte"
+      firework:
+        enabled:
+          Name: "&bFeu d'artifice"
+          Lore:
+            - "&7Lance un feu d'artifice à la"
+            - "&7découverte"
+        colors:
+          Name: "&bCouleurs du feu"
+          Lore:
+            - "&7Couleurs r,g,b séparées par"
+            - "&7des espaces"
+        fadeColors:
+          Name: "&bCouleurs de fondu"
+          Lore:
+            - "&7Couleurs r,g,b séparées par"
+            - "&7des espaces"
+        flicker:
+          Name: "&bScintillement"
+          Lore:
+            - "&7Le feu d'artifice scintille"
+        power:
+          Name: "&bPuissance du feu"
+          Lore:
+            - "&7Hauteur de vol, 0 éclate"
+            - "&7aussitôt"
+      particles:
+        enabled:
+          Name: "&bParticules au clic"
+          Lore:
+            - "&7Particules au clic sur une"
+            - "&7tête déjà trouvée"
+        alreadyOwn:
+          type:
+            Name: "&bType de particule au clic"
+            Lore:
+              - "&7Nom de la particule"
+          amount:
+            Name: "&bNombre de particules au clic"
+            Lore:
+              - "&7Particules par clic"
+          colors:
+            Name: "&bCouleurs des particules au clic"
+            Lore:
+              - "&7Couleurs r,g,b, une par ligne"
+      eject:
+        enabled:
+          Name: "&bRecul"
+          Lore:
+            - "&7Repousse le joueur sur une"
+            - "&7tête déjà trouvée"
+        power:
+          Name: "&bForce du recul"
+          Lore:
+            - "&7Force de la poussée"
+      commands:
+        Name: "&bCommandes"
+        Lore:
+          - "&7Commandes lancées à la"
+          - "&7découverte"
+      randomizeCommands:
+        Name: "&bCommande au hasard"
+        Lore:
+          - "&7Lance une commande au hasard"
+          - "&7au lieu de toutes"
+      slotsRequired:
+        Name: "&bPlaces libres requises"
+        Lore:
+          - "&7Places d'inventaire libres"
+          - "&7requises, -1 pour aucune"
+    preventCommandsOnTieredRewardsLevel:
+      Name: "&bPas de commandes sur un palier"
+      Lore:
+        - "&7Pas de commandes de tête quand"
+        - "&7un palier est atteint"
+    preventMessagesOnTieredRewardsLevel:
+      Name: "&bPas de messages sur un palier"
+      Lore:
+        - "&7Pas de messages de tête quand"
+        - "&7un palier est atteint"
+    rendering:
+      mode:
+        Name: "&bRendu"
+        Lore:
+          - "&7Têtes en vrais blocs ou en"
+          - "&7entités d'affichage"
+      scale:
+        Name: "&bTaille"
+        Lore:
+          - "&7Taille des têtes flottantes"
+      glow:
+        Name: "&bBrillance"
+        Lore:
+          - "&7Les têtes flottantes brillent"
+      revealDistance:
+        Name: "&bDistance d'apparition"
+        Lore:
+          - "&7Les têtes flottantes"
+          - "&7apparaissent à cette distance,"
+          - "&70 toujours"
+    spin:
+      enabled:
+        Name: "&bRotation"
+        Lore:
+          - "&7Les têtes tournent"
+      speed:
+        Name: "&bVitesse de rotation"
+        Lore:
+          - "&7Ticks entre deux pas de rotation,"
+          - "&7plus bas va plus vite"
+      linked:
+        Name: "&bRotation synchronisée"
+        Lore:
+          - "&7Toutes les têtes tournent"
+          - "&7ensemble"
+    hideFoundHeads:
+      Name: "&bMasquer les têtes trouvées"
+      Lore:
+        - "&7Un joueur ne voit plus les"
+        - "&7têtes qu'il a trouvées"
+    holograms:
+      enabled:
+        Name: "&bHologrammes"
+        Lore:
+          - "&7Hologrammes au-dessus des"
+          - "&7têtes"
+      found:
+        enabled:
+          Name: "&bHologramme trouvée"
+          Lore:
+            - "&7Hologramme sur les têtes"
+            - "&7trouvées"
+        lines:
+          Name: "&bLignes trouvée"
+          Lore:
+            - "&7Lignes de l'hologramme trouvée"
+      notFound:
+        enabled:
+          Name: "&bHologramme à trouver"
+          Lore:
+            - "&7Hologramme sur les têtes à"
+            - "&7trouver"
+        lines:
+          Name: "&bLignes à trouver"
+          Lore:
+            - "&7Lignes de l'hologramme à"
+            - "&7trouver"
+      advanced:
+        lines:
+          Name: "&bLignes de l'hologramme avancé"
+          Lore:
+            - "&7Lignes de l'hologramme"
+            - "&7ADVANCED"
+        foundPlaceholder:
+          Name: "&bTexte avancé trouvée"
+          Lore:
+            - "&7Texte de %state% sur une tête"
+            - "&7trouvée"
+        notFoundPlaceholder:
+          Name: "&bTexte avancé à trouver"
+          Lore:
+            - "&7Texte de %state% sur une tête"
+            - "&7à trouver"
+    particles:
+      found:
+        enabled:
+          Name: "&bParticules trouvées"
+          Lore:
+            - "&7Particules au-dessus des têtes"
+            - "&7trouvées"
+        type:
+          Name: "&bType de particule trouvée"
+          Lore:
+            - "&7Nom de la particule"
+        amount:
+          Name: "&bNombre de particules trouvée"
+          Lore:
+            - "&7Particules par tête"
+        colors:
+          Name: "&bCouleurs trouvée"
+          Lore:
+            - "&7Couleurs r,g,b, une par ligne"
+      notFound:
+        enabled:
+          Name: "&bParticules à trouver"
+          Lore:
+            - "&7Particules au-dessus des têtes"
+            - "&7à trouver"
+        type:
+          Name: "&bType de particule à trouver"
+          Lore:
+            - "&7Nom de la particule"
+        amount:
+          Name: "&bNombre de particules à trouver"
+          Lore:
+            - "&7Particules par tête"
+        colors:
+          Name: "&bCouleurs à trouver"
+          Lore:
+            - "&7Couleurs r,g,b, une par ligne"
+    progressBar:
+      totalBars:
+        Name: "&bLongueur de la barre"
+        Lore:
+          - "&7Nombre de symboles"
+      symbol:
+        Name: "&bSymbole de la barre"
+        Lore:
+          - "&7Symbole de la barre"
+      completedColor:
+        Name: "&bCouleur accomplie"
+        Lore:
+          - "&7Code couleur de la partie"
+          - "&7faite"
+      notCompletedColor:
+        Name: "&bCouleur restante"
+        Lore:
+          - "&7Code couleur de la partie"
+          - "&7restante"
+    hints:
+      enabled:
+        Name: "&bIndices"
+        Lore:
+          - "&7Guide les joueurs proches"
+          - "&7d'une tête"
+      distance:
+        Name: "&bDistance des indices"
+        Lore:
+          - "&7Distance à partir de laquelle"
+          - "&7l'indice démarre"
+      frequency:
+        Name: "&bFréquence des indices"
+        Lore:
+          - "&7Chance d'un indice à chaque passage :"
+          - "&71 sur cette valeur, plus bas = plus souvent"
+      mode:
+        Name: "&bMode des indices"
+        Lore:
+          - "&7Son ou barre d'action"
+      message:
+        Name: "&bMessage d'indice"
+        Lore:
+          - "&7Texte de la barre d'action"
+      sound:
+        sound:
+          Name: "&bSon d'indice"
+          Lore:
+            - "&7Son joué comme indice"
+        volume:
+          Name: "&bVolume d'indice"
+          Lore:
+            - "&7Volume du son d'indice"
+  HuntBehaviorsTitle: "&8HeadBlocks &7- &bComportements"
+  HuntBehaviorsAddAction:
+    - "&eClic &7pour ajouter"
+  HuntBehaviorsSelectedActions:
+    - "&eClic &7pour configurer"
+    - "&eShift + clic droit &7pour retirer"
+  HuntBehaviorsExclusive: "&cOrdonné et têtes qui apparaissent ne se combinent pas : retire d'abord l'autre."
+  HuntBehaviorsSpawnNeedsNoHeads: "&cLes têtes qui apparaissent posent leurs propres têtes : cette hunt en a déjà &e%headCount%&c. Utilise une nouvelle hunt, ou retire d'abord ses têtes."
+  HuntBehaviorsRedrawQuestion: "&cRefaire le tirage de chaque joueur ?"
+  HuntBehaviorsRedrawLore:
+    - ""
+    - "&7Ces réglages changent le tirage :"
+    - "&7chaque joueur reçoit de nouvelles têtes"
+  HuntBehaviorsRemoveQuestion: "&cRetirer %behavior%&c ?"
+  HuntBehaviorsOrderHint: "&7Ordonné ajouté : clique les têtes ci-dessous pour définir l'ordre dans lequel les trouver."
+  HuntBehaviorsRemoveLore:
+    ordered:
+      - ""
+      - "&7La progression de tous les joueurs"
+      - "&7dans cette hunt est remise à zéro"
+    timed:
+      - ""
+      - "&7La progression de tous les joueurs"
+      - "&7dans cette hunt est remise à zéro"
+      - "&7Les courses en cours s'arrêtent"
+      - "&7et la plaque de départ est retirée"
+    spawn:
+      - ""
+      - "&7La progression de tous les joueurs"
+      - "&7dans cette hunt est remise à zéro"
+      - "&7Les têtes apparues sont retirées"
+  ConfirmTitle: "&8HeadBlocks &7- &cConfirmer"
+  ConfirmYes: "&a&lConfirmer"
+  ConfirmNo: "&c&lAnnuler"
+  HuntIdentityTitle: "&8HeadBlocks &7- &bGénéral"
+  HuntIdentityName: "&bNom affiché"
+  HuntIdentityNameLore:
+    - ""
+    - "&7Nom montré aux joueurs"
+    - ""
+    - "&eClic &7pour saisir un nouveau nom dans le chat"
+  HuntIdentityNamePrompt: "&7Écris le nouveau nom affiché dans le chat &8(codes couleur acceptés, &7cancel &8pour annuler)"
+  HuntIdentityIcon: "&bIcône"
+  HuntIdentityIconLore:
+    - ""
+    - "&7Objet affiché dans les menus de hunt"
+    - ""
+    - "&eClic &7pour prendre l'objet en main"
+  HuntIdentityIconEmpty: "&cTiens un objet en main pour l'utiliser comme icône."
+  HuntIdentityPriority: "&bPriorité"
+  HuntIdentityPriorityLore:
+    - ""
+    - "&7Quand des zones se chevauchent,"
+    - "&7la hunt la plus prioritaire l'emporte"
+    - ""
+    - "&eClic gauche &7+1 &8(Shift +10)"
+    - "&eClic droit &7-1 &8(Shift -10)"
+  HuntIdentityState: "&bÉtat"
+  HuntIdentityStateLore:
+    - ""
+    - "&7Une hunt inactive ne peut pas être jouée"
+    - ""
+    - "&eClic &7pour basculer"
   BehaviorRequirementsName: "&dConditions"
   BehaviorRequirementsLore:
     - ""
@@ -1033,7 +1565,6 @@ Gui:
     - "&7Les joueurs y sont téléportés s'ils sortent"
     - "&a&lCLIC&8: &7Accroupissez-vous à l'endroit voulu pour définir le point"
   AreaConfigLocation: "&e%world% &7(%x%, %y%, %z%)"
-  RequirementNotDefined: "&cNon défini"
   AreaConfigValidateBlockedLore:
     - ""
     - "&cLa zone (et le point de retour si"
@@ -1193,6 +1724,6 @@ Help:
   Move: "&6/hb move &8: &7&oDéplacer le HeadBlock à une autre position"
   Export: "&6/hb export database &8: &7&oExporter la base de données vers un fichier SQL avec les données des joueurs"
   Rename: "&6/hb rename <nom>&8: &7&oRenommer la tête ciblée"
-  Hunt: "&6/hb hunt <create|delete|enable|disable|list|info>&8: &7&oGérer les hunts"
+  Hunt: "&6/hb hunt <create|delete|enable|disable|edit|list|info>&8: &7&oGérer les hunts"
   Leave: "&6/hb leave&8: &7&oQuitter le run chronométré ou la zone de hunt en cours"
   Spawn: "&6/hb spawn <hunt> <point|config|add|heads|reroll|clear>&8: &7&oGérer les points, les réglages et les têtes d'une hunt à têtes apparaissantes"

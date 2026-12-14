@@ -2,6 +2,10 @@
 
 Display text holograms above heads showing whether a player has found them or not.
 
+{% hint style="info" %}
+These settings are the default of every hunt. A hunt can set its own in its [hunt file](hunts.md#per-hunt-configuration) or with [`/hb hunt edit`](hunt-edit-gui.md).
+{% endhint %}
+
 ```yaml
 holograms:
   plugin: DEFAULT

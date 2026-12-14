@@ -3,6 +3,7 @@ package fr.aerwyn81.headblocks.commands.list;
 import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.data.PlayerProfileLight;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
+import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.services.*;
 import fr.aerwyn81.headblocks.utils.bukkit.PlayerUtils;
@@ -112,6 +113,8 @@ class ProgressCommandTest {
             PlayerProfileLight profile = new PlayerProfileLight(playerUuid, "testPlayer", "");
 
             HBHunt hunt1 = mock(HBHunt.class);
+
+            lenient().when(hunt1.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt1.getId()).thenReturn("hunt1");
             when(hunt1.getDisplayName()).thenReturn("Hunt One");
             when(hunt1.getTargetCount()).thenReturn(10);
@@ -129,6 +132,7 @@ class ProgressCommandTest {
                 cu.when(() -> CommandsUtils.extractAndGetPlayerUuidByName(eq(registry), any(), any(), anyBoolean()))
                         .thenReturn(profile);
                 mu.when(() -> MessageUtils.colorize(anyString())).thenAnswer(inv -> inv.getArgument(0));
+                mu.when(() -> MessageUtils.createProgressBar(anyInt(), anyInt(), any(HuntConfig.class))).thenCallRealMethod();
                 mu.when(() -> MessageUtils.createProgressBar(anyInt(), anyInt(), anyInt(), anyString(), anyString(), anyString()))
                         .thenReturn("[====------]");
 
@@ -153,11 +157,14 @@ class ProgressCommandTest {
             PlayerProfileLight profile = new PlayerProfileLight(playerUuid, "testPlayer", "");
 
             HBHunt points = mock(HBHunt.class);
+
+            lenient().when(points.getConfig()).thenReturn(new HuntConfig(configService));
             when(points.getId()).thenReturn("points");
             when(points.getDisplayName()).thenReturn("Points");
             when(points.scoresPoints()).thenReturn(true);
             when(points.getState()).thenReturn(HuntState.ACTIVE);
             HBHunt heads = mock(HBHunt.class);
+            lenient().when(heads.getConfig()).thenReturn(new HuntConfig(configService));
             when(heads.getId()).thenReturn("heads");
             when(heads.getDisplayName()).thenReturn("Heads");
             when(heads.getState()).thenReturn(HuntState.ACTIVE);
@@ -190,6 +197,7 @@ class ProgressCommandTest {
             UUID playerUuid = UUID.randomUUID();
             PlayerProfileLight profile = new PlayerProfileLight(playerUuid, "testPlayer", "");
             HBHunt points = mock(HBHunt.class);
+            lenient().when(points.getConfig()).thenReturn(new HuntConfig(configService));
             when(points.getId()).thenReturn("points");
             when(points.scoresPoints()).thenReturn(true);
 
@@ -216,6 +224,8 @@ class ProgressCommandTest {
             PlayerProfileLight profile = new PlayerProfileLight(playerUuid, "testPlayer", "");
 
             HBHunt hunt1 = mock(HBHunt.class);
+
+            lenient().when(hunt1.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt1.getId()).thenReturn("hunt1");
             ArrayList<HBHunt> hunts = new ArrayList<>(java.util.List.of(hunt1));
 

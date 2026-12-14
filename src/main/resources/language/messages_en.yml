@@ -92,7 +92,7 @@ Messages:
   ResyncLocationsStarting: "%prefix% &7Processing &e%count% &7head location(s)..."
   ResyncLocationsSuccess: "%prefix% &aResync complete! Restored: &e%restored%&a, Texture applied: &e%textureApplied%&a, Skipped: &e%skipped%&a, Failed: &e%failed%"
   ResyncError: "%prefix% &cError during resync: &e%error%"
-  HuntUsage: "%prefix% &cUsage: /hb hunt <create|delete|enable|disable|list|info> [name]"
+  HuntUsage: "%prefix% &cUsage: /hb hunt <create|delete|enable|disable|edit|list|info> [name]"
   HuntCreated: "%prefix% &aHunt &e%displayName% &7(&e%hunt%&7) &ahas been created successfully."
   HuntAlreadyExists: "%prefix% &cA hunt named &e%hunt% &calready exists."
   HuntInvalidName: "%prefix% &cInvalid hunt name. Only alphanumeric characters and hyphens are allowed."
@@ -120,6 +120,12 @@ Messages:
   HuntAlreadyInactive: "%prefix% &cHunt &e%displayName% &7(&e%hunt%&7) &cis already inactive."
   HuntListHeader: "%prefix% &7-----[ &6Hunts &7(&e%count%&7) ]-----"
   HuntListEntry: " &8- &e%hunt% &7(%displayName%&7) &8| %state% &8| &7Heads: &e%headCount%"
+  HuntEditUsage: "%prefix% &cUsage: /hb hunt edit <name>"
+  HuntEditSaved: "%prefix% &aHunt &e%displayName% &7(&e%hunt%&7) &aupdated."
+  HuntEditGone: "%prefix% &cThe hunt &e%hunt% &cno longer exists, the changes were not saved."
+  HuntListEditHover: "&7Click to edit this hunt"
+  HuntEditAreaDisabled: "%prefix% &cThe area of &e%hunt% &cis disabled: %reason%. Fix it, then edit the requirements again."
+  HuntBehaviorRemoved: "%prefix% &eBehavior removed from &6%displayName% &7(&6%hunt%&7)&e, its progress was reset."
   HuntListEmpty: "%prefix% &cNo hunts found."
   HuntInfoHeader: "%prefix% &7-----[ &6Hunt: &e%displayName% &7(&e%hunt%&7) &7]-----"
   HuntInfoName: " &aDisplay name: &e%displayName%"
@@ -783,6 +789,10 @@ Gui:
     - ""
     - "&7Click to create the hunt"
     - "&7with the selected behaviors"
+  ValidateStep: "&a&lValidate"
+  ValidateStepLore:
+    - ""
+    - "&7Click to save these settings"
   ValidateBlocked: "&c&lCannot validate"
   BehaviorOrderedName: "&6Ordered"
   BehaviorOrderedLore:
@@ -815,10 +825,10 @@ Gui:
     - "&7Loaded: &e%preset%"
     - "&eShift + right click: &7unload it"
   BehaviorSettingsName: "&bSettings"
-  BehaviorSettingsLore:
+  BehaviorSettingsPagesLore:
     - ""
-    - "&7Spin, reveal distance, hint"
-    - "&7distance and melody speed"
+    - "&7Click, rewards, display"
+    - "&7and hints of the hunt"
   PresetsTitle: "&8HeadBlocks &7- &6Presets"
   PresetName: "&6%preset%"
   PresetBehaviors: "&7Behaviors: %behaviors%"
@@ -827,46 +837,557 @@ Gui:
     - ""
     - "&eClick &7to load it in the creation menu"
   HuntSettingsTitle: "&8HeadBlocks &7- &bSettings"
-  HuntSettingsSpin: "&bSpin"
-  HuntSettingsSpinLore:
+  HuntEditTitle: "&8Edit &7- %displayName%"
+  HuntEditSummaryLore:
     - ""
-    - "&7Heads rotate continuously"
+    - "&7Id: &e%hunt%"
+    - "&7State: %state%"
+    - "&7Heads: &e%headCount%"
+  HuntEditIdentity: "&bGeneral"
+  HuntEditIdentityLore:
     - ""
-    - "&7Status: %value%"
+    - "&7Display name, icon,"
+    - "&7priority and state"
+  HuntEditBehaviors: "&bBehaviors"
+  HuntEditBehaviorsLore:
+    - ""
+    - "&7Ordered, scheduled, timed"
+    - "&7and spawning heads"
+  HuntEditRequirements: "&bRequirements"
+  HuntEditRequirementsLore:
+    - ""
+    - "&7Conditions to check when a player"
+    - "&7clicks a head of this hunt"
+    - ""
+    - "&7Requirements: &e%count%"
+  SettingValue: "&7Value: &e%value%"
+  SettingPlaceholders:
+    Found:
+      - "&7Placeholders: &e%player% %prefix% %current% %max% %progress% %headName% &7+ &ePlaceholderAPI"
+    Title:
+      - "&7Placeholders: &e%player% %prefix% %current% %max% %progress% &7+ &ePlaceholderAPI"
+    Advanced:
+      - "&7Placeholders: &e%state% %current% %max% &7+ &ePlaceholderAPI"
+    Hint:
+      - "&7Placeholders: &e%prefix% %position% %distance% %arrow% &7+ &ePlaceholderAPI"
+  SettingInherited: "&8Inherited from config.yml"
+  SettingOverridden: "&6Set for this hunt"
+  SettingOn: "&aon"
+  SettingOff: "&coff"
+  SettingEmpty: "&8(empty)"
+  SettingAuto: "auto"
+  SettingLines: "&e%value% line(s)"
+  SettingInvalid: "&cInvalid value: &e%value%"
+  SettingTextPrompt: "&7Type the new value in the chat &8(color codes allowed, &7cancel &8to abort)"
+  SettingSoundPrompt: "&7Type a sound name in the chat &8(e.g. &7ENTITY_PLAYER_LEVELUP&8, &7none &8for no sound, &7cancel &8to abort)"
+  SettingSoundRequiredPrompt: "&7Type a sound name in the chat &8(e.g. &7BLOCK_NOTE_BLOCK_BELL&8, &7cancel &8to abort)"
+  SettingParticlePrompt: "&7Type a particle name in the chat &8(e.g. &7FLAME&8, &7cancel &8to abort)"
+  SettingColorsPrompt: "&7Type the colors as &er,g,b &7separated by spaces &8(e.g. &7255,0,0 0,0,255&8, &7cancel &8to abort)"
+  SettingRevealsMore: "&8More settings appear depending on this value"
+  SettingLinePrompt: "&7Type the line to add in the chat &8(&7cancel &8to abort)"
+  SettingRenderModeQuestion: "&cRender the heads as %value%?"
+  SettingToggleControls:
     - "&eClick &7to toggle"
-  HuntSettingsReveal: "&bReveal distance"
-  HuntSettingsRevealLore:
+  SettingNumberControls:
+    - "&eLeft click &7+%small% &8(Shift +%large%)"
+    - "&eRight click &7-%small% &8(Shift -%large%)"
+  SettingTextControls:
+    - "&eClick &7to type a new value"
+  SettingLinesControls:
+    - "&eLeft click &7to add a line"
+    - "&eRight click &7to remove the last line"
+    - "&eShift + left click &7to empty the list"
+  SettingChoiceControls:
+    - "&eClick &7for the next value"
+  SettingRenderModeControls:
+    - "&eClick &7to convert the heads"
+  SettingTiersControls:
+    - "&eClick &7to edit the tiers"
+  TieredRewardsTitle: "&8HeadBlocks &7- &bTiered rewards"
+  TieredRewardsLevel: "&bLevel %level%"
+  TieredRewardsLevelLore:
     - ""
-    - "&7Floating heads only appear when"
-    - "&7the player comes this close"
-    - "&8Heads rendered as blocks stay visible:"
-    - "&8use the DISPLAY rendering mode"
+    - "&7Messages: &e%messages%"
+    - "&7Commands: &e%commands%"
     - ""
-    - "&7Value: &e%value%"
-    - "&eLeft click &7+1 &8(Shift +5)"
-    - "&eRight click &7-1 &8(Shift -5)"
-  HuntSettingsHint: "&bHint distance"
-  HuntSettingsHintLore:
+    - "&eClick &7to edit"
+    - "&eShift + right click &7to remove"
+  TieredRewardsAdd: "&aAdd a tier"
+  TieredRewardsAddLore:
     - ""
-    - "&7Distance at which the hint of a"
-    - "&7head starts (set per head with /hb options)"
+    - "&7Reward given when a player"
+    - "&7reaches a number of heads"
+  TieredRewardsLevelPrompt: "&7Type the number of heads of the new tier in the chat &8(&7cancel &8to abort)"
+  Tier:
+    messages:
+      Name: "&bMessages"
+      Lore:
+        - "&7Sent to the player"
+    commands:
+      Name: "&bCommands"
+      Lore:
+        - "&7Run for the player"
+    broadcast:
+      Name: "&bBroadcast"
+      Lore:
+        - "&7Sent to every player"
+    slotsRequired:
+      Name: "&bFree slots required"
+      Lore:
+        - "&7Free inventory slots needed, -1 for none"
+    random:
+      Name: "&bRandom command"
+      Lore:
+        - "&7Run one random command instead of all"
+  SettingResetControls:
+    - "&eDrop key (Q) &7to go back to config.yml"
+  SettingRenderModeLore:
     - ""
-    - "&7Value: &e%value%"
-    - "&eLeft click &7+1 &8(Shift +5)"
-    - "&eRight click &7-1 &8(Shift -5)"
-  HuntSettingsMelody: "&bMelody speed"
-  HuntSettingsMelodyLore:
+    - "&7Every head already placed"
+    - "&7in this hunt is converted"
+  HuntSettingsPage:
+    Click:
+      Title: "&8HeadBlocks &7- &bClick"
+      Name: "&bClick"
+      Lore:
+        - ""
+        - "&7Messages, title, sounds,"
+        - "&7firework and particles on find"
+    Rewards:
+      Title: "&8HeadBlocks &7- &bRewards"
+      Name: "&bRewards"
+      Lore:
+        - ""
+        - "&7Commands run on find"
+        - "&7and their options"
+    Display:
+      Title: "&8HeadBlocks &7- &bDisplay"
+      Name: "&bDisplay"
+      Lore:
+        - ""
+        - "&7Rendering, holograms, particles"
+        - "&7and progress bar"
+    Hints:
+      Title: "&8HeadBlocks &7- &bHints"
+      Name: "&bHints"
+      Lore:
+        - ""
+        - "&7Help players find the heads"
+  SettingForcedHiding: "&8Always on: the heads spawn per player"
+  HuntSettingsGroup:
+    Messages:
+      Name: "&fMessages & title"
+      Lore:
+        - "&7Messages and title shown on find"
+    Sounds:
+      Name: "&bSounds"
+      Lore:
+        - "&7Sounds and melody on click"
+    Firework:
+      Name: "&6Firework"
+      Lore:
+        - "&7Firework launched on find"
+    ClickParticles:
+      Name: "&dParticles on click"
+      Lore:
+        - "&7On a head already found"
+    PushBack:
+      Name: "&7Push back"
+      Lore:
+        - "&7On a head already found"
+    Commands:
+      Name: "&aCommands"
+      Lore:
+        - "&7Commands run on find"
+    Tiers:
+      Name: "&5Tiered rewards"
+      Lore:
+        - "&7Rewards at a number of heads"
+    Rendering:
+      Name: "&bRendering"
+      Lore:
+        - "&7How the heads are shown"
+    Spin:
+      Name: "&3Spin"
+      Lore:
+        - "&7Heads that turn"
+    Holograms:
+      Name: "&fHolograms"
+      Lore:
+        - "&7Text above the heads"
+    Particles:
+      Name: "&dParticles"
+      Lore:
+        - "&7Particles above the heads"
+    ProgressBar:
+      Name: "&eProgress bar"
+      Lore:
+        - "&7Bar shown by %progress%"
+    HintTrigger:
+      Name: "&eWhen"
+      Lore:
+        - "&7When a hint is given"
+    HintOutput:
+      Name: "&bHow"
+      Lore:
+        - "&7How the hint is given"
+  Setting:
+    tieredRewards:
+      Name: "&bTiered rewards"
+      Lore:
+        - "&7Rewards given at a number of"
+        - "&7heads"
+    headClick:
+      messages:
+        Name: "&bMessages"
+        Lore:
+          - "&7Chat messages sent when a head"
+          - "&7is found"
+      title:
+        enabled:
+          Name: "&bTitle"
+          Lore:
+            - "&7Show a title when a head is"
+            - "&7found"
+        firstLine:
+          Name: "&bTitle line"
+          Lore:
+            - "&7First line of the title"
+        subTitle:
+          Name: "&bSubtitle"
+          Lore:
+            - "&7Second line of the title"
+        fadeIn:
+          Name: "&bTitle fade in"
+          Lore:
+            - "&7Fade in time, in ticks"
+        stay:
+          Name: "&bTitle duration"
+          Lore:
+            - "&7Display time, in ticks"
+        fadeOut:
+          Name: "&bTitle fade out"
+          Lore:
+            - "&7Fade out time, in ticks"
+      sound:
+        found:
+          Name: "&bSound on find"
+          Lore:
+            - "&7Sound played for a new head"
+        alreadyOwn:
+          Name: "&bSound when already found"
+          Lore:
+            - "&7Sound played for a head"
+            - "&7already found"
+      melodySpeed:
+        Name: "&bMelody speed"
+        Lore:
+          - "&7Tempo of the melody played on"
+          - "&7find"
+      firework:
+        enabled:
+          Name: "&bFirework"
+          Lore:
+            - "&7Launch a firework on find"
+        colors:
+          Name: "&bFirework colors"
+          Lore:
+            - "&7Colors as r,g,b separated by"
+            - "&7spaces"
+        fadeColors:
+          Name: "&bFirework fade colors"
+          Lore:
+            - "&7Colors as r,g,b separated by"
+            - "&7spaces"
+        flicker:
+          Name: "&bFirework flicker"
+          Lore:
+            - "&7The firework sparkles"
+        power:
+          Name: "&bFirework power"
+          Lore:
+            - "&7Flight height, 0 bursts at"
+            - "&7once"
+      particles:
+        enabled:
+          Name: "&bClick particles"
+          Lore:
+            - "&7Particles when clicking a head"
+            - "&7already found"
+        alreadyOwn:
+          type:
+            Name: "&bClick particle type"
+            Lore:
+              - "&7Particle name"
+          amount:
+            Name: "&bClick particle amount"
+            Lore:
+              - "&7Particles per click"
+          colors:
+            Name: "&bClick particle colors"
+            Lore:
+              - "&7Colors as r,g,b, one per line"
+      eject:
+        enabled:
+          Name: "&bPush back"
+          Lore:
+            - "&7Push the player back on an"
+            - "&7already found head"
+        power:
+          Name: "&bPush back power"
+          Lore:
+            - "&7Strength of the push"
+      commands:
+        Name: "&bCommands"
+        Lore:
+          - "&7Commands run when a head is"
+          - "&7found"
+      randomizeCommands:
+        Name: "&bRandom command"
+        Lore:
+          - "&7Run one random command instead"
+          - "&7of all"
+      slotsRequired:
+        Name: "&bFree slots required"
+        Lore:
+          - "&7Free inventory slots needed to"
+          - "&7claim, -1 for none"
+    preventCommandsOnTieredRewardsLevel:
+      Name: "&bSkip commands on a tier"
+      Lore:
+        - "&7No head commands when a tier"
+        - "&7is reached"
+    preventMessagesOnTieredRewardsLevel:
+      Name: "&bSkip messages on a tier"
+      Lore:
+        - "&7No head messages when a tier"
+        - "&7is reached"
+    rendering:
+      mode:
+        Name: "&bRendering"
+        Lore:
+          - "&7Heads as real blocks or"
+          - "&7display entities"
+      scale:
+        Name: "&bScale"
+        Lore:
+          - "&7Size of floating heads"
+      glow:
+        Name: "&bGlow"
+        Lore:
+          - "&7Floating heads glow"
+      revealDistance:
+        Name: "&bReveal distance"
+        Lore:
+          - "&7Floating heads appear this"
+          - "&7close, 0 always"
+    spin:
+      enabled:
+        Name: "&bSpin"
+        Lore:
+          - "&7The heads spin"
+      speed:
+        Name: "&bSpin speed"
+        Lore:
+          - "&7Ticks between two steps,"
+          - "&7lower is faster"
+      linked:
+        Name: "&bLinked spin"
+        Lore:
+          - "&7All heads turn together"
+    hideFoundHeads:
+      Name: "&bHide found heads"
+      Lore:
+        - "&7A player no longer sees the"
+        - "&7heads they found"
+    holograms:
+      enabled:
+        Name: "&bHolograms"
+        Lore:
+          - "&7Holograms above the heads"
+      found:
+        enabled:
+          Name: "&bFound hologram"
+          Lore:
+            - "&7Hologram shown on found heads"
+        lines:
+          Name: "&bFound hologram lines"
+          Lore:
+            - "&7Lines of the found hologram"
+      notFound:
+        enabled:
+          Name: "&bNot found hologram"
+          Lore:
+            - "&7Hologram shown on heads to"
+            - "&7find"
+        lines:
+          Name: "&bNot found hologram lines"
+          Lore:
+            - "&7Lines of the not found"
+            - "&7hologram"
+      advanced:
+        lines:
+          Name: "&bAdvanced hologram lines"
+          Lore:
+            - "&7Lines of the ADVANCED hologram"
+        foundPlaceholder:
+          Name: "&bAdvanced found text"
+          Lore:
+            - "&7Text of %state% on a found"
+            - "&7head"
+        notFoundPlaceholder:
+          Name: "&bAdvanced not found text"
+          Lore:
+            - "&7Text of %state% on a head to"
+            - "&7find"
+    particles:
+      found:
+        enabled:
+          Name: "&bParticles on found heads"
+          Lore:
+            - "&7Particles above found heads"
+        type:
+          Name: "&bFound particle type"
+          Lore:
+            - "&7Particle name"
+        amount:
+          Name: "&bFound particle amount"
+          Lore:
+            - "&7Particles per head"
+        colors:
+          Name: "&bFound particle colors"
+          Lore:
+            - "&7Colors as r,g,b, one per line"
+      notFound:
+        enabled:
+          Name: "&bParticles on heads to find"
+          Lore:
+            - "&7Particles above heads to find"
+        type:
+          Name: "&bNot found particle type"
+          Lore:
+            - "&7Particle name"
+        amount:
+          Name: "&bNot found particle amount"
+          Lore:
+            - "&7Particles per head"
+        colors:
+          Name: "&bNot found particle colors"
+          Lore:
+            - "&7Colors as r,g,b, one per line"
+    progressBar:
+      totalBars:
+        Name: "&bProgress bar length"
+        Lore:
+          - "&7Number of symbols"
+      symbol:
+        Name: "&bProgress bar symbol"
+        Lore:
+          - "&7Symbol of the bar"
+      completedColor:
+        Name: "&bCompleted color"
+        Lore:
+          - "&7Color code of the done part"
+      notCompletedColor:
+        Name: "&bRemaining color"
+        Lore:
+          - "&7Color code of the remaining"
+          - "&7part"
+    hints:
+      enabled:
+        Name: "&bHints"
+        Lore:
+          - "&7Hint players near a head"
+      distance:
+        Name: "&bHint distance"
+        Lore:
+          - "&7Distance at which the hint"
+          - "&7starts"
+      frequency:
+        Name: "&bHint frequency"
+        Lore:
+          - "&7Chance of a hint at each check:"
+          - "&71 in this value, lower is more often"
+      mode:
+        Name: "&bHint mode"
+        Lore:
+          - "&7Sound or action bar"
+      message:
+        Name: "&bHint message"
+        Lore:
+          - "&7Action bar text"
+      sound:
+        sound:
+          Name: "&bHint sound"
+          Lore:
+            - "&7Sound played as a hint"
+        volume:
+          Name: "&bHint volume"
+          Lore:
+            - "&7Volume of the hint sound"
+  HuntBehaviorsTitle: "&8HeadBlocks &7- &bBehaviors"
+  HuntBehaviorsAddAction:
+    - "&eClick &7to add"
+  HuntBehaviorsSelectedActions:
+    - "&eClick &7to configure"
+    - "&eShift + right click &7to remove"
+  HuntBehaviorsExclusive: "&cOrdered and spawning heads cannot be combined: remove the other one first."
+  HuntBehaviorsSpawnNeedsNoHeads: "&cSpawning heads place their own heads: this hunt already has &e%headCount% &chead(s). Use a new hunt, or remove its heads first."
+  HuntBehaviorsRedrawQuestion: "&cRedraw the heads of every player?"
+  HuntBehaviorsRedrawLore:
     - ""
-    - "&7Tempo of the melody played on find"
+    - "&7These settings change the draw:"
+    - "&7each player gets new heads to find"
+  HuntBehaviorsRemoveQuestion: "&cRemove %behavior%&c?"
+  HuntBehaviorsOrderHint: "&7Ordered added: click the heads below to set the order in which they must be found."
+  HuntBehaviorsRemoveLore:
+    ordered:
+      - ""
+      - "&7The progress of every player"
+      - "&7in this hunt is reset"
+    timed:
+      - ""
+      - "&7The progress of every player"
+      - "&7in this hunt is reset"
+      - "&7Running timed runs stop and"
+      - "&7the start plate is removed"
+    spawn:
+      - ""
+      - "&7The progress of every player"
+      - "&7in this hunt is reset"
+      - "&7Spawned heads are removed"
+  ConfirmTitle: "&8HeadBlocks &7- &cConfirm"
+  ConfirmYes: "&a&lConfirm"
+  ConfirmNo: "&c&lCancel"
+  HuntIdentityTitle: "&8HeadBlocks &7- &bGeneral"
+  HuntIdentityName: "&bDisplay name"
+  HuntIdentityNameLore:
     - ""
-    - "&7Speed: &e%value%"
-    - "&eLeft click &7+0.25 &8(Shift +0.05)"
-    - "&eRight click &7-0.25 &8(Shift -0.05)"
-    - "&eDrop key (Q) &7to listen"
-  HuntSettingsAlways: "always visible"
-  HuntSettingsOff: "off"
-  HuntSettingsBlocks: "%value% blocks"
-  HuntSettingsValidate: "&a&lValidate"
+    - "&7Name shown to the players"
+    - ""
+    - "&eClick &7to type a new name in the chat"
+  HuntIdentityNamePrompt: "&7Type the new display name in the chat &8(color codes allowed, &7cancel &8to abort)"
+  HuntIdentityIcon: "&bIcon"
+  HuntIdentityIconLore:
+    - ""
+    - "&7Item shown in the hunt menus"
+    - ""
+    - "&eClick &7to use the item in your hand"
+  HuntIdentityIconEmpty: "&cHold an item in your hand to use it as the icon."
+  HuntIdentityPriority: "&bPriority"
+  HuntIdentityPriorityLore:
+    - ""
+    - "&7When areas overlap, the hunt"
+    - "&7with the highest priority wins"
+    - ""
+    - "&eLeft click &7+1 &8(Shift +10)"
+    - "&eRight click &7-1 &8(Shift -10)"
+  HuntIdentityState: "&bState"
+  HuntIdentityStateLore:
+    - ""
+    - "&7An inactive hunt cannot be played"
+    - ""
+    - "&eClick &7to toggle"
   BehaviorRequirementsName: "&dRequirements"
   BehaviorRequirementsLore:
     - ""
@@ -1033,7 +1554,6 @@ Gui:
     - "&7Players are teleported here if they leave"
     - "&a&lCLICK&8: &7Sneak at the wanted spot to set the point"
   AreaConfigLocation: "&e%world% &7(%x%, %y%, %z%)"
-  RequirementNotDefined: "&cNot defined"
   AreaConfigValidateBlockedLore:
     - ""
     - "&cThe area (and the return point if exit"
@@ -1193,6 +1713,6 @@ Help:
   Move: "&6/hb move&8: &7&oMove the HeadBlock to another location"
   Export: "&6/hb export database&8: &7&oExport the database to an SQL file with player data"
   Rename: "&6/hb rename <name>&8: &7&oRename target head"
-  Hunt: "&6/hb hunt <create|delete|enable|disable|list|info>&8: &7&oManage hunts"
+  Hunt: "&6/hb hunt <create|delete|enable|disable|edit|list|info>&8: &7&oManage hunts"
   Leave: "&6/hb leave&8: &7&oLeave the current timed run or hunt area"
   Spawn: "&6/hb spawn <hunt> <point|config|add|heads|reroll|clear>&8: &7&oManage the spots, settings and heads of a spawning heads hunt"

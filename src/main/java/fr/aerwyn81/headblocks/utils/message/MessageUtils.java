@@ -1,6 +1,8 @@
 package fr.aerwyn81.headblocks.utils.message;
 
 import com.google.common.base.Strings;
+import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.utils.message.color.IridiumColorAPI;
 import org.bukkit.Color;
 
@@ -13,6 +15,11 @@ public class MessageUtils {
     private MessageUtils() {
     }
 
+    public static String formatScore(double value) {
+        return java.math.BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString();
+    }
+
     /**
      * Format a message with chat format and color (& or hexa)
      * Support MC Version 12.2 -> 1.16+
@@ -20,11 +27,6 @@ public class MessageUtils {
      * @param message with {#RRGGBB}
      * @return Formatted string to be displayed by SpigotAPI
      */
-    public static String formatScore(double value) {
-        return java.math.BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP)
-                .stripTrailingZeros().toPlainString();
-    }
-
     public static String colorize(String message) {
         return IridiumColorAPI.process(message);
     }
@@ -41,6 +43,12 @@ public class MessageUtils {
      */
     public static String centerMessage(String message) {
         return message.contains("{center}") ? sendCenteredString(message.replace("{center}", "")) : message;
+    }
+
+    public static String createProgressBar(int current, int max, HuntConfig config) {
+        return createProgressBar(current, max, config.get(HuntConfigKeys.PROGRESS_BAR_BARS),
+                config.get(HuntConfigKeys.PROGRESS_BAR_SYMBOL), config.get(HuntConfigKeys.PROGRESS_BAR_COMPLETED_COLOR),
+                config.get(HuntConfigKeys.PROGRESS_BAR_NOT_COMPLETED_COLOR));
     }
 
     /**

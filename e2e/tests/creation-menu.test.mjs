@@ -47,36 +47,46 @@ async function validate(name) {
     return server.readYaml(`hunts/${name}.yml`);
 }
 
-test('the settings menu writes its values to the hunt', async () => {
+const CLICK_PAGE = 10;
+const DISPLAY_PAGE = 14;
+const MELODY_SPEED = 12;
+const RENDERING = 1;
+
+function back() {
+    const slot = slotNamed(/Back/);
+    assert.notEqual(slot, -1, 'a back button');
+    return click(slot);
+}
+
+test('the settings of the creation are the pages of the edit menu', async () => {
     await create('tuned');
     await click(SETTINGS);
 
-    await click(10);
-    await click(12, {shift: true});
-    await click(12, {right: true});
-    await click(14, {right: true, shift: true});
-    await click(16, {right: true});
-    assert.equal(itemAt(10), 'lime_dye');
+    await click(CLICK_PAGE);
+    await click(MELODY_SPEED, {right: true});
+    await click(MELODY_SPEED, {right: true});
+    await back();
 
-    await click(31);
+    await click(DISPLAY_PAGE);
+    await click(RENDERING);
+    await back();
+    await back();
+
     const hunt = await validate('tuned');
-    assert.equal(hunt.config.spin.enabled, true);
-    assert.equal(hunt.config.rendering.revealDistance, 4);
-    assert.equal(hunt.config.hints.distance, 11);
-    assert.equal(hunt.config.headClick.melodySpeed, 0.75);
+    assert.equal(hunt.config.headClick.melodySpeed, 0.5);
+    assert.equal(hunt.config.rendering.mode, 'DISPLAY');
 });
 
-test('leaving the settings menu with back keeps the defaults', async () => {
+test('opening the settings without changing anything keeps config.yml', async () => {
     await create('plain');
     await click(SETTINGS);
-    await click(10);
-    const back = slotNamed(/Back/);
-    assert.notEqual(back, -1, 'a back button');
-    await click(back);
+    await click(CLICK_PAGE);
+    await back();
+    await back();
 
     const hunt = await validate('plain');
-    assert.equal(hunt.config?.spin, undefined, 'no spin written');
-    assert.equal(hunt.config?.rendering?.revealDistance, undefined);
+    assert.equal(hunt.config?.headClick, undefined, 'no click setting written');
+    assert.equal(hunt.config?.rendering, undefined, 'no rendering written');
 });
 
 test('spawning heads and ordered replace each other', async () => {

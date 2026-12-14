@@ -3,6 +3,7 @@ package fr.aerwyn81.headblocks.services;
 import fr.aerwyn81.headblocks.data.HeadLocation;
 import fr.aerwyn81.headblocks.data.TieredReward;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.utils.bukkit.CommandDispatcher;
 import fr.aerwyn81.headblocks.utils.bukkit.PlayerUtils;
 import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
@@ -16,77 +17,20 @@ import java.util.function.UnaryOperator;
 
 public class RewardService {
 
-    private final ConfigService configService;
     private final PlaceholdersService placeholdersService;
     private final SchedulerAdapter scheduler;
     private final CommandDispatcher cmdDispatcher;
 
     // --- Constructor ---
 
-    public RewardService(ConfigService configService, PlaceholdersService placeholdersService,
-                         SchedulerAdapter scheduler, CommandDispatcher cmdDispatcher) {
-        this.configService = configService;
+    public RewardService(PlaceholdersService placeholdersService, SchedulerAdapter scheduler,
+                         CommandDispatcher cmdDispatcher) {
         this.placeholdersService = placeholdersService;
         this.scheduler = scheduler;
         this.cmdDispatcher = cmdDispatcher;
     }
 
     // --- Instance methods ---
-
-    public void giveReward(Player p, List<UUID> playerHeads, HeadLocation headLocation) {
-        UnaryOperator<String> parser = text -> placeholdersService.parse(p.getName(), p.getUniqueId(), headLocation, text);
-        TieredReward tieredReward = findTieredReward(configService::tieredRewards, playerHeads);
-        if (tieredReward != null) {
-            List<String> messages = tieredReward.messages();
-            if (!messages.isEmpty()) {
-                p.sendMessage(placeholdersService.parse(p, headLocation, messages));
-            }
-
-            scheduler.runTaskLater(() -> runTieredReward(p, tieredReward, parser), 1L);
-        }
-
-        if (!configService.preventMessagesOnTieredRewardsLevel() || tieredReward == null) {
-            List<String> messages = configService.headClickMessages();
-            if (!messages.isEmpty()) {
-                p.sendMessage(placeholdersService.parse(p, headLocation, messages));
-            }
-        }
-
-        if (configService.preventCommandsOnTieredRewardsLevel() && tieredReward != null) {
-            return;
-        }
-
-        var isRandomCommand = configService.headClickCommandsRandomized();
-        var headClickCommands = configService.headClickCommands();
-
-        if (headClickCommands.isEmpty()) {
-            return;
-        }
-
-        runHeadClickCommands(headClickCommands, isRandomCommand, parser);
-    }
-
-    public boolean hasPlayerSlotsRequired(Player player, List<UUID> playerHeads) {
-        var slotsRequired = configService.headClickCommandsSlotsRequired();
-
-        if (slotsRequired != -1 && PlayerUtils.getEmptySlots(player) < slotsRequired) {
-            return false;
-        }
-
-        if (configService.tieredRewards().isEmpty()) {
-            return true;
-        }
-
-        var tieredReward = configService.tieredRewards().stream()
-                .filter(t -> t.level() == playerHeads.size())
-                .findFirst()
-                .orElse(null);
-
-        return tieredReward == null ||
-                tieredReward.slotsRequired() == -1 || PlayerUtils.getEmptySlots(player) >= tieredReward.slotsRequired();
-    }
-
-    // --- Hunt-aware overloads ---
 
     public void giveReward(Player p, List<UUID> playerHeads, HeadLocation headLocation, HuntConfig huntConfig) {
         giveReward(p, playerHeads, headLocation, huntConfig, null);
@@ -104,18 +48,18 @@ public class RewardService {
             scheduler.runTaskLater(() -> runTieredReward(p, tieredReward, parser), 1L);
         }
 
-        if (!configService.preventMessagesOnTieredRewardsLevel() || tieredReward == null) {
+        if (!huntConfig.get(HuntConfigKeys.PREVENT_MESSAGES_ON_TIER) || tieredReward == null) {
             List<String> messages = huntConfig.getHeadClickMessages();
             if (!messages.isEmpty()) {
                 p.sendMessage(placeholdersService.parse(p, headLocation, messages, huntId));
             }
         }
 
-        if (configService.preventCommandsOnTieredRewardsLevel() && tieredReward != null) {
+        if (huntConfig.get(HuntConfigKeys.PREVENT_COMMANDS_ON_TIER) && tieredReward != null) {
             return;
         }
 
-        var isRandomCommand = configService.headClickCommandsRandomized();
+        var isRandomCommand = huntConfig.get(HuntConfigKeys.HEAD_CLICK_RANDOMIZE_COMMANDS);
         var headClickCommands = huntConfig.getHeadClickCommands();
 
         if (headClickCommands.isEmpty()) {
@@ -172,7 +116,7 @@ public class RewardService {
     }
 
     public boolean hasPlayerSlotsRequired(Player player, List<UUID> playerHeads, HuntConfig huntConfig) {
-        var slotsRequired = configService.headClickCommandsSlotsRequired();
+        int slotsRequired = huntConfig.get(HuntConfigKeys.HEAD_CLICK_SLOTS_REQUIRED);
 
         if (slotsRequired != -1 && PlayerUtils.getEmptySlots(player) < slotsRequired) {
             return false;

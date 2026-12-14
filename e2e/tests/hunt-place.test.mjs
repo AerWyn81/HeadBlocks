@@ -78,7 +78,8 @@ test('ground the hunt cannot use places nothing', async () => {
 test('a scattered head can be found, and stays after a restart', async () => {
     const at = locations()[0];
     const ground = groundOf(at);
-    await player.moveTo(Math.floor(at.x) + 1, origin.y, Math.floor(at.z));
+    const towardsCenter = Math.floor(at.x) > origin.x ? -1 : 1;
+    await player.moveTo(Math.floor(at.x) + towardsCenter, origin.y, Math.floor(at.z));
 
     const chat = player.mark();
     await player.claimHead(ground);

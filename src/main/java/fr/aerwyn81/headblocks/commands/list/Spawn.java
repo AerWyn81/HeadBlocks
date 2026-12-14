@@ -8,6 +8,7 @@ import fr.aerwyn81.headblocks.data.hunt.behavior.Behavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnDraft;
 import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnPoint;
+import fr.aerwyn81.headblocks.services.SpawnConfigChange;
 import fr.aerwyn81.headblocks.services.SpawnPool;
 import fr.aerwyn81.headblocks.services.SpawnService;
 import fr.aerwyn81.headblocks.utils.bukkit.HeadUtils;
@@ -18,7 +19,6 @@ import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.command.CommandSender;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -203,7 +203,7 @@ public class Spawn implements Cmd {
 
         draft.points = new ArrayList<>(current.points());
         var updated = draft.build(registry);
-        if (current.perPlayer() && !sameSettings(current, updated)) {
+        if (SpawnConfigChange.redrawsPool(current, updated)) {
             pendingConfigs.put(player.getUniqueId(), new PendingConfig(hunt.getId(), draft));
             player.sendMessage(registry.getLanguageService().message("Messages.SpawnPoolReplaceConfirm")
                     .replace(HUNT_PLACEHOLDER, hunt.getId())
@@ -234,24 +234,7 @@ public class Spawn implements Cmd {
     }
 
     private void save(Player player, HBHunt hunt, SpawnBehavior current, SpawnBehavior updated) {
-        var behaviors = new ArrayList<Behavior>(hunt.getBehaviors());
-        behaviors.replaceAll(behavior -> behavior == current ? updated : behavior);
-        hunt.setBehaviors(behaviors);
-
-        registry.getHuntConfigService().saveHunt(hunt);
-        registry.getStorageService().incrementHuntVersion();
-        registry.getAreaEnforcementService().sanitizeAreaHunts();
-
-        boolean replacesPool = current.perPlayer() && updated.perPlayer() && !sameSettings(current, updated);
-        if (current.perPlayer() && !updated.perPlayer()) {
-            registry.getSpawnService().pool().clear(hunt);
-        }
-        if (replacesPool) {
-            registry.getSpawnService().pool().reroll(hunt, placed -> {
-            });
-        } else {
-            registry.getSpawnService().reconfigure(hunt);
-        }
+        boolean replacesPool = SpawnConfigChange.apply(registry, hunt, current, updated);
 
         player.sendMessage(registry.getLanguageService().message("Messages.SpawnConfigSaved")
                 .replace(HUNT_PLACEHOLDER, hunt.getId())
@@ -395,7 +378,7 @@ public class Spawn implements Cmd {
     }
 
     private void replace(HBHunt hunt, SpawnBehavior behavior, List<SpawnPoint> points) {
-        var behaviors = new ArrayList<Behavior>(hunt.getBehaviors());
+        var behaviors = new ArrayList<>(hunt.getBehaviors());
         behaviors.replaceAll(current -> current == behavior ? behavior.withPoints(points) : current);
         hunt.setBehaviors(behaviors);
 
@@ -403,14 +386,6 @@ public class Spawn implements Cmd {
         registry.getStorageService().incrementHuntVersion();
         registry.getAreaEnforcementService().sanitizeAreaHunts();
         registry.getSpawnService().refresh(hunt);
-    }
-
-    static boolean sameSettings(SpawnBehavior first, SpawnBehavior second) {
-        var a = new YamlConfiguration();
-        var b = new YamlConfiguration();
-        first.saveTo(a.createSection("spawn"));
-        second.saveTo(b.createSection("spawn"));
-        return a.saveToString().equals(b.saveToString());
     }
 
     private static SpawnBehavior behaviorOf(HBHunt hunt) {

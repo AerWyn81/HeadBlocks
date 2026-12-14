@@ -7,11 +7,11 @@ import fr.aerwyn81.headblocks.data.head.visual.RenderMode;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
-import fr.aerwyn81.headblocks.data.hunt.behavior.Behavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.FreeBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.TimedBehavior;
 import fr.aerwyn81.headblocks.services.*;
 import fr.aerwyn81.headblocks.services.gui.types.BehaviorSelectionGui;
+import fr.aerwyn81.headblocks.services.gui.types.HuntEditGui;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
 import fr.aerwyn81.headblocks.utils.message.MessageUtils;
 import org.bukkit.Bukkit;
@@ -368,7 +368,7 @@ class HBHuntCommandTest {
             when(timed.startPlateLocation()).thenReturn(plate);
 
             HBHunt hunt = huntMock();
-            when(hunt.getBehaviors()).thenReturn(java.util.List.<Behavior>of(timed));
+            when(hunt.getBehaviors()).thenReturn(java.util.List.of(timed));
             when(hunt.getHeadUUIDs()).thenReturn(java.util.Set.of());
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
 
@@ -429,17 +429,12 @@ class HBHuntCommandTest {
         void enableSuccess() throws InternalException {
             HBHunt hunt = huntMock();
             when(hunt.isActive()).thenReturn(false);
-            when(hunt.getState()).thenReturn(HuntState.INACTIVE);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
+            when(huntService.switchState(hunt, HuntState.ACTIVE)).thenReturn(true);
 
-            try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-                PluginManager pm = mock(PluginManager.class);
-                bukkit.when(Bukkit::getPluginManager).thenReturn(pm);
+            huntCommand.perform(consoleSender, new String[]{"hunt", "enable", "myhunt"});
 
-                huntCommand.perform(consoleSender, new String[]{"hunt", "enable", "myhunt"});
-
-                verify(huntService).changeState(hunt, HuntState.ACTIVE);
-            }
+            verify(languageService).message("Messages.HuntEnabled");
         }
 
         @Test
@@ -464,17 +459,12 @@ class HBHuntCommandTest {
         void disableSuccess() throws InternalException {
             HBHunt hunt = huntMock();
             when(hunt.isActive()).thenReturn(true);
-            when(hunt.getState()).thenReturn(HuntState.ACTIVE);
             when(huntService.getHuntById("myhunt")).thenReturn(hunt);
+            when(huntService.switchState(hunt, HuntState.INACTIVE)).thenReturn(true);
 
-            try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-                PluginManager pm = mock(PluginManager.class);
-                bukkit.when(Bukkit::getPluginManager).thenReturn(pm);
+            huntCommand.perform(consoleSender, new String[]{"hunt", "disable", "myhunt"});
 
-                huntCommand.perform(consoleSender, new String[]{"hunt", "disable", "myhunt"});
-
-                verify(huntService).changeState(hunt, HuntState.INACTIVE);
-            }
+            verify(languageService).message("Messages.HuntDisabled");
         }
     }
 
@@ -504,6 +494,95 @@ class HBHuntCommandTest {
             huntCommand.perform(consoleSender, new String[]{"hunt", "list"});
 
             verify(consoleSender, times(2)).sendMessage(anyString());
+        }
+    }
+
+    @Nested
+    class Edit {
+        @Test
+        void withoutTheEditPermission_isRefused() {
+            when(playerSender.hasPermission("headblocks.admin.edit")).thenReturn(false);
+
+            huntCommand.perform(playerSender, new String[]{"hunt", "edit", "myhunt"});
+
+            verify(languageService).message("Messages.NoPermission");
+            verify(guiService, never()).getHuntEditGui();
+        }
+
+        @Test
+        void fromTheConsole_isPlayerOnly() {
+            huntCommand.perform(consoleSender, new String[]{"hunt", "edit", "myhunt"});
+
+            verify(languageService).message("Messages.PlayerOnly");
+        }
+
+        @Test
+        void withoutAHunt_sendsUsage() {
+            when(playerSender.hasPermission("headblocks.admin.edit")).thenReturn(true);
+
+            huntCommand.perform(playerSender, new String[]{"hunt", "edit"});
+
+            verify(languageService).message("Messages.HuntEditUsage");
+        }
+
+        @Test
+        void unknownHunt_sendsNotFound() {
+            when(playerSender.hasPermission("headblocks.admin.edit")).thenReturn(true);
+
+            huntCommand.perform(playerSender, new String[]{"hunt", "edit", "nope"});
+
+            verify(languageService).message("Messages.HuntNotFound");
+        }
+
+        @Test
+        void opensTheEditMenuOfTheHunt() {
+            when(playerSender.hasPermission("headblocks.admin.edit")).thenReturn(true);
+            when(huntService.getHuntById("myhunt")).thenReturn(huntMock());
+            var editGui = mock(HuntEditGui.class);
+            when(guiService.getHuntEditGui()).thenReturn(editGui);
+
+            huntCommand.perform(playerSender, new String[]{"hunt", "EDIT", "MyHunt"});
+
+            verify(editGui).open(playerSender, "myhunt");
+        }
+
+        @Test
+        void list_forAnEditor_sendsClickableLines() {
+            HBHunt hunt = huntMock();
+            when(hunt.getId()).thenReturn("myhunt");
+            when(hunt.getState()).thenReturn(HuntState.ACTIVE);
+            when(huntService.getAllHunts()).thenReturn(java.util.List.of(hunt));
+            when(playerSender.hasPermission("headblocks.admin.edit")).thenReturn(true);
+            var spigot = mock(Player.Spigot.class);
+            when(playerSender.spigot()).thenReturn(spigot);
+
+            huntCommand.perform(playerSender, new String[]{"hunt", "list"});
+
+            var captor = org.mockito.ArgumentCaptor.forClass(net.md_5.bungee.api.chat.BaseComponent.class);
+            verify(spigot).sendMessage(captor.capture());
+            assertThat(captor.getValue().getClickEvent().getValue()).isEqualTo("/hb hunt edit myhunt");
+        }
+
+        @Test
+        void list_withoutTheEditPermission_sendsPlainLines() {
+            HBHunt hunt = huntMock();
+            when(hunt.getId()).thenReturn("myhunt");
+            when(hunt.getState()).thenReturn(HuntState.ACTIVE);
+            when(huntService.getAllHunts()).thenReturn(java.util.List.of(hunt));
+            when(playerSender.hasPermission("headblocks.admin.edit")).thenReturn(false);
+
+            huntCommand.perform(playerSender, new String[]{"hunt", "list"});
+
+            verify(playerSender, times(2)).sendMessage(anyString());
+            verify(playerSender, never()).spigot();
+        }
+
+        @Test
+        void tabComplete_offersEditAndTheHuntNames() {
+            when(huntService.getHuntNames()).thenReturn(java.util.List.of("default", "easter"));
+
+            assertThat(huntCommand.tabComplete(playerSender, new String[]{"hunt", "ed"})).containsExactly("edit");
+            assertThat(huntCommand.tabComplete(playerSender, new String[]{"hunt", "edit", "ea"})).containsExactly("easter");
         }
     }
 
@@ -775,6 +854,7 @@ class HBHuntCommandTest {
         @Test
         void success_withPlayerName() throws InternalException {
             HBHunt hunt = huntMock();
+            when(hunt.getConfig()).thenReturn(new HuntConfig(configService));
             when(hunt.getId()).thenReturn("myhunt");
             when(hunt.getDisplayName()).thenReturn("My Hunt");
             when(hunt.getTargetCount()).thenReturn(5);
@@ -791,6 +871,7 @@ class HBHuntCommandTest {
             when(configService.progressBarNotCompletedColor()).thenReturn("&c");
 
             try (MockedStatic<MessageUtils> mu = mockStatic(MessageUtils.class)) {
+                mu.when(() -> MessageUtils.createProgressBar(anyInt(), anyInt(), any(HuntConfig.class))).thenCallRealMethod();
                 mu.when(() -> MessageUtils.createProgressBar(anyInt(), anyInt(), anyInt(), anyString(), anyString(), anyString()))
                         .thenReturn("[||||||----]");
 

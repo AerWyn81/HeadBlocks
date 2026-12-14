@@ -223,7 +223,7 @@ class HeadVisibilityServiceTest {
         }).when(scheduler).runNow(any(Player.class), any(Runnable.class));
 
         try (MockedStatic<org.bukkit.Bukkit> bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(invocation -> List.of(player));
+            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(_ -> List.of(player));
 
             visibilityService.onSpawned(head, List.of(entity));
         }
@@ -243,7 +243,7 @@ class HeadVisibilityServiceTest {
         }).when(scheduler).runNow(any(Player.class), any(Runnable.class));
 
         try (MockedStatic<org.bukkit.Bukkit> bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(invocation -> List.of(player, other));
+            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(_ -> List.of(player, other));
 
             visibilityService.onSpawned(head, List.of(entity));
         }
@@ -277,7 +277,7 @@ class HeadVisibilityServiceTest {
         when(storageService.getHeadsPlayer(playerUuid)).thenReturn(future);
 
         try (MockedStatic<org.bukkit.Bukkit> bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(invocation -> List.of(player));
+            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(_ -> List.of(player));
 
             visibilityService.loadOnlinePlayers();
         }
@@ -365,7 +365,7 @@ class HeadVisibilityServiceTest {
 
     @Test
     void spawned_restrictedHunt_hidesItEvenWithoutFoundHiding() {
-        when(configService.isHideFoundHeads()).thenReturn(false);
+        lenient().when(configService.isHideFoundHeads()).thenReturn(false);
         huntOfHead(4);
         doAnswer(invocation -> {
             ((Runnable) invocation.getArgument(1)).run();
@@ -373,7 +373,7 @@ class HeadVisibilityServiceTest {
         }).when(scheduler).runNow(any(Player.class), any(Runnable.class));
 
         try (MockedStatic<org.bukkit.Bukkit> bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(invocation -> List.of(player));
+            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(_ -> List.of(player));
 
             visibilityService.onSpawned(head, List.of(entity));
         }
@@ -419,7 +419,7 @@ class HeadVisibilityServiceTest {
             return null;
         }).when(scheduler).runNow(any(Player.class), any(Runnable.class));
         try (MockedStatic<org.bukkit.Bukkit> bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(invocation -> List.of(player));
+            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenAnswer(_ -> List.of(player));
             task.getValue().run();
         }
         verify(player).hideEntity(plugin, entity);
@@ -469,5 +469,22 @@ class HeadVisibilityServiceTest {
         joinWith(player, Set.of(headUuid));
 
         verify(player).hideEntity(plugin, entity);
+    }
+
+    @Test
+    void hidesFound_aHeadOfAHunt_followsItsHunt() {
+        lenient().when(configService.isHideFoundHeads()).thenReturn(false);
+        var hunt = huntOfHead(0);
+        when(hunt.hidesFoundHeads()).thenReturn(true);
+
+        assertThat(visibilityService.hidesFound(head)).isTrue();
+    }
+
+    @Test
+    void hidesFound_aHeadWithoutHunt_followsConfigYml() {
+        when(head.getHuntId()).thenReturn("gone");
+        when(configService.isHideFoundHeads()).thenReturn(true);
+
+        assertThat(visibilityService.hidesFound(head)).isTrue();
     }
 }

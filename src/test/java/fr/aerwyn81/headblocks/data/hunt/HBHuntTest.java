@@ -6,6 +6,7 @@ import fr.aerwyn81.headblocks.data.hunt.behavior.BehaviorResult;
 import fr.aerwyn81.headblocks.data.hunt.behavior.FreeBehavior;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementResult;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementSet;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.services.ConfigService;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class HBHuntTest {
         HBHunt hunt = new HBHunt(configService, "test", "Test Hunt", HuntState.ACTIVE, 1, "DIAMOND");
 
         assertThat(hunt.getBehaviors()).hasSize(1);
-        assertThat(hunt.getBehaviors().get(0)).isInstanceOf(FreeBehavior.class);
+        assertThat(hunt.getBehaviors().getFirst()).isInstanceOf(FreeBehavior.class);
     }
 
     @Test
@@ -133,7 +134,7 @@ class HBHuntTest {
         hunt.setBehaviors(null);
 
         assertThat(hunt.getBehaviors()).hasSize(1);
-        assertThat(hunt.getBehaviors().get(0)).isInstanceOf(FreeBehavior.class);
+        assertThat(hunt.getBehaviors().getFirst()).isInstanceOf(FreeBehavior.class);
     }
 
     @Test
@@ -142,7 +143,7 @@ class HBHuntTest {
         hunt.setBehaviors(Collections.emptyList());
 
         assertThat(hunt.getBehaviors()).hasSize(1);
-        assertThat(hunt.getBehaviors().get(0)).isInstanceOf(FreeBehavior.class);
+        assertThat(hunt.getBehaviors().getFirst()).isInstanceOf(FreeBehavior.class);
     }
 
     @Test
@@ -416,5 +417,33 @@ class HBHuntTest {
                         fr.aerwyn81.headblocks.data.hunt.behavior.spawn.SpawnOptions.Scoring.POINTS), List.of())));
 
         assertThat(hunt.scoresPoints()).isTrue();
+    }
+
+    @Test
+    void hidesFoundHeads_followsConfigYmlByDefault() {
+        when(configService.isHideFoundHeads()).thenReturn(true);
+        HBHunt hunt = new HBHunt(configService, "test", "Test", HuntState.ACTIVE, 1, "DIAMOND");
+
+        assertThat(hunt.hidesFoundHeads()).isTrue();
+    }
+
+    @Test
+    void hidesFoundHeads_theHuntWinsOverConfigYml() {
+        lenient().when(configService.isHideFoundHeads()).thenReturn(true);
+        HBHunt hunt = new HBHunt(configService, "test", "Test", HuntState.ACTIVE, 1, "DIAMOND");
+        hunt.getConfig().set(HuntConfigKeys.HIDE_FOUND_HEADS, false);
+
+        assertThat(hunt.hidesFoundHeads()).isFalse();
+    }
+
+    @Test
+    void hidesFoundHeads_alwaysForAHuntPerPlayer() {
+        HBHunt hunt = new HBHunt(configService, "test", "Test", HuntState.ACTIVE, 1, "DIAMOND");
+        hunt.getConfig().set(HuntConfigKeys.HIDE_FOUND_HEADS, false);
+        hunt.setBehaviors(List.of(new fr.aerwyn81.headblocks.data.hunt.behavior.FreeBehavior(),
+                fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehaviors.perPlayer(null,
+                        fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior.Placement.AREA, List.of(), 2, 4, List.of())));
+
+        assertThat(hunt.hidesFoundHeads()).isTrue();
     }
 }

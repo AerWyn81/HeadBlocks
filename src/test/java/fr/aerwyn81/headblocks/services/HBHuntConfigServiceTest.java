@@ -17,6 +17,7 @@ import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementSet;
 import fr.aerwyn81.headblocks.data.hunt.requirement.area.AreaMessageMode;
 import fr.aerwyn81.headblocks.data.hunt.requirement.types.AreaRequirement;
 import fr.aerwyn81.headblocks.data.hunt.requirement.types.PermissionRequirement;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.utils.bukkit.PluginProvider;
 import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
 import org.bukkit.Bukkit;
@@ -71,7 +72,7 @@ class HBHuntConfigServiceTest {
     void setUp() {
         lenient().when(pluginProvider.getDataFolder()).thenReturn(tempDir.toFile());
 
-        // Mock all ConfigService methods used in generateDefaultFromConfig()
+        // Mock all ConfigService methods used in generateDefaultHunt()
         lenient().when(configService.headClickMessages()).thenReturn(new ArrayList<>());
         lenient().when(configService.headClickTitleEnabled()).thenReturn(false);
         lenient().when(configService.headClickTitleFirstLine()).thenReturn("");
@@ -691,6 +692,57 @@ class HBHuntConfigServiceTest {
     }
 
     @Test
+    void saveAndLoad_settingsThatWereGlobalOnly_roundTrip() {
+        HBHunt hunt = new HBHunt(configService, "effects", "Effects", HuntState.ACTIVE, 1, "CHEST");
+        var config = hunt.getConfig();
+        config.set(HuntConfigKeys.HEAD_CLICK_FIREWORK_COLORS, List.of(org.bukkit.Color.fromRGB(255, 0, 10)));
+        config.set(HuntConfigKeys.HINT_SOUND, com.cryptomorin.xseries.XSound.BLOCK_NOTE_BLOCK_BELL);
+        config.set(HuntConfigKeys.PARTICLES_FOUND_COLORS, List.of("0,255,0"));
+        config.set(HuntConfigKeys.PROGRESS_BAR_SYMBOL, "#");
+        config.set(HuntConfigKeys.PREVENT_MESSAGES_ON_TIER, true);
+
+        huntConfigService.saveHunt(hunt);
+        var loaded = huntConfigService.loadHunt(new File(tempDir.toFile(), "hunts/effects.yml")).getConfig();
+
+        assertThat(loaded.get(HuntConfigKeys.HEAD_CLICK_FIREWORK_COLORS)).containsExactly(org.bukkit.Color.fromRGB(255, 0, 10));
+        assertThat(loaded.get(HuntConfigKeys.HINT_SOUND)).isEqualTo(com.cryptomorin.xseries.XSound.BLOCK_NOTE_BLOCK_BELL);
+        assertThat(loaded.get(HuntConfigKeys.PARTICLES_FOUND_COLORS)).containsExactly("0,255,0");
+        assertThat(loaded.get(HuntConfigKeys.PROGRESS_BAR_SYMBOL)).isEqualTo("#");
+        assertThat(loaded.get(HuntConfigKeys.PREVENT_MESSAGES_ON_TIER)).isTrue();
+    }
+
+    @Test
+    void saveHunt_aResetSetting_isRemovedFromTheFile() throws IOException {
+        File file = new File(tempDir.toFile(), "hunts/reset.yml");
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("id", "reset");
+        yaml.set("config.rendering.glow", true);
+        yaml.save(file);
+        HBHunt hunt = huntConfigService.loadHunt(file);
+
+        hunt.getConfig().reset(HuntConfigKeys.RENDERING_GLOW);
+        huntConfigService.saveHunt(hunt);
+
+        assertThat(YamlConfiguration.loadConfiguration(file).contains("config.rendering")).isFalse();
+    }
+
+    @Test
+    void saveAndLoad_anEmptyList_staysAnOverride() throws IOException {
+        File file = new File(tempDir.toFile(), "hunts/silent.yml");
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("id", "silent");
+        yaml.save(file);
+        HBHunt hunt = huntConfigService.loadHunt(file);
+
+        hunt.getConfig().set(HuntConfigKeys.HEAD_CLICK_COMMANDS, List.of());
+        huntConfigService.saveHunt(hunt);
+        HBHunt reloaded = huntConfigService.loadHunt(file);
+
+        assertThat(reloaded.getConfig().isOverridden(HuntConfigKeys.HEAD_CLICK_COMMANDS)).isTrue();
+        assertThat(reloaded.getConfig().get(HuntConfigKeys.HEAD_CLICK_COMMANDS)).isEmpty();
+    }
+
+    @Test
     void loadHuntConfig_readsHologramConfigValues() throws IOException {
         File file = new File(tempDir.toFile(), "hunts/holoconfig.yml");
         YamlConfiguration yaml = new YamlConfiguration();
@@ -840,109 +892,71 @@ class HBHuntConfigServiceTest {
         assertThat(hc.getParticlesFoundAmount()).isEqualTo(3);
     }
 
-    // --- generateDefaultFromConfig with non-empty values ---
+    // --- default hunt follows config.yml ---
 
-    @Test
-    void generateDefaultFromConfig_writesHeadClickSettings() {
-        YamlConfiguration yaml = generateDefaultFromRichConfig();
+    private File defaultFile() {
+        return new File(tempDir.toFile(), "hunts/default.yml");
+    }
 
-        String p = "config.";
-        assertThat(yaml.getStringList(p + "headClick.messages")).containsExactly("Click message!");
-        assertThat(yaml.getBoolean(p + "headClick.title.enabled")).isTrue();
-        assertThat(yaml.getString(p + "headClick.title.firstLine")).isEqualTo("&eTitle");
-        assertThat(yaml.getString(p + "headClick.title.subTitle")).isEqualTo("&7Sub");
-        assertThat(yaml.getInt(p + "headClick.title.fadeIn")).isEqualTo(5);
-        assertThat(yaml.getInt(p + "headClick.title.stay")).isEqualTo(40);
-        assertThat(yaml.getInt(p + "headClick.title.fadeOut")).isEqualTo(10);
-        assertThat(yaml.getString(p + "headClick.sound.found")).isEqualTo("PLING");
-        assertThat(yaml.getString(p + "headClick.sound.alreadyOwn")).isEqualTo("ANVIL");
-        assertThat(yaml.getBoolean(p + "headClick.firework.enabled")).isTrue();
-        assertThat(yaml.getStringList(p + "headClick.commands")).containsExactly("cmd1", "cmd2");
-        assertThat(yaml.getBoolean(p + "headClick.eject.enabled")).isTrue();
-        assertThat(yaml.getDouble(p + "headClick.eject.power")).isEqualTo(3.0);
+    private void forgetMigrations() {
+        assertThat(new File(tempDir.toFile(), ".migrations").delete()).isTrue();
     }
 
     @Test
-    void generateDefaultFromConfig_writesDisplaySettings() {
-        YamlConfiguration yaml = generateDefaultFromRichConfig();
+    void generateDefaultHunt_writesNoSettingSoTheHuntFollowsConfigYml() {
+        when(configService.hintDistanceBlocks()).thenReturn(24);
+        assertThat(defaultFile().delete()).isTrue();
 
-        String p = "config.";
-        assertThat(yaml.getBoolean(p + "holograms.found.enabled")).isFalse();
-        assertThat(yaml.getBoolean(p + "holograms.notFound.enabled")).isTrue();
-        assertThat(yaml.getStringList(p + "holograms.found.lines")).containsExactly("Found line");
-        assertThat(yaml.getStringList(p + "holograms.notFound.lines")).containsExactly("NotFound line");
-        assertThat(yaml.getInt(p + "hints.distance")).isEqualTo(24);
-        assertThat(yaml.getInt(p + "hints.frequency")).isEqualTo(8);
-        assertThat(yaml.contains(p + "spin")).isFalse();
-        assertThat(yaml.getBoolean(p + "particles.found.enabled")).isTrue();
-        assertThat(yaml.getString(p + "particles.found.type")).isEqualTo("FLAME");
-        assertThat(yaml.getInt(p + "particles.found.amount")).isEqualTo(10);
-        assertThat(yaml.getBoolean(p + "particles.notFound.enabled")).isTrue();
-        assertThat(yaml.getString(p + "particles.notFound.type")).isEqualTo("HEART");
-        assertThat(yaml.getInt(p + "particles.notFound.amount")).isEqualTo(7);
+        huntConfigService.generateDefaultHunt();
+
+        var yaml = YamlConfiguration.loadConfiguration(defaultFile());
+        assertThat(yaml.getString("id")).isEqualTo("default");
+        assertThat(yaml.contains("config")).isFalse();
+        assertThat(huntConfigService.loadHunt(defaultFile()).getConfig().getHintDistance()).isEqualTo(24);
     }
 
     @Test
-    void generateDefaultFromConfig_writesTieredRewards() {
-        YamlConfiguration yaml = generateDefaultFromRichConfig();
+    void initialize_dropsFromTheDefaultHuntTheValuesCopiedFromConfigYml() throws IOException {
+        when(configService.hintDistanceBlocks()).thenReturn(16);
+        when(configService.headClickMessages()).thenReturn(List.of("from config.yml"));
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(defaultFile());
+        yaml.set("config.hints.distance", 16);
+        yaml.set("config.headClick.messages", List.of("mine"));
+        yaml.set("config.spin.enabled", false);
+        yaml.save(defaultFile());
+        forgetMigrations();
 
-        String p = "config.";
-        assertThat(yaml.getStringList(p + "tieredRewards.1.messages")).containsExactly("Tier msg");
-        assertThat(yaml.getStringList(p + "tieredRewards.1.commands")).containsExactly("tier cmd");
-        assertThat(yaml.getStringList(p + "tieredRewards.1.broadcast")).containsExactly("tier bcast");
-        assertThat(yaml.getInt(p + "tieredRewards.1.slotsRequired")).isEqualTo(5);
-        assertThat(yaml.getBoolean(p + "tieredRewards.1.randomizeCommands")).isTrue();
-    }
+        huntConfigService.initialize();
 
-    private YamlConfiguration generateDefaultFromRichConfig() {
-        // Delete existing default.yml, set up rich ConfigService stubs, then regenerate
-        File defaultFile = new File(tempDir.toFile(), "hunts/default.yml");
-        assertThat(defaultFile.delete()).isTrue();
-
-        lenient().when(configService.headClickMessages()).thenReturn(List.of("Click message!"));
-        lenient().when(configService.headClickTitleEnabled()).thenReturn(true);
-        lenient().when(configService.headClickTitleFirstLine()).thenReturn("&eTitle");
-        lenient().when(configService.headClickTitleSubTitle()).thenReturn("&7Sub");
-        lenient().when(configService.headClickTitleFadeIn()).thenReturn(5);
-        lenient().when(configService.headClickTitleStay()).thenReturn(40);
-        lenient().when(configService.headClickTitleFadeOut()).thenReturn(10);
-        lenient().when(configService.headClickNotOwnSound()).thenReturn("PLING");
-        lenient().when(configService.headClickAlreadyOwnSound()).thenReturn("ANVIL");
-        lenient().when(configService.fireworkEnabled()).thenReturn(true);
-        lenient().when(configService.headClickCommands()).thenReturn(List.of("cmd1", "cmd2"));
-        lenient().when(configService.headClickEjectEnabled()).thenReturn(true);
-        lenient().when(configService.headClickEjectPower()).thenReturn(3.0);
-        lenient().when(configService.hologramsFoundEnabled()).thenReturn(false);
-        lenient().when(configService.hologramsNotFoundEnabled()).thenReturn(true);
-        lenient().when(configService.hologramsFoundLines()).thenReturn(new ArrayList<>(List.of("Found line")));
-        lenient().when(configService.hologramsNotFoundLines()).thenReturn(new ArrayList<>(List.of("NotFound line")));
-        lenient().when(configService.hintDistanceBlocks()).thenReturn(24);
-        lenient().when(configService.hintFrequency()).thenReturn(8);
-        lenient().when(configService.particlesFoundEnabled()).thenReturn(true);
-        lenient().when(configService.particlesFoundType()).thenReturn("FLAME");
-        lenient().when(configService.particlesFoundAmount()).thenReturn(10);
-        lenient().when(configService.particlesNotFoundEnabled()).thenReturn(true);
-        lenient().when(configService.particlesNotFoundType()).thenReturn("HEART");
-        lenient().when(configService.particlesNotFoundAmount()).thenReturn(7);
-        lenient().when(configService.tieredRewards()).thenReturn(List.of(
-                new TieredReward(1, List.of("Tier msg"), List.of("tier cmd"), List.of("tier bcast"), 5, true)
-        ));
-
-        huntConfigService.generateDefaultFromConfig();
-
-        assertThat(defaultFile).exists();
-        return YamlConfiguration.loadConfiguration(defaultFile);
+        var written = YamlConfiguration.loadConfiguration(defaultFile());
+        assertThat(written.contains("config.hints")).isFalse();
+        assertThat(written.getStringList("config.headClick.messages")).containsExactly("mine");
+        assertThat(written.contains("config.spin.enabled")).as("the spin never came from config.yml").isTrue();
     }
 
     @Test
-    void generateDefaultFromConfig_skipsExistingDefaultFile() throws IOException {
+    void initialize_dropsTheCopiedValuesOnlyOnce() throws IOException {
+        lenient().when(configService.hintDistanceBlocks()).thenReturn(16);
+        forgetMigrations();
+        huntConfigService.initialize();
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(defaultFile());
+        yaml.set("config.hints.distance", 16);
+        yaml.save(defaultFile());
+
+        huntConfigService.initialize();
+
+        assertThat(YamlConfiguration.loadConfiguration(defaultFile()).getInt("config.hints.distance")).isEqualTo(16);
+    }
+
+    @Test
+    void generateDefaultHunt_skipsExistingDefaultFile() throws IOException {
         // default.yml already exists from constructor
         File defaultFile = new File(tempDir.toFile(), "hunts/default.yml");
         YamlConfiguration existing = YamlConfiguration.loadConfiguration(defaultFile);
         existing.set("displayName", "Untouched");
         existing.save(defaultFile);
 
-        huntConfigService.generateDefaultFromConfig();
+        huntConfigService.generateDefaultHunt();
 
         YamlConfiguration reloaded = YamlConfiguration.loadConfiguration(defaultFile);
         assertThat(reloaded.getString("displayName")).isEqualTo("Untouched");
@@ -1171,7 +1185,7 @@ class HBHuntConfigServiceTest {
             HBHunt loaded = huntConfigService.loadHunt(new File(tempDir.toFile(), "hunts/fixed-ordered.yml"));
 
             assertThat(loaded.getBehaviors()).hasSize(1);
-            assertThat(loaded.getBehaviors().get(0)).isInstanceOf(SpawnBehavior.class);
+            assertThat(loaded.getBehaviors().getFirst()).isInstanceOf(SpawnBehavior.class);
         }
 
         @Test
@@ -1442,7 +1456,7 @@ class HBHuntConfigServiceTest {
 
             assertThat(written.getString("id")).isEqualTo("atomic-write");
             assertThat(written.contains("locations." + headUuid)).isTrue();
-            assertThat(file.getParentFile().listFiles((dir, name) -> name.endsWith(".tmp"))).isEmpty();
+            assertThat(file.getParentFile().listFiles((_, name) -> name.endsWith(".tmp"))).isEmpty();
         }
 
         @Test
@@ -1943,7 +1957,7 @@ class HBHuntConfigServiceTest {
         HBHunt hunt = huntConfigService.loadHunt(file);
 
         assertThat(hunt).isNotNull();
-        assertThat(hunt.getConfig().hasRenderMode()).isFalse();
+        assertThat(hunt.getConfig().isOverridden(HuntConfigKeys.RENDERING_MODE)).isFalse();
         assertThat(hunt.getConfig().getRenderMode()).isEqualTo(RenderMode.BLOCK);
     }
 
@@ -2016,7 +2030,7 @@ class HBHuntConfigServiceTest {
 
         @Test
         void handWrittenDefaultHunt_keepsItsOwnValues() throws IOException {
-            when(configService.headClickMessages()).thenReturn(List.of("from config.yml"));
+            lenient().when(configService.headClickMessages()).thenReturn(List.of("from config.yml"));
             huntConfigService.deleteHuntFile("default");
             var defaultFile = new File(tempDir.toFile(), "hunts/default.yml");
             java.nio.file.Files.writeString(defaultFile.toPath(),
@@ -2057,7 +2071,11 @@ class HBHuntConfigServiceTest {
         @Test
         void saveAndLoad_settingsOfTheMenu_roundTrip() {
             HBHunt hunt = new HBHunt(configService, "tuned", "Tuned", HuntState.ACTIVE, 1, "CHEST");
-            new fr.aerwyn81.headblocks.data.hunt.HuntSettings(true, 4, 0.75, 10).applyTo(hunt.getConfig());
+            hunt.getConfig().set(HuntConfigKeys.SPIN_ENABLED, true);
+            hunt.getConfig().set(HuntConfigKeys.RENDERING_REVEAL_DISTANCE, 4);
+            hunt.getConfig().set(HuntConfigKeys.HEAD_CLICK_MELODY_SPEED, 0.75);
+            hunt.getConfig().set(HuntConfigKeys.HINT_ENABLED, true);
+            hunt.getConfig().set(HuntConfigKeys.HINT_DISTANCE, 10);
 
             huntConfigService.saveHunt(hunt);
             var loaded = huntConfigService.loadHunt(new File(tempDir.toFile(), "hunts/tuned.yml")).getConfig();
@@ -2187,7 +2205,7 @@ class HBHuntConfigServiceTest {
             var preview = huntConfigService.previewPreset("christmas", "noel", "Noel");
             huntConfigService.flush();
 
-            assertThat(preview.getBehaviors()).extracting(b -> b.getId()).contains("scheduled", "spawn");
+            assertThat(preview.getBehaviors()).extracting(Behavior::getId).contains("scheduled", "spawn");
             assertThat(new File(tempDir.toFile(), "hunts/noel.yml")).doesNotExist();
             assertThat(huntConfigService.huntFileExists("noel")).isFalse();
         }

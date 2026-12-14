@@ -163,7 +163,7 @@ public class RequirementsGui {
 
     private ItemGUI validateItem() {
         return new ItemGUI(new ItemBuilder(Material.DIAMOND)
-                .setName(registry.getLanguageService().message("Gui.ValidateCreate"))
+                .setName(registry.getLanguageService().message("Gui.ValidateStep"))
                 .setLore(registry.getLanguageService().messageList("Gui.RequirementsValidateLore"))
                 .toItemStack(), true)
                 .addOnClickEvent(event -> handleValidate((Player) event.getWhoClicked()));

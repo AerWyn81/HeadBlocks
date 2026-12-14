@@ -323,10 +323,6 @@ public class ConfigService {
         return config.getBoolean("preventMessagesOnTieredRewardsLevel", false);
     }
 
-    public boolean particlesEnabled() {
-        return particlesFoundEnabled() || particlesNotFoundEnabled();
-    }
-
     public boolean particlesFoundEnabled() {
         return config.getBoolean("floatingParticles.found.enabled", true);
     }

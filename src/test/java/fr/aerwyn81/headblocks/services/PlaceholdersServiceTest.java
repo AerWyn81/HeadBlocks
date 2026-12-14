@@ -1,6 +1,7 @@
 package fr.aerwyn81.headblocks.services;
 
 import fr.aerwyn81.headblocks.data.HeadLocation;
+import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
 import fr.aerwyn81.headblocks.utils.bukkit.PluginProvider;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
 import fr.aerwyn81.headblocks.utils.message.MessageUtils;
@@ -46,7 +47,8 @@ class PlaceholdersServiceTest {
     @BeforeEach
     void setUp() {
         lenient().when(pluginProvider.isPlaceholderApiActive()).thenReturn(false);
-        placeholdersService = new PlaceholdersService(storageService, configService, languageService, pluginProvider, huntService);
+        placeholdersService = new PlaceholdersService(storageService, languageService, pluginProvider, huntService);
+        lenient().when(huntService.configOf(any())).thenAnswer(_ -> new HuntConfig(configService));
     }
 
     // --- Helpers ---
@@ -54,6 +56,7 @@ class PlaceholdersServiceTest {
     private void stubMessageUtilsPassthrough(MockedStatic<MessageUtils> mocked) {
         mocked.when(() -> MessageUtils.colorize(anyString())).thenAnswer(inv -> inv.getArgument(0));
         mocked.when(() -> MessageUtils.centerMessage(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        mocked.when(() -> MessageUtils.createProgressBar(anyInt(), anyInt(), any(HuntConfig.class))).thenCallRealMethod();
         mocked.when(() -> MessageUtils.createProgressBar(anyInt(), anyInt(), anyInt(), anyString(), anyString(), anyString()))
                 .thenReturn("[====]");
     }

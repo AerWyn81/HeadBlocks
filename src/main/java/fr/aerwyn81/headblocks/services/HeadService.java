@@ -216,6 +216,17 @@ public class HeadService {
         }
     }
 
+    public void refreshSpin(HBHunt hunt) {
+        int offset = 0;
+        for (var headLoc : getHeadLocationsForHunt(hunt)) {
+            var task = tasksHeadSpin.remove(headLoc.getUuid());
+            if (task != null) {
+                task.cancel();
+            }
+            addHeadToSpin(headLoc, ++offset);
+        }
+    }
+
     private void addHeadToSpin(HeadLocation headLoc, int offset) {
         var huntConfig = huntService.configOf(headLoc.getHuntId());
         if (!huntConfig.isSpinEnabled() || huntConfig.isSpinLinked()) {

@@ -6,6 +6,8 @@ import fr.aerwyn81.headblocks.platform.Platform;
 import fr.aerwyn81.headblocks.services.gui.GuiBase;
 import fr.aerwyn81.headblocks.services.gui.types.*;
 import fr.aerwyn81.headblocks.services.gui.types.requirement.RequirementsGui;
+import fr.aerwyn81.headblocks.services.gui.types.settings.HuntSettingsMenu;
+import fr.aerwyn81.headblocks.services.gui.types.settings.TieredRewardsGui;
 import fr.aerwyn81.headblocks.utils.bukkit.ItemBuilder;
 import fr.aerwyn81.headblocks.utils.bukkit.PluginProvider;
 import fr.aerwyn81.headblocks.utils.gui.HBMenu;
@@ -29,8 +31,13 @@ public class GuiService {
     private final OrderGui orderManager;
     private final HintGui hintManager;
     private final BehaviorSelectionGui behaviorSelectionManager;
-    private final HuntSettingsGui huntSettingsGui;
     private final PresetsGui presetsGui;
+    private final HuntEditGui huntEditGui;
+    private final HuntIdentityGui huntIdentityGui;
+    private final HuntBehaviorsGui huntBehaviorsGui;
+    private final ConfirmGui confirmGui;
+    private final HuntSettingsMenu huntSettingsMenu;
+    private final TieredRewardsGui tieredRewardsGui;
     private final TimedConfigGui timedConfigManager;
     private final ScheduledConfigGui scheduledConfigManager;
     private final RequirementsGui requirementsGui;
@@ -58,16 +65,41 @@ public class GuiService {
         this.requirementsGui = new RequirementsGui(registry);
         this.catalogGui = new CatalogGui(registry);
         this.spawnConfigGui = new SpawnConfigGui(registry);
-        this.huntSettingsGui = new HuntSettingsGui(registry);
         this.presetsGui = new PresetsGui(registry);
-    }
-
-    public HuntSettingsGui getHuntSettingsGui() {
-        return huntSettingsGui;
+        this.huntEditGui = new HuntEditGui(registry);
+        this.huntIdentityGui = new HuntIdentityGui(registry);
+        this.huntBehaviorsGui = new HuntBehaviorsGui(registry);
+        this.confirmGui = new ConfirmGui(registry);
+        this.huntSettingsMenu = new HuntSettingsMenu(registry);
+        this.tieredRewardsGui = new TieredRewardsGui(registry);
     }
 
     public PresetsGui getPresetsGui() {
         return presetsGui;
+    }
+
+    public HuntEditGui getHuntEditGui() {
+        return huntEditGui;
+    }
+
+    public HuntIdentityGui getHuntIdentityGui() {
+        return huntIdentityGui;
+    }
+
+    public HuntBehaviorsGui getHuntBehaviorsGui() {
+        return huntBehaviorsGui;
+    }
+
+    public ConfirmGui getConfirmGui() {
+        return confirmGui;
+    }
+
+    public HuntSettingsMenu getHuntSettingsMenu() {
+        return huntSettingsMenu;
+    }
+
+    public TieredRewardsGui getTieredRewardsGui() {
+        return tieredRewardsGui;
     }
 
     // --- Instance methods ---

@@ -3,7 +3,6 @@ package fr.aerwyn81.headblocks.commands.list;
 import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.api.events.HuntCreateEvent;
 import fr.aerwyn81.headblocks.api.events.HuntDeleteEvent;
-import fr.aerwyn81.headblocks.api.events.HuntStateChangeEvent;
 import fr.aerwyn81.headblocks.commands.Cmd;
 import fr.aerwyn81.headblocks.commands.HBAnnotations;
 import fr.aerwyn81.headblocks.commands.list.schedule.ScheduleCommandHandler;
@@ -20,9 +19,14 @@ import fr.aerwyn81.headblocks.data.hunt.behavior.spawn.AreaOptions;
 import fr.aerwyn81.headblocks.services.AreaPlacementService;
 import fr.aerwyn81.headblocks.utils.bukkit.HeadTargeting;
 import fr.aerwyn81.headblocks.utils.bukkit.HeadUtils;
+import fr.aerwyn81.headblocks.utils.bukkit.PlayerUtils;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
 import fr.aerwyn81.headblocks.utils.message.MessageUtils;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
@@ -56,6 +60,8 @@ public class Hunt implements Cmd {
     private static final String TRANSFER = "transfer";
     private static final String PROGRESS = "progress";
     private static final String RESET = "reset";
+    private static final String EDIT = "edit";
+    private static final String EDIT_PERMISSION = "headblocks.admin.edit";
     private static final String HUNT_PLACEHOLDER = "%hunt%";
     private static final String COUNT_PLACEHOLDER = "%count%";
     private static final String DISPLAY_NAME_PLACEHOLDER = "%displayName%";
@@ -95,6 +101,7 @@ public class Hunt implements Cmd {
             case SCHEDULE -> handleSchedule(sender, args);
             case RENDERING -> handleRendering(sender, args);
             case PLACE -> handlePlace(sender, args);
+            case EDIT -> handleEdit(sender, args);
             default -> sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_USAGE));
         }
     }
@@ -480,14 +487,10 @@ public class Hunt implements Cmd {
             return;
         }
 
-        HuntStateChangeEvent stateEvent = new HuntStateChangeEvent(hunt, hunt.getState(), HuntState.ACTIVE);
-        Bukkit.getPluginManager().callEvent(stateEvent);
-        if (stateEvent.isCancelled()) {
-            return;
-        }
-
         try {
-            registry.getHuntService().changeState(hunt, HuntState.ACTIVE);
+            if (!registry.getHuntService().switchState(hunt, HuntState.ACTIVE)) {
+                return;
+            }
         } catch (Exception e) {
             sender.sendMessage(registry.getLanguageService().message(MESSAGES_STORAGE_ERROR));
             return;
@@ -520,14 +523,10 @@ public class Hunt implements Cmd {
             return;
         }
 
-        HuntStateChangeEvent stateEvent = new HuntStateChangeEvent(hunt, hunt.getState(), HuntState.INACTIVE);
-        Bukkit.getPluginManager().callEvent(stateEvent);
-        if (stateEvent.isCancelled()) {
-            return;
-        }
-
         try {
-            registry.getHuntService().changeState(hunt, HuntState.INACTIVE);
+            if (!registry.getHuntService().switchState(hunt, HuntState.INACTIVE)) {
+                return;
+            }
         } catch (Exception e) {
             sender.sendMessage(registry.getLanguageService().message(MESSAGES_STORAGE_ERROR));
             return;
@@ -536,6 +535,32 @@ public class Hunt implements Cmd {
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntDisabled")
                 .replace(HUNT_PLACEHOLDER, huntId)
                 .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName()));
+    }
+
+    private void handleEdit(CommandSender sender, String[] args) {
+        if (!PlayerUtils.hasPermission(sender, EDIT_PERMISSION)) {
+            sender.sendMessage(registry.getLanguageService().message("Messages.NoPermission"));
+            return;
+        }
+
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(registry.getLanguageService().message(MESSAGES_PLAYER_ONLY));
+            return;
+        }
+
+        if (args.length < 3) {
+            sender.sendMessage(registry.getLanguageService().message("Messages.HuntEditUsage"));
+            return;
+        }
+
+        String huntId = args[2].toLowerCase();
+        if (registry.getHuntService().getHuntById(huntId) == null) {
+            sender.sendMessage(registry.getLanguageService().message(MESSAGES_HUNT_NOT_FOUND)
+                    .replace(HUNT_PLACEHOLDER, huntId));
+            return;
+        }
+
+        registry.getGuiService().getHuntEditGui().open(player, huntId);
     }
 
     private void handleList(CommandSender sender) {
@@ -549,12 +574,24 @@ public class Hunt implements Cmd {
         sender.sendMessage(registry.getLanguageService().message("Messages.HuntListHeader")
                 .replace(COUNT_PLACEHOLDER, String.valueOf(hunts.size())));
 
+        boolean canEdit = sender instanceof Player && PlayerUtils.hasPermission(sender, EDIT_PERMISSION);
         for (HBHunt hunt : hunts) {
-            sender.sendMessage(registry.getLanguageService().message("Messages.HuntListEntry")
+            String line = registry.getLanguageService().message("Messages.HuntListEntry")
                     .replace(HUNT_PLACEHOLDER, hunt.getId())
                     .replace(DISPLAY_NAME_PLACEHOLDER, hunt.getDisplayName())
                     .replace("%state%", hunt.getState().getLocalizedName(registry.getLanguageService()))
-                    .replace(HEAD_COUNT_PLACEHOLDER, String.valueOf(hunt.getHeadCount())));
+                    .replace(HEAD_COUNT_PLACEHOLDER, String.valueOf(hunt.getHeadCount()));
+
+            if (!canEdit) {
+                sender.sendMessage(line);
+                continue;
+            }
+
+            var component = new TextComponent(TextComponent.fromLegacyText(line));
+            component.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/hb hunt edit " + hunt.getId()));
+            component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    new Text(registry.getLanguageService().message("Messages.HuntListEditHover"))));
+            ((Player) sender).spigot().sendMessage(component);
         }
     }
 
@@ -957,11 +994,7 @@ public class Hunt implements Cmd {
             int current = huntHeads.size();
             int total = hunt.getTargetCount();
 
-            String progress = MessageUtils.createProgressBar(current, total,
-                    registry.getConfigService().progressBarBars(),
-                    registry.getConfigService().progressBarSymbol(),
-                    registry.getConfigService().progressBarCompletedColor(),
-                    registry.getConfigService().progressBarNotCompletedColor());
+            String progress = MessageUtils.createProgressBar(current, total, hunt.getConfig());
 
             sender.sendMessage(registry.getLanguageService().message("Messages.HuntProgressDetail")
                     .replace("%player%", profile.name())
@@ -1111,7 +1144,7 @@ public class Hunt implements Cmd {
     public ArrayList<String> tabComplete(CommandSender sender, String[] args) {
         if (args.length == 2) {
             return Stream.of(CREATE, DELETE, ENABLE, DISABLE, "list", "info",
-                            SELECT, "active", "set", ASSIGN, TRANSFER, PROGRESS, "top", RESET, SCHEDULE, RENDERING, PLACE)
+                            SELECT, "active", "set", ASSIGN, TRANSFER, PROGRESS, "top", RESET, SCHEDULE, RENDERING, PLACE, EDIT)
                     .filter(s -> s.startsWith(args[1].toLowerCase())).collect(Collectors.toCollection(ArrayList::new));
         }
 
@@ -1125,7 +1158,7 @@ public class Hunt implements Cmd {
                             .collect(Collectors.toCollection(ArrayList::new));
                 }
                 case ENABLE, DISABLE, "info", SELECT, "set", ASSIGN, PROGRESS, "top", RESET, SCHEDULE,
-                     RENDERING, PLACE -> {
+                     RENDERING, PLACE, EDIT -> {
                     return registry.getHuntService().getHuntNames().stream()
                             .filter(n -> n.startsWith(args[2].toLowerCase()))
                             .collect(Collectors.toCollection(ArrayList::new));
@@ -1191,14 +1224,16 @@ public class Hunt implements Cmd {
         int index = 3;
         while (index < args.length - 1) {
             String arg = args[index].toLowerCase();
-            if (CONFIRM.equals(arg)) {
-                usedFlags.add(CONFIRM);
-            } else if (KEEP_HEADS.equals(arg)) {
-                usedFlags.add(KEEP_HEADS);
-                hasKeepHeads = true;
-            } else if (FALLBACK.equals(arg)) {
-                usedFlags.add(FALLBACK);
-                index++;
+            switch (arg) {
+                case CONFIRM -> usedFlags.add(CONFIRM);
+                case KEEP_HEADS -> {
+                    usedFlags.add(KEEP_HEADS);
+                    hasKeepHeads = true;
+                }
+                case FALLBACK -> {
+                    usedFlags.add(FALLBACK);
+                    index++;
+                }
             }
             index++;
         }

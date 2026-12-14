@@ -3,6 +3,7 @@ package fr.aerwyn81.headblocks.services;
 import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.data.HeadLocation;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.holograms.EnumTypeHologram;
 import fr.aerwyn81.headblocks.holograms.InternalHologram;
 import fr.aerwyn81.headblocks.utils.bukkit.PluginProvider;
@@ -161,6 +162,17 @@ public class HologramService {
         return EnumTypeHologram.getEnumFromText(configService.hologramPlugin());
     }
 
+    public EnumTypeHologram effectiveType() {
+        if (enable && enumTypeHologram != null) {
+            return enumTypeHologram;
+        }
+        var configured = getHologramTypeFromConfig();
+        if (configured != null) {
+            return configured;
+        }
+        return pluginProvider.isPacketEventsActive() ? EnumTypeHologram.ADVANCED : EnumTypeHologram.DEFAULT;
+    }
+
     public void createHolograms(Location location, HuntConfig huntConfig) {
         if (!enable) {
             var suffix = "";
@@ -187,7 +199,7 @@ public class HologramService {
         }
 
         if (enumTypeHologram == EnumTypeHologram.ADVANCED && huntConfig.isHologramsEnabled()) {
-            var holo = internalCreateHologram(location, Collections.emptyList());
+            var holo = internalCreateHologram(location, huntConfig.get(HuntConfigKeys.HOLOGRAMS_ADVANCED_LINES));
             holograms.put(holo, location);
         }
     }
@@ -262,7 +274,7 @@ public class HologramService {
         return serviceRegistry.getVisualService().visualHeight(headLocation) - 0.5;
     }
 
-    public void showFoundTo(Player player, Location location, HuntConfig huntConfig) {
+    public void showFoundTo(Player player, Location location, HuntConfig huntConfig, boolean hidesFound) {
         if (!enable) {
             return;
         }
@@ -273,7 +285,7 @@ public class HologramService {
         }
 
         var holoFound = foundHolograms.getByLocation(location);
-        if (holoFound != null && !holoFound.isHologramVisible(player) && !configService.isHideFoundHeads()) {
+        if (holoFound != null && !holoFound.isHologramVisible(player) && !hidesFound) {
             holoFound.show(player);
         }
 

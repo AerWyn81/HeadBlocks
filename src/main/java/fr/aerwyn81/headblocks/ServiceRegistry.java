@@ -89,7 +89,7 @@ public class ServiceRegistry {
 
         this.huntService = new HuntService(configService, huntConfigService, storageService);
 
-        this.placeholdersService = new PlaceholdersService(storageService, configService, languageService, pluginProvider, huntService);
+        this.placeholdersService = new PlaceholdersService(storageService, languageService, pluginProvider, huntService);
 
         this.headService = new HeadService(configService, storageService, languageService, scheduler, headProviders);
         headService.setHuntService(huntService);
@@ -100,7 +100,7 @@ public class ServiceRegistry {
         headService.setVisualService(visualService);
         headService.initialize();
 
-        this.rewardService = new RewardService(configService, placeholdersService, scheduler, commandDispatcher);
+        this.rewardService = new RewardService(placeholdersService, scheduler, commandDispatcher);
 
         this.hologramService = new HologramService(configService, huntService, pluginProvider, holoEasyLib);
 

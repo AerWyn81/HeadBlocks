@@ -2,11 +2,10 @@ package fr.aerwyn81.headblocks.services;
 
 import fr.aerwyn81.headblocks.ServiceRegistry;
 import fr.aerwyn81.headblocks.data.HeadLocation;
-import fr.aerwyn81.headblocks.data.HintMode;
-import fr.aerwyn81.headblocks.data.Melody;
-import fr.aerwyn81.headblocks.data.TieredReward;
-import fr.aerwyn81.headblocks.data.head.visual.RenderMode;
-import fr.aerwyn81.headblocks.data.hunt.*;
+import fr.aerwyn81.headblocks.data.hunt.HBHunt;
+import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
+import fr.aerwyn81.headblocks.data.hunt.HuntPreset;
+import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.data.hunt.behavior.Behavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.OrderedBehavior;
 import fr.aerwyn81.headblocks.data.hunt.behavior.SpawnBehavior;
@@ -14,7 +13,10 @@ import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementMode;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementSet;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementType;
 import fr.aerwyn81.headblocks.data.hunt.requirement.types.AreaRequirement;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntSetting;
 import fr.aerwyn81.headblocks.utils.bukkit.PluginProvider;
+import fr.aerwyn81.headblocks.utils.config.Migrations;
 import fr.aerwyn81.headblocks.utils.config.YamlFiles;
 import fr.aerwyn81.headblocks.utils.internal.LogUtil;
 import fr.aerwyn81.headblocks.utils.scheduler.SchedulerAdapter;
@@ -30,56 +32,29 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 
 public class HuntConfigService {
-    private static final String RENDERING_MODE = "rendering.mode";
-    private static final String RENDERING_SCALE = "rendering.scale";
-    private static final String RENDERING_GLOW = "rendering.glow";
-    private static final String RENDERING_REVEAL_DISTANCE = "rendering.revealDistance";
-    private static final String RENDERING = "rendering";
-    private static final String HEAD_CLICK_MELODY = "headClick.melody";
-    private static final String HEAD_CLICK_MELODY_SPEED = "headClick.melodySpeed";
-    private static final String HINTS_MESSAGE = "hints.message";
-    private static final String HINTS_ENABLED = "hints.enabled";
     private static final String BEHAVIORS = "behaviors";
-    private static final String HINTS_MODE = "hints.mode";
     private static final String REQUIREMENTS = "requirements";
     private static final String DEFAULT = "default";
-    private static final String HEAD_CLICK_TITLE_ENABLED = "headClick.title.enabled";
-    private static final String HEAD_CLICK_TITLE_FIRST_LINE = "headClick.title.firstLine";
-    private static final String HEAD_CLICK_TITLE_SUB_TITLE = "headClick.title.subTitle";
-    private static final String HEAD_CLICK_TITLE_FADE_IN = "headClick.title.fadeIn";
-    private static final String HEAD_CLICK_TITLE_STAY = "headClick.title.stay";
-    private static final String HEAD_CLICK_TITLE_FADE_OUT = "headClick.title.fadeOut";
-    private static final String HEAD_CLICK_SOUND_FOUND = "headClick.sound.found";
-    private static final String HEAD_CLICK_SOUND_ALREADY_OWN = "headClick.sound.alreadyOwn";
-    private static final String HEAD_CLICK_FIREWORK_ENABLED = "headClick.firework.enabled";
-    private static final String HEAD_CLICK_EJECT_ENABLED = "headClick.eject.enabled";
-    private static final String HEAD_CLICK_EJECT_POWER = "headClick.eject.power";
-    private static final String HOLOGRAMS_FOUND_ENABLED = "holograms.found.enabled";
-    private static final String HOLOGRAMS_NOT_FOUND_ENABLED = "holograms.notFound.enabled";
-    private static final String HOLOGRAMS_FOUND_LINES = "holograms.found.lines";
-    private static final String HOLOGRAMS_NOT_FOUND_LINES = "holograms.notFound.lines";
-    private static final String HINTS_DISTANCE = "hints.distance";
-    private static final String HINTS_FREQUENCY = "hints.frequency";
-    private static final String SPIN_ENABLED = "spin.enabled";
-    private static final String SPIN_SPEED = "spin.speed";
-    private static final String SPIN_LINKED = "spin.linked";
-    private static final String PARTICLES_FOUND_ENABLED = "particles.found.enabled";
-    private static final String PARTICLES_FOUND_TYPE = "particles.found.type";
-    private static final String PARTICLES_FOUND_AMOUNT = "particles.found.amount";
-    private static final String PARTICLES_NOT_FOUND_ENABLED = "particles.notFound.enabled";
-    private static final String PARTICLES_NOT_FOUND_TYPE = "particles.notFound.type";
-    private static final String PARTICLES_NOT_FOUND_AMOUNT = "particles.notFound.amount";
-    private static final String MESSAGES = ".messages";
-    private static final String COMMANDS = ".commands";
-    private static final String SLOTS_REQUIRED = ".slotsRequired";
-    private static final String RANDOMIZE_COMMANDS = ".randomizeCommands";
     private static final String DISPLAY_NAME = "displayName";
     private static final String STATE = "state";
     private static final String PRIORITY = "priority";
+    private static final String CONFIG_SECTION = "config";
     private static final String CONFIG = "config.";
-    private static final String HEAD_CLICK_MESSAGES = "headClick.messages";
-    private static final String HEAD_CLICK_COMMANDS = "headClick.commands";
-    private static final String BROADCAST = ".broadcast";
+    private static final String DEFAULT_INHERITS_CONFIG = "default-hunt-inherits-config";
+    private static final List<HuntSetting<?>> COPIED_FROM_CONFIG_YML = List.of(
+            HuntConfigKeys.HEAD_CLICK_MESSAGES, HuntConfigKeys.HEAD_CLICK_TITLE_ENABLED,
+            HuntConfigKeys.HEAD_CLICK_TITLE_FIRST_LINE, HuntConfigKeys.HEAD_CLICK_TITLE_SUB_TITLE,
+            HuntConfigKeys.HEAD_CLICK_TITLE_FADE_IN, HuntConfigKeys.HEAD_CLICK_TITLE_STAY,
+            HuntConfigKeys.HEAD_CLICK_TITLE_FADE_OUT, HuntConfigKeys.HEAD_CLICK_SOUND_NOT_OWN,
+            HuntConfigKeys.HEAD_CLICK_SOUND_ALREADY_OWN, HuntConfigKeys.HEAD_CLICK_FIREWORK_ENABLED,
+            HuntConfigKeys.HEAD_CLICK_COMMANDS, HuntConfigKeys.HEAD_CLICK_PUSH_BACK_ENABLED,
+            HuntConfigKeys.HEAD_CLICK_PUSH_BACK_POWER, HuntConfigKeys.HOLOGRAMS_FOUND_ENABLED,
+            HuntConfigKeys.HOLOGRAMS_NOT_FOUND_ENABLED, HuntConfigKeys.HOLOGRAMS_FOUND_LINES,
+            HuntConfigKeys.HOLOGRAMS_NOT_FOUND_LINES, HuntConfigKeys.HINT_DISTANCE, HuntConfigKeys.HINT_FREQUENCY,
+            HuntConfigKeys.PARTICLES_FOUND_ENABLED, HuntConfigKeys.PARTICLES_FOUND_TYPE,
+            HuntConfigKeys.PARTICLES_FOUND_AMOUNT, HuntConfigKeys.PARTICLES_NOT_FOUND_ENABLED,
+            HuntConfigKeys.PARTICLES_NOT_FOUND_TYPE, HuntConfigKeys.PARTICLES_NOT_FOUND_AMOUNT,
+            HuntConfigKeys.TIERED_REWARDS);
 
     private final PluginProvider pluginProvider;
     private final ConfigService configService;
@@ -120,9 +95,10 @@ public class HuntConfigService {
             LogUtil.error("Failed to create hunts directory: {0}", huntsDir.getAbsolutePath());
         }
 
-        if (!isGeneratedHunt(DEFAULT)) {
-            generateDefaultFromConfig();
+        if (!isGeneratedHunt()) {
+            generateDefaultHunt();
         }
+        dropValuesOfConfigYml(new File(huntsDir, DEFAULT + ".yml"));
 
         presets.install();
     }
@@ -311,8 +287,8 @@ public class HuntConfigService {
         writer.write(hunt.getId(), content, revision);
     }
 
-    private boolean isGeneratedHunt(String huntId) {
-        File file = new File(huntsDir, huntId + ".yml");
+    private boolean isGeneratedHunt() {
+        File file = new File(huntsDir, HuntConfigService.DEFAULT + ".yml");
         if (!file.exists()) {
             return false;
         }
@@ -387,21 +363,20 @@ public class HuntConfigService {
         }
     }
 
-    public void generateDefaultFromConfig() {
+    public void generateDefaultHunt() {
         File dir = new File(pluginProvider.getDataFolder(), "hunts");
         if (!dir.exists() && !dir.mkdirs()) {
             LogUtil.error("Failed to create hunts directory: {0}", dir.getAbsolutePath());
         }
 
         File defaultFile = new File(dir, "default.yml");
-        if (isGeneratedHunt(DEFAULT)) {
+        if (isGeneratedHunt()) {
             return;
         }
 
-        LogUtil.info("Generating hunts/default.yml from existing config.yml...");
+        LogUtil.info("Generating hunts/default.yml...");
 
         YamlConfiguration yaml = new YamlConfiguration();
-        String p = CONFIG;
 
         yaml.set("id", DEFAULT);
         yaml.set(DISPLAY_NAME, "Default");
@@ -410,10 +385,6 @@ public class HuntConfigService {
         yaml.set("icon", "CHEST_MINECART");
 
         yaml.createSection("behaviors.free");
-
-        writeDefaultHeadClick(yaml, p);
-        writeDefaultDisplay(yaml, p);
-        writeDefaultTieredRewards(yaml, p);
 
         if (defaultFile.exists()) {
             yaml = keepExistingValues(YamlConfiguration.loadConfiguration(defaultFile), yaml);
@@ -442,91 +413,40 @@ public class HuntConfigService {
         return existing;
     }
 
-    private void writeDefaultHeadClick(YamlConfiguration yaml, String p) {
-        List<String> messages = configService.headClickMessages();
-        if (!messages.isEmpty()) {
-            yaml.set(p + HEAD_CLICK_MESSAGES, messages);
+    private void dropValuesOfConfigYml(File file) {
+        var migrations = new Migrations(pluginProvider.getDataFolder());
+        if (migrations.isDone(DEFAULT_INHERITS_CONFIG)) {
+            return;
         }
 
-        yaml.set(p + HEAD_CLICK_TITLE_ENABLED, configService.headClickTitleEnabled());
-        String titleFirst = configService.headClickTitleFirstLine();
-        if (!titleFirst.isEmpty()) {
-            yaml.set(p + HEAD_CLICK_TITLE_FIRST_LINE, titleFirst);
-        }
-        String titleSub = configService.headClickTitleSubTitle();
-        if (!titleSub.isEmpty()) {
-            yaml.set(p + HEAD_CLICK_TITLE_SUB_TITLE, titleSub);
-        }
-        yaml.set(p + HEAD_CLICK_TITLE_FADE_IN, configService.headClickTitleFadeIn());
-        yaml.set(p + HEAD_CLICK_TITLE_STAY, configService.headClickTitleStay());
-        yaml.set(p + HEAD_CLICK_TITLE_FADE_OUT, configService.headClickTitleFadeOut());
-
-        String soundFound = configService.headClickNotOwnSound();
-        if (soundFound != null) {
-            yaml.set(p + HEAD_CLICK_SOUND_FOUND, soundFound);
-        }
-        String soundOwn = configService.headClickAlreadyOwnSound();
-        if (soundOwn != null) {
-            yaml.set(p + HEAD_CLICK_SOUND_ALREADY_OWN, soundOwn);
+        var yaml = file.exists() ? YamlFiles.loadOrNull(file) : new YamlConfiguration();
+        if (yaml == null) {
+            return;
         }
 
-        yaml.set(p + HEAD_CLICK_FIREWORK_ENABLED, configService.fireworkEnabled());
-
-        List<String> commands = configService.headClickCommands();
-        if (!commands.isEmpty()) {
-            yaml.set(p + HEAD_CLICK_COMMANDS, commands);
+        int dropped = 0;
+        for (HuntSetting<?> setting : COPIED_FROM_CONFIG_YML) {
+            if (yaml.contains(CONFIG + setting.path()) && isValueOfConfigYml(yaml, setting)) {
+                yaml.set(CONFIG + setting.path(), null);
+                dropped++;
+            }
         }
 
-        yaml.set(p + HEAD_CLICK_EJECT_ENABLED, configService.headClickEjectEnabled());
-        yaml.set(p + HEAD_CLICK_EJECT_POWER, configService.headClickEjectPower());
+        if (dropped > 0) {
+            removeEmptySections(yaml.getConfigurationSection(CONFIG_SECTION));
+            try {
+                yaml.save(file);
+                LogUtil.info("The default hunt now follows config.yml for {0} setting(s) it had copied.", dropped);
+            } catch (IOException e) {
+                LogUtil.error("Failed to update hunts/default.yml: {0}", e.getMessage());
+                return;
+            }
+        }
+        migrations.markDone(DEFAULT_INHERITS_CONFIG);
     }
 
-    private void writeDefaultDisplay(YamlConfiguration yaml, String p) {
-        yaml.set(p + HOLOGRAMS_FOUND_ENABLED, configService.hologramsFoundEnabled());
-        yaml.set(p + HOLOGRAMS_NOT_FOUND_ENABLED, configService.hologramsNotFoundEnabled());
-        var foundLines = configService.hologramsFoundLines();
-        if (!foundLines.isEmpty()) {
-            yaml.set(p + HOLOGRAMS_FOUND_LINES, foundLines);
-        }
-        var notFoundLines = configService.hologramsNotFoundLines();
-        if (!notFoundLines.isEmpty()) {
-            yaml.set(p + HOLOGRAMS_NOT_FOUND_LINES, notFoundLines);
-        }
-
-        yaml.set(p + HINTS_DISTANCE, configService.hintDistanceBlocks());
-        yaml.set(p + HINTS_FREQUENCY, configService.hintFrequency());
-
-        yaml.set(p + PARTICLES_FOUND_ENABLED, configService.particlesFoundEnabled());
-        yaml.set(p + PARTICLES_FOUND_TYPE, configService.particlesFoundType());
-        yaml.set(p + PARTICLES_FOUND_AMOUNT, configService.particlesFoundAmount());
-        yaml.set(p + PARTICLES_NOT_FOUND_ENABLED, configService.particlesNotFoundEnabled());
-        yaml.set(p + PARTICLES_NOT_FOUND_TYPE, configService.particlesNotFoundType());
-        yaml.set(p + PARTICLES_NOT_FOUND_AMOUNT, configService.particlesNotFoundAmount());
-    }
-
-    private void writeDefaultTieredRewards(YamlConfiguration yaml, String p) {
-        List<TieredReward> tieredRewards = configService.tieredRewards();
-        for (TieredReward reward : tieredRewards) {
-            writeTieredReward(yaml, p + "tieredRewards." + reward.level(), reward);
-        }
-    }
-
-    private static void writeTieredReward(YamlConfiguration yaml, String key, TieredReward reward) {
-        if (!reward.messages().isEmpty()) {
-            yaml.set(key + MESSAGES, reward.messages());
-        }
-        if (!reward.commands().isEmpty()) {
-            yaml.set(key + COMMANDS, reward.commands());
-        }
-        if (!reward.broadcastMessages().isEmpty()) {
-            yaml.set(key + BROADCAST, reward.broadcastMessages());
-        }
-        if (reward.slotsRequired() != -1) {
-            yaml.set(key + SLOTS_REQUIRED, reward.slotsRequired());
-        }
-        if (reward.isRandom()) {
-            yaml.set(key + RANDOMIZE_COMMANDS, true);
-        }
+    private <T> boolean isValueOfConfigYml(YamlConfiguration yaml, HuntSetting<T> setting) {
+        return Objects.equals(setting.codec().read(yaml, CONFIG + setting.path()), setting.globalValue(configService));
     }
 
     // --- Location management ---
@@ -704,259 +624,45 @@ public class HuntConfigService {
 
     private HuntConfig loadHuntConfig(YamlConfiguration yaml) {
         HuntConfig hc = new HuntConfig(configService);
-        String p = CONFIG;
-
-        loadHeadClickConfig(yaml, hc, p);
-        loadHologramsHintsAndSpin(yaml, hc, p);
-        loadRenderingAndParticles(yaml, hc, p);
-        loadTieredRewards(yaml, hc, p);
-
+        for (HuntSetting<?> setting : HuntConfigKeys.ALL) {
+            readSetting(yaml, hc, setting);
+        }
         return hc;
     }
 
-    private static void loadHeadClickConfig(YamlConfiguration yaml, HuntConfig hc, String p) {
-        if (yaml.contains(p + HEAD_CLICK_MESSAGES)) {
-            hc.setHeadClickMessages(yaml.getStringList(p + HEAD_CLICK_MESSAGES));
-        }
-        if (yaml.contains(p + HEAD_CLICK_TITLE_ENABLED)) {
-            hc.setHeadClickTitleEnabled(yaml.getBoolean(p + HEAD_CLICK_TITLE_ENABLED));
-        }
-        if (yaml.contains(p + HEAD_CLICK_TITLE_FIRST_LINE)) {
-            hc.setHeadClickTitleFirstLine(yaml.getString(p + HEAD_CLICK_TITLE_FIRST_LINE));
-        }
-        if (yaml.contains(p + HEAD_CLICK_TITLE_SUB_TITLE)) {
-            hc.setHeadClickTitleSubTitle(yaml.getString(p + HEAD_CLICK_TITLE_SUB_TITLE));
-        }
-        if (yaml.contains(p + HEAD_CLICK_TITLE_FADE_IN)) {
-            hc.setHeadClickTitleFadeIn(yaml.getInt(p + HEAD_CLICK_TITLE_FADE_IN));
-        }
-        if (yaml.contains(p + HEAD_CLICK_TITLE_STAY)) {
-            hc.setHeadClickTitleStay(yaml.getInt(p + HEAD_CLICK_TITLE_STAY));
-        }
-        if (yaml.contains(p + HEAD_CLICK_TITLE_FADE_OUT)) {
-            hc.setHeadClickTitleFadeOut(yaml.getInt(p + HEAD_CLICK_TITLE_FADE_OUT));
-        }
-        if (yaml.contains(p + HEAD_CLICK_SOUND_FOUND)) {
-            hc.setHeadClickSoundFound(yaml.getString(p + HEAD_CLICK_SOUND_FOUND));
-        }
-        if (yaml.contains(p + HEAD_CLICK_SOUND_ALREADY_OWN)) {
-            hc.setHeadClickSoundAlreadyOwn(yaml.getString(p + HEAD_CLICK_SOUND_ALREADY_OWN));
-        }
-        if (yaml.contains(p + HEAD_CLICK_MELODY)) {
-            hc.setHeadClickMelody(Melody.parse(yaml.getStringList(p + HEAD_CLICK_MELODY)));
-        }
-        if (yaml.contains(p + HEAD_CLICK_MELODY_SPEED)) {
-            hc.setHeadClickMelodySpeed(HuntSettings.clampMelodySpeed(yaml.getDouble(p + HEAD_CLICK_MELODY_SPEED)));
-        }
-        if (yaml.contains(p + HEAD_CLICK_FIREWORK_ENABLED)) {
-            hc.setFireworkEnabled(yaml.getBoolean(p + HEAD_CLICK_FIREWORK_ENABLED));
-        }
-        if (yaml.contains(p + HEAD_CLICK_COMMANDS)) {
-            hc.setHeadClickCommands(yaml.getStringList(p + HEAD_CLICK_COMMANDS));
-        }
-        if (yaml.contains(p + HEAD_CLICK_EJECT_ENABLED)) {
-            hc.setHeadClickEjectEnabled(yaml.getBoolean(p + HEAD_CLICK_EJECT_ENABLED));
-        }
-        if (yaml.contains(p + HEAD_CLICK_EJECT_POWER)) {
-            hc.setHeadClickEjectPower(yaml.getDouble(p + HEAD_CLICK_EJECT_POWER));
+    private static <T> void readSetting(YamlConfiguration yaml, HuntConfig hc, HuntSetting<T> setting) {
+        if (yaml.contains(CONFIG + setting.path())) {
+            hc.set(setting, setting.codec().read(yaml, CONFIG + setting.path()));
         }
     }
 
-    private static void loadHologramsHintsAndSpin(YamlConfiguration yaml, HuntConfig hc, String p) {
-        if (yaml.contains(p + "holograms.enabled")) {
-            hc.setHologramsEnabled(yaml.getBoolean(p + "holograms.enabled"));
+    private static void saveHuntConfig(YamlConfiguration yaml, HuntConfig hc) {
+        for (HuntSetting<?> setting : HuntConfigKeys.ALL) {
+            writeSetting(yaml, hc, setting);
         }
-        if (yaml.contains(p + HOLOGRAMS_FOUND_ENABLED)) {
-            hc.setHologramsFoundEnabled(yaml.getBoolean(p + HOLOGRAMS_FOUND_ENABLED));
-        }
-        if (yaml.contains(p + HOLOGRAMS_NOT_FOUND_ENABLED)) {
-            hc.setHologramsNotFoundEnabled(yaml.getBoolean(p + HOLOGRAMS_NOT_FOUND_ENABLED));
-        }
-        if (yaml.contains(p + HOLOGRAMS_FOUND_LINES)) {
-            hc.setHologramsFoundLines(new ArrayList<>(yaml.getStringList(p + HOLOGRAMS_FOUND_LINES)));
-        }
-        if (yaml.contains(p + HOLOGRAMS_NOT_FOUND_LINES)) {
-            hc.setHologramsNotFoundLines(new ArrayList<>(yaml.getStringList(p + HOLOGRAMS_NOT_FOUND_LINES)));
-        }
+        removeEmptySections(yaml.getConfigurationSection(CONFIG_SECTION));
+    }
 
-        if (yaml.contains(p + HINTS_ENABLED)) {
-            hc.setHintsEnabled(yaml.getBoolean(p + HINTS_ENABLED));
-        }
-        if (yaml.contains(p + HINTS_DISTANCE)) {
-            hc.setHintDistance(yaml.getInt(p + HINTS_DISTANCE));
-        }
-        if (yaml.contains(p + HINTS_FREQUENCY)) {
-            hc.setHintFrequency(yaml.getInt(p + HINTS_FREQUENCY));
-        }
-        if (yaml.contains(p + HINTS_MESSAGE)) {
-            hc.setHintMessage(yaml.getString(p + HINTS_MESSAGE));
-        }
-        if (yaml.contains(p + HINTS_MODE)) {
-            hc.setHintMode(HintMode.of(yaml.getString(p + HINTS_MODE)));
-        }
-
-        if (yaml.contains(p + SPIN_ENABLED)) {
-            hc.setSpinEnabled(yaml.getBoolean(p + SPIN_ENABLED));
-        }
-        if (yaml.contains(p + SPIN_SPEED)) {
-            hc.setSpinSpeed(yaml.getInt(p + SPIN_SPEED));
-        }
-        if (yaml.contains(p + SPIN_LINKED)) {
-            hc.setSpinLinked(yaml.getBoolean(p + SPIN_LINKED));
+    private static <T> void writeSetting(YamlConfiguration yaml, HuntConfig hc, HuntSetting<T> setting) {
+        T value = hc.override(setting);
+        if (value == null) {
+            yaml.set(CONFIG + setting.path(), null);
+        } else {
+            setting.codec().write(yaml, CONFIG + setting.path(), value);
         }
     }
 
-    private static void loadRenderingAndParticles(YamlConfiguration yaml, HuntConfig hc, String p) {
-        if (yaml.contains(p + RENDERING_MODE)) {
-            var mode = RenderMode.of(yaml.getString(p + RENDERING_MODE));
-            if (mode == null) {
-                LogUtil.warning("Unknown rendering mode {0}, falling back to the global one.", yaml.getString(p + RENDERING_MODE));
-            }
-            hc.setRenderMode(mode);
-        }
-        if (yaml.contains(p + RENDERING_SCALE)) {
-            hc.setRenderScale(Math.max(0.1, yaml.getDouble(p + RENDERING_SCALE)));
-        }
-        if (yaml.contains(p + RENDERING_GLOW)) {
-            hc.setRenderGlow(yaml.getBoolean(p + RENDERING_GLOW));
-        }
-        if (yaml.contains(p + RENDERING_REVEAL_DISTANCE)) {
-            hc.setRevealDistance(HuntSettings.clampDistance(yaml.getInt(p + RENDERING_REVEAL_DISTANCE)));
-        }
-
-        if (yaml.contains(p + PARTICLES_FOUND_ENABLED)) {
-            hc.setParticlesFoundEnabled(yaml.getBoolean(p + PARTICLES_FOUND_ENABLED));
-        }
-        if (yaml.contains(p + PARTICLES_NOT_FOUND_ENABLED)) {
-            hc.setParticlesNotFoundEnabled(yaml.getBoolean(p + PARTICLES_NOT_FOUND_ENABLED));
-        }
-        if (yaml.contains(p + PARTICLES_FOUND_TYPE)) {
-            hc.setParticlesFoundType(yaml.getString(p + PARTICLES_FOUND_TYPE));
-        }
-        if (yaml.contains(p + PARTICLES_FOUND_AMOUNT)) {
-            hc.setParticlesFoundAmount(yaml.getInt(p + PARTICLES_FOUND_AMOUNT));
-        }
-        if (yaml.contains(p + PARTICLES_NOT_FOUND_TYPE)) {
-            hc.setParticlesNotFoundType(yaml.getString(p + PARTICLES_NOT_FOUND_TYPE));
-        }
-        if (yaml.contains(p + PARTICLES_NOT_FOUND_AMOUNT)) {
-            hc.setParticlesNotFoundAmount(yaml.getInt(p + PARTICLES_NOT_FOUND_AMOUNT));
-        }
-    }
-
-    private void loadTieredRewards(YamlConfiguration yaml, HuntConfig hc, String prefix) {
-        ConfigurationSection section = yaml.getConfigurationSection(prefix + "tieredRewards");
+    private static void removeEmptySections(ConfigurationSection section) {
         if (section == null) {
             return;
         }
-
-        List<TieredReward> rewards = new ArrayList<>();
-        for (String level : section.getKeys(false)) {
-            try {
-                List<String> messages = new ArrayList<>();
-                if (section.contains(level + MESSAGES)) {
-                    messages = section.getStringList(level + MESSAGES);
+        for (String key : section.getKeys(false)) {
+            var child = section.getConfigurationSection(key);
+            if (child != null) {
+                removeEmptySections(child);
+                if (child.getKeys(false).isEmpty()) {
+                    section.set(key, null);
                 }
-
-                List<String> commands = new ArrayList<>();
-                if (section.contains(level + COMMANDS)) {
-                    commands = section.getStringList(level + COMMANDS);
-                }
-
-                List<String> broadcast = new ArrayList<>();
-                if (section.contains(level + BROADCAST)) {
-                    broadcast = section.getStringList(level + BROADCAST);
-                }
-
-                int slotsRequired = section.getInt(level + SLOTS_REQUIRED, -1);
-                boolean isRandom = section.getBoolean(level + RANDOMIZE_COMMANDS, false);
-
-                if (!messages.isEmpty() || !commands.isEmpty() || !broadcast.isEmpty() || slotsRequired != -1) {
-                    rewards.add(new TieredReward(Integer.parseInt(level), messages, commands, broadcast, slotsRequired, isRandom));
-                }
-            } catch (Exception ex) {
-                LogUtil.error("Cannot read tiered reward level \"{0}\": {1}", level, ex.getMessage());
-            }
-        }
-
-        if (!rewards.isEmpty()) {
-            hc.setTieredRewards(rewards);
-        }
-    }
-
-    private void saveHuntConfig(YamlConfiguration yaml, HuntConfig hc) {
-        String p = CONFIG;
-
-        if (hc.hasHeadClickMessages()) {
-            yaml.set(p + HEAD_CLICK_MESSAGES, hc.getHeadClickMessages());
-        }
-
-        if (hc.hasHologramsFoundLines()) {
-            yaml.set(p + HOLOGRAMS_FOUND_LINES, hc.getHologramsFoundLines());
-        }
-        if (hc.hasHologramsNotFoundLines()) {
-            yaml.set(p + HOLOGRAMS_NOT_FOUND_LINES, hc.getHologramsNotFoundLines());
-        }
-
-        if (hc.hasTieredRewards()) {
-            saveTieredRewards(yaml, hc.getTieredRewards(), p);
-        }
-
-        saveSettings(yaml, hc, p);
-        saveRendering(yaml, hc, p);
-    }
-
-    private static void saveSettings(YamlConfiguration yaml, HuntConfig hc, String p) {
-        if (hc.hasSpinConfig()) {
-            yaml.set(p + SPIN_ENABLED, hc.isSpinEnabled());
-        }
-        if (hc.hasSpinSpeed()) {
-            yaml.set(p + SPIN_SPEED, hc.getSpinSpeed());
-        }
-        if (hc.hasSpinLinked()) {
-            yaml.set(p + SPIN_LINKED, hc.isSpinLinked());
-        }
-        if (hc.hasHintsConfig()) {
-            yaml.set(p + HINTS_ENABLED, hc.isHintsEnabled());
-        }
-        if (hc.hasHintDistance()) {
-            yaml.set(p + HINTS_DISTANCE, hc.getHintDistance());
-        }
-        if (hc.hasHeadClickMelodySpeed()) {
-            yaml.set(p + HEAD_CLICK_MELODY_SPEED, hc.getHeadClickMelodySpeed());
-        }
-        if (hc.hasRevealDistance()) {
-            yaml.set(p + RENDERING_REVEAL_DISTANCE, hc.getRevealDistance());
-        }
-    }
-
-    private static void saveRendering(YamlConfiguration yaml, HuntConfig hc, String p) {
-        yaml.set(p + RENDERING_MODE, hc.hasRenderMode() ? hc.getRenderMode().name() : null);
-        yaml.set(p + RENDERING_SCALE, hc.hasRenderScale() ? hc.getRenderScale() : null);
-        yaml.set(p + RENDERING_GLOW, hc.hasRenderGlow() ? hc.isRenderGlow() : null);
-        if (yaml.getConfigurationSection(p + RENDERING) != null
-                && yaml.getConfigurationSection(p + RENDERING).getKeys(false).isEmpty()) {
-            yaml.set(p + RENDERING, null);
-        }
-    }
-
-    private void saveTieredRewards(YamlConfiguration yaml, List<TieredReward> rewards, String prefix) {
-        for (TieredReward reward : rewards) {
-            String key = prefix + "tieredRewards." + reward.level();
-            if (!reward.messages().isEmpty()) {
-                yaml.set(key + MESSAGES, reward.messages());
-            }
-            if (!reward.commands().isEmpty()) {
-                yaml.set(key + COMMANDS, reward.commands());
-            }
-            if (!reward.broadcastMessages().isEmpty()) {
-                yaml.set(key + BROADCAST, reward.broadcastMessages());
-            }
-            if (reward.slotsRequired() != -1) {
-                yaml.set(key + SLOTS_REQUIRED, reward.slotsRequired());
-            }
-            if (reward.isRandom()) {
-                yaml.set(key + RANDOMIZE_COMMANDS, true);
             }
         }
     }

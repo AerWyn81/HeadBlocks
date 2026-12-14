@@ -4,6 +4,10 @@
 
 Configure milestone rewards that trigger when a player reaches a specific head count.
 
+{% hint style="info" %}
+These settings are the default of every hunt. A hunt can set its own in its [hunt file](hunts.md#per-hunt-configuration) or with [`/hb hunt edit`](hunt-edit-gui.md).
+{% endhint %}
+
 ```yaml
 tieredRewards:
   1:

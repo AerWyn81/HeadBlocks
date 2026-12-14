@@ -1,13 +1,17 @@
 package fr.aerwyn81.headblocks.services;
 
+import fr.aerwyn81.headblocks.api.events.HuntStateChangeEvent;
 import fr.aerwyn81.headblocks.data.HeadLocation;
 import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntState;
 import fr.aerwyn81.headblocks.utils.internal.InternalException;
+import org.bukkit.Bukkit;
+import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
@@ -366,5 +370,38 @@ class HBHuntServiceTest {
 
         verify(storageService, never()).incrementHuntVersion();
         assertThat(notified).isEmpty();
+    }
+
+    @Test
+    void switchState_appliesTheStateWhenTheEventIsNotCancelled() throws Exception {
+        HBHunt hunt = new HBHunt(configService, "hunt1", "Hunt", HuntState.ACTIVE, 1, "STONE");
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+
+            assertThat(huntService.switchState(hunt, HuntState.INACTIVE)).isTrue();
+        }
+
+        assertThat(hunt.getState()).isEqualTo(HuntState.INACTIVE);
+        verify(storageService).updateHuntStateInDb("hunt1", "INACTIVE");
+    }
+
+    @Test
+    void switchState_cancelledEvent_keepsTheState() throws Exception {
+        HBHunt hunt = new HBHunt(configService, "hunt1", "Hunt", HuntState.ACTIVE, 1, "STONE");
+        PluginManager pluginManager = mock(PluginManager.class);
+        doAnswer(invocation -> {
+            ((HuntStateChangeEvent) invocation.getArgument(0)).setCancelled(true);
+            return null;
+        }).when(pluginManager).callEvent(any(HuntStateChangeEvent.class));
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(pluginManager);
+
+            assertThat(huntService.switchState(hunt, HuntState.INACTIVE)).isFalse();
+        }
+
+        assertThat(hunt.getState()).isEqualTo(HuntState.ACTIVE);
+        verify(storageService, never()).updateHuntStateInDb(anyString(), anyString());
     }
 }

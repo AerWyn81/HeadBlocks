@@ -13,6 +13,7 @@ const CACHE_DIR = path.join(E2E_DIR, '.cache');
 
 export const MC_VERSION = process.env.MC_VERSION ?? '26.1.2';
 export const BOT_VERSION = process.env.BOT_VERSION ?? '26.1';
+const RELOAD_SETTLE_MS = 2000;
 export const SERVER_PORT = Number(process.env.SERVER_PORT ?? 25599);
 const RCON_PORT = Number(process.env.RCON_PORT ?? 25598);
 const RCON_PASSWORD = 'headblocks-e2e';
@@ -226,9 +227,18 @@ export class TestServer extends EventEmitter {
     }
 
     async flushHuntFiles() {
+        await this.beforeReload();
         const reply = await this.console('hb reload');
+        this.reloadedAt = Date.now();
         if (!/successfully reloaded/.test(reply)) {
             throw new Error(`hb reload did not complete: ${reply}`);
+        }
+    }
+
+    async beforeReload() {
+        const wait = (this.reloadedAt ?? 0) + RELOAD_SETTLE_MS - Date.now();
+        if (wait > 0) {
+            await new Promise(resolve => setTimeout(resolve, wait));
         }
     }
 

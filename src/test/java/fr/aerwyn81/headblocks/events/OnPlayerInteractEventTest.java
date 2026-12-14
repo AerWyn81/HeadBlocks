@@ -7,6 +7,7 @@ import fr.aerwyn81.headblocks.data.hunt.HBHunt;
 import fr.aerwyn81.headblocks.data.hunt.HuntConfig;
 import fr.aerwyn81.headblocks.data.hunt.behavior.BehaviorResult;
 import fr.aerwyn81.headblocks.data.hunt.requirement.RequirementResult;
+import fr.aerwyn81.headblocks.data.hunt.setting.HuntConfigKeys;
 import fr.aerwyn81.headblocks.data.reward.Reward;
 import fr.aerwyn81.headblocks.services.*;
 import fr.aerwyn81.headblocks.utils.bukkit.HeadUtils;
@@ -642,6 +643,7 @@ class OnPlayerInteractEventTest {
             lenient().when(huntConfig.getHeadClickSoundAlreadyOwn()).thenReturn("");
             lenient().when(huntConfig.isHeadClickTitleEnabled()).thenReturn(false);
             lenient().when(huntConfig.isFireworkEnabled()).thenReturn(false);
+            lenient().when(huntConfig.get(HuntConfigKeys.HEAD_CLICK_PARTICLES_ENABLED)).thenReturn(false);
             lenient().when(huntConfig.isHeadClickEjectEnabled()).thenReturn(false);
 
             lenient().when(configService.headClickParticlesEnabled()).thenReturn(false);
@@ -784,7 +786,7 @@ class OnPlayerInteractEventTest {
         class SuccessfulFind {
             @Test
             void whileTheFindIsWritten_otherClicksInTheHuntWaitForIt() throws InternalException {
-                when(storageService.getHeadsPlayerForHunt(playerUuid, "default")).thenAnswer(invocation -> new ArrayList<>());
+                when(storageService.getHeadsPlayerForHunt(playerUuid, "default")).thenAnswer(_ -> new ArrayList<>());
                 when(activeHunt.evaluateBehaviors(player, headLocation)).thenReturn(BehaviorResult.allow());
                 when(rewardService.hasPlayerSlotsRequired(eq(player), any(), eq(huntConfig))).thenReturn(true);
                 var writes = new ArrayList<Runnable>();
@@ -841,7 +843,7 @@ class OnPlayerInteractEventTest {
             private void runLastReplay(List<Runnable> replays) {
                 BukkitFutureResult<Set<UUID>> replayed = mock(BukkitFutureResult.class);
                 lenient().when(storageService.getHeadsPlayer(playerUuid)).thenReturn(replayed);
-                replays.get(replays.size() - 1).run();
+                replays.getLast().run();
                 ArgumentCaptor<Consumer<Set<UUID>>> captor = ArgumentCaptor.forClass(Consumer.class);
                 verify(replayed, atMost(1)).whenComplete(eq(player), captor.capture());
                 if (!captor.getAllValues().isEmpty()) {
@@ -892,7 +894,7 @@ class OnPlayerInteractEventTest {
 
             @Test
             void failedWrite_releasesTheHunt() throws InternalException {
-                when(storageService.getHeadsPlayerForHunt(playerUuid, "default")).thenAnswer(invocation -> new ArrayList<>());
+                when(storageService.getHeadsPlayerForHunt(playerUuid, "default")).thenAnswer(_ -> new ArrayList<>());
                 when(activeHunt.evaluateBehaviors(player, headLocation)).thenReturn(BehaviorResult.allow());
                 when(rewardService.hasPlayerSlotsRequired(eq(player), any(), eq(huntConfig))).thenReturn(true);
                 doThrow(new InternalException("down")).when(storageService).addHeadForHunt(playerUuid, headUuid, "default");
@@ -905,7 +907,7 @@ class OnPlayerInteractEventTest {
 
             @Test
             void deniedClick_releasesTheHunt() throws InternalException {
-                when(storageService.getHeadsPlayerForHunt(playerUuid, "default")).thenAnswer(invocation -> new ArrayList<>());
+                when(storageService.getHeadsPlayerForHunt(playerUuid, "default")).thenAnswer(_ -> new ArrayList<>());
                 when(activeHunt.evaluateBehaviors(player, headLocation)).thenReturn(BehaviorResult.deny("no"));
 
                 triggerHandleHuntClick(new HashSet<>());

@@ -16,7 +16,7 @@ plugins {
     alias(libs.plugins.hangar.publish)
 }
 
-version = "3.7.0"
+version = "3.8.0"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -239,6 +239,11 @@ fun BukkitPluginDescription.describeHeadBlocks() {
         register("headblocks.admin") {
             description = "Allows access to /headblocks admin commands"
             default = BukkitPluginDescription.Permission.Default.OP
+            children = listOf("headblocks.admin.edit")
+        }
+        register("headblocks.admin.edit") {
+            description = "Allows editing an existing hunt with /hb hunt edit"
+            default = BukkitPluginDescription.Permission.Default.OP
         }
         register("headblocks.area.bypass") {
             description = "Allows bypassing hunt area confinement"
@@ -308,6 +313,11 @@ val paperPluginDescription = PaperPluginDescription(project).apply {
         }
         register("headblocks.admin") {
             description = "Allows access to /headblocks admin commands"
+            default = BukkitPluginDescription.Permission.Default.OP
+            children = listOf("headblocks.admin.edit")
+        }
+        register("headblocks.admin.edit") {
+            description = "Allows editing an existing hunt with /hb hunt edit"
             default = BukkitPluginDescription.Permission.Default.OP
         }
         register("headblocks.area.bypass") {
