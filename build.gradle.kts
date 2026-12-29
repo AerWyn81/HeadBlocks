@@ -16,7 +16,7 @@ plugins {
     alias(libs.plugins.hangar.publish)
 }
 
-version = "3.7.0"
+version = "3.7.1"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -326,7 +326,8 @@ val generatePaperPluginDescription = tasks.register<GeneratePluginDescription>("
     outputDirectory.set(layout.buildDirectory.dir("generated/paper-plugin-yml"))
 }
 
-val mcVersion = "26.3"
+val paperVersion = "26.4.1"
+val spigotVersion = "26.3"
 val foliaVersion = "26.2"
 
 // Minecraft 26.1+ refuses to boot below Java 25, whatever JDK happens to run Gradle.
@@ -439,7 +440,7 @@ val spigotTest = registerPlatformTest(spigot, libs.spigot.api)
 
 tasks {
     runServer {
-        minecraftVersion(mcVersion)
+        minecraftVersion(paperVersion)
         javaLauncher.set(serverJavaLauncher)
         // setFrom, not pluginJars(): the plugin appends an auto-detected shadowJar, which is disabled here.
         pluginJars.setFrom(paperJar.flatMap { it.archiveFile })
@@ -453,7 +454,7 @@ tasks {
 
     // Server jar is not downloadable: build it once with BuildTools (see README).
     register<RunServer>("runSpigotServer") {
-        minecraftVersion(mcVersion)
+        minecraftVersion(spigotVersion)
         javaLauncher.set(serverJavaLauncher)
         serverJar(file("run-spigot/spigot.jar"))
         runDirectory.set(file("run-spigot"))
@@ -567,7 +568,7 @@ hangarPublish {
                     "1.20", "1.20.1", "1.20.2", "1.20.3", "1.20.4", "1.20.5", "1.20.6",
                     "1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6",
                     "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11",
-                    "26.1", "26.1.1", "26.1.2", "26.2", "26.3"
+                    "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4.1"
                 )
                 dependencies {
                     hangar("PlaceholderAPI") {
