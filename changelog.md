@@ -1,4 +1,4 @@
-# HeadBlocks v3.7.0
+# HeadBlocks v3.7.1
 
 ## What's New
 
@@ -12,6 +12,7 @@
 
 ### 🚀 Improvements
 
+- Added support for Paper 26.4.1.
 - **Spin is now set per hunt**. On the first start, the former settings of `config.yml` are copied to every hunt: a server that had spin enabled keeps it.
 - Behaviors menu: a new **Settings** menu (spin, reveal distance, hint distance, melody speed).
 - Spawning heads menu: a **Mode** switches between shared heads and heads per player.

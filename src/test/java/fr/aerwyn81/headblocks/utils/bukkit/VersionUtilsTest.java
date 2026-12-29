@@ -105,7 +105,7 @@ class VersionUtilsTest {
 
             VersionUtils result = VersionUtils.getVersion();
 
-            assertThat(result).isEqualTo(VersionUtils.V26_3);
+            assertThat(result).isEqualTo(VersionUtils.V26_4_1);
         }
     }
 
@@ -118,7 +118,7 @@ class VersionUtilsTest {
 
             VersionUtils result = VersionUtils.getVersion();
 
-            assertThat(result).isEqualTo(VersionUtils.V26_3);
+            assertThat(result).isEqualTo(VersionUtils.V26_4_1);
         }
     }
 

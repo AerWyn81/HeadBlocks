@@ -187,6 +187,7 @@ jobs:
             26.1.2
             26.2
             26.3
+            26.4.1
 
           # The Paper jar ships paper-plugin.yml, so it will not load on plain Bukkit/Spigot at all.
           loaders: |

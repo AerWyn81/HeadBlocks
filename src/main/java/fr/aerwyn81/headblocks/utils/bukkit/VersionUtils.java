@@ -29,7 +29,8 @@ public enum VersionUtils {
     V26_1_1(26010001, 2611),
     V26_1_2(26010002, 2612),
     V26_2(26020000, 262),
-    V26_3(26030000, 263);
+    V26_3(26030000, 263),
+    V26_4_1(26040001, 2641);
 
     private static final Pattern VERSION_PATTERN = Pattern.compile("^(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
 
@@ -55,8 +56,8 @@ public enum VersionUtils {
         try {
             version = extractFromString(Bukkit.getBukkitVersion());
         } catch (Exception e) {
-            LogUtil.error("Error extracting server version: {0}. Using default: {1}", e.getMessage(), V26_3.name());
-            version = V26_3;
+            LogUtil.error("Error extracting server version: {0}. Using default: {1}", e.getMessage(), V26_4_1.name());
+            version = V26_4_1;
         }
 
         return version;
